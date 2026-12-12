@@ -1,0 +1,57 @@
+<?php
+require_once ROOT . '/core/Database.php';
+
+// Base class of all models: one subclass per table, all SQL lives in models.
+abstract class Model
+{
+    protected $table;           // table name, set by the subclass
+    protected $fillable = array(); // columns allowed in insert()/update()
+
+    protected function db()
+    {
+        return Database::get();
+    }
+
+    public function find($id)
+    {
+        $stmt = $this->db()->prepare('SELECT * FROM ' . $this->table . ' WHERE id = ?');
+        $stmt->execute(array($id));
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
+    public function all()
+    {
+        return $this->db()->query('SELECT * FROM ' . $this->table . ' ORDER BY id')->fetchAll();
+    }
+
+    // Keeps only the $fillable columns, so a crafted form cannot set other columns.
+    // Column names come from $fillable (our code), values are bound as parameters.
+    public function insert(array $data)
+    {
+        $data = $this->onlyFillable($data);
+        $columns = implode(', ', array_keys($data));
+        $marks = implode(', ', array_fill(0, count($data), '?'));
+        $stmt = $this->db()->prepare('INSERT INTO ' . $this->table . ' (' . $columns . ') VALUES (' . $marks . ')');
+        $stmt->execute(array_values($data));
+        return (int) $this->db()->lastInsertId();
+    }
+
+    public function update($id, array $data)
+    {
+        $data = $this->onlyFillable($data);
+        $sets = array();
+        foreach (array_keys($data) as $column) {
+            $sets[] = $column . ' = ?';
+        }
+        $stmt = $this->db()->prepare('UPDATE ' . $this->table . ' SET ' . implode(', ', $sets) . ' WHERE id = ?');
+        $values = array_values($data);
+        $values[] = $id;
+        return $stmt->execute($values);
+    }
+
+    private function onlyFillable(array $data)
+    {
+        return array_intersect_key($data, array_flip($this->fillable));
+    }
+}

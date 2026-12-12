@@ -1,0 +1,42 @@
+<?php
+// Turns index.php?page=<page>&action=<action> into Controller::action().
+class Router
+{
+    // The whitelist: only these pages exist. Add one line per controller.
+    private static $pages = array(
+        'home'  => 'HomeController',
+        'error' => 'ErrorController',
+    );
+
+    public static function dispatch(Request $request)
+    {
+        $page   = $request->get('page', 'home');
+        $action = $request->get('action', 'index');
+
+        // Unknown page, or an action name with strange characters: 404.
+        if (!isset(self::$pages[$page]) || !preg_match('/^[a-z][A-Za-z]*$/', $action)) {
+            self::notFound();
+            return;
+        }
+
+        $controllerName = self::$pages[$page];
+        require_once ROOT . '/app/controllers/' . $controllerName . '.php';
+        $controller = new $controllerName();
+
+        // is_callable() is false for protected/private methods, so helper methods of the
+        // base Controller can never be reached from the URL.
+        if (!method_exists($controller, $action) || !is_callable(array($controller, $action))) {
+            self::notFound();
+            return;
+        }
+
+        $controller->$action();
+    }
+
+    private static function notFound()
+    {
+        require_once ROOT . '/app/controllers/ErrorController.php';
+        $controller = new ErrorController();
+        $controller->notFound();
+    }
+}

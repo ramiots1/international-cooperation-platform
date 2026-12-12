@@ -1,0 +1,26 @@
+les projets icm (mobility, etudiant ......): pas besoin de budget ... 
+des projets recherche: estimation budget 
+
+Holder is the one who records the decision of (acceptance / refusal), if the holder did not record the decision, the manager is the one who takes a charge of it 
+
+the main goal is not the management of the projects, but more of just a global supervision of the projects and to record the reasons of the failure 
+
+le passage entre intention et draft et preparation: all in charge of the holder 
+the intention is like "an idea", where the holder has an idea but he doesnt know how to fill his candidature and stuff. thus a process outside of our platform can be launched which is contacting the holder and asking him if he needs help .... 
+The holder declares that he passed into a draft, and starts filling the different details about his project ... 
+concerning the budges field: the ICM projects (mobility, students-involved ...) doesn't really require a budget 
+The research projects and the other type of projects that require a budget: we put only an estimation and its up to the holder to discuss with the funders about the different details of the project ... 
+
+Holder: opens an account, i have an idea and i need help, i have a project and i need help, 
+
+THE PLATFORM IS NOT FOR SUBMITTING THE PROJECT. 
+
+THE DIFFERENCE BETWEEN INTENTION AND PROJECT, INTENTION IS FOR THOSE WHO HAS AN IDEA AND NEED HELP 
+PROJECT CAN BE DECLARED SUBMITTED DIRECTLY 
+IN CASE THAT THE HOLDER DOESNT WANT TO ANNOUNCE OR SAY ANYTHING, THE MANAGER IS THE ONE WHO SAYS THE INFO 
+
+parametrable validation au niveau de l'institution (the institution manager has the choice to pick)
+
+Validation of the email: email service, we send him an email to confirm the creation of his account, else the account will be deleted in 24 hours if not validated 
+
+

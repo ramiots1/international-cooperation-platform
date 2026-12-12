@@ -1,0 +1,9 @@
+/* Small screens */
+@media (max-width: 700px) {
+    .nav-burger { display: block; }
+    .header-inner { flex-wrap: wrap; }
+    .main-nav { display: none; width: 100%; }
+    .nav-toggle:checked ~ .main-nav { display: block; }
+    .main-nav ul { flex-direction: column; gap: 0; padding-bottom: var(--space-3); }
+    .main-nav a { display: block; padding: var(--space-2) 0; }
+}
