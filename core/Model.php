@@ -25,6 +25,15 @@ abstract class Model
         return $this->db()->query('SELECT * FROM ' . $this->table . ' ORDER BY id')->fetchAll();
     }
 
+    // Reference tables only (they have is_active). Inactive rows disappear from dropdowns,
+    // except the one already used by the record being edited.
+    public function activeOrCurrent($currentId = null)
+    {
+        $stmt = $this->db()->prepare('SELECT * FROM ' . $this->table . ' WHERE is_active = 1 OR id = ? ORDER BY id');
+        $stmt->execute(array((int) $currentId));
+        return $stmt->fetchAll();
+    }
+
     // Keeps only the $fillable columns, so a crafted form cannot set other columns.
     // Column names come from $fillable (our code), values are bound as parameters.
     public function insert(array $data)

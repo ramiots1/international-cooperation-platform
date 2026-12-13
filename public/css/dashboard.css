@@ -1,0 +1,20 @@
+/* Tiles with counts (my projects page) */
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-3); margin: var(--space-3) 0 var(--space-4); }
+.tile { background: var(--color-surface); border: 1px solid var(--color-border); border-top: 4px solid var(--color-border); border-radius: var(--radius); padding: var(--space-2) var(--space-3); }
+.tile .count { display: block; font-size: 1.8rem; font-weight: 700; color: var(--color-primary); line-height: 1.2; }
+.tile .label { color: var(--color-muted); font-size: 0.9rem; }
+.tile-intention { border-top-color: var(--status-intention); }
+.tile-draft { border-top-color: var(--status-draft); }
+.tile-preparation { border-top-color: var(--status-preparation); }
+.tile-submitted { border-top-color: var(--status-submitted); }
+.tile-evaluation { border-top-color: var(--status-evaluation); }
+.tile-accepted { border-top-color: var(--status-accepted); }
+.tile-refused { border-top-color: var(--status-refused); }
+.tile-abandoned { border-top-color: var(--status-abandoned); }
+
+.panel { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-3); }
+.panel h2 { margin-top: 0; font-size: 1.15rem; }
+.readiness { margin: 0; padding-left: var(--space-4); }
+.readiness li { color: var(--color-error); }
+.ready-ok { color: var(--color-success); margin: 0; }

@@ -10,8 +10,8 @@ class ErrorController extends Controller
         $view = new ErrorView();
         $view->render(array(
             'code'    => 404,
-            'title'   => 'Page introuvable',
-            'message' => "La page demandée n'existe pas.",
+            'title'   => 'Page not found',
+            'message' => 'The page you requested does not exist.',
         ));
     }
 
@@ -21,8 +21,8 @@ class ErrorController extends Controller
         $view = new ErrorView();
         $view->render(array(
             'code'    => 403,
-            'title'   => 'Accès refusé',
-            'message' => "Vous n'avez pas le droit d'accéder à cette page.",
+            'title'   => 'Access denied',
+            'message' => 'You do not have permission to access this page.',
         ));
     }
 }

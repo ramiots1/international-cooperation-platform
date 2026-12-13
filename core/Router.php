@@ -2,10 +2,16 @@
 // Turns index.php?page=<page>&action=<action> into Controller::action().
 class Router
 {
-    // The whitelist: only these pages exist. Add one line per controller.
+    // The whitelist: only these pages exist. page => array(module folder, controller class).
+    // Modules: 'app' (public site, authentication, holders, managers), 'admin', 'ministry'.
     private static $pages = array(
-        'home'  => 'HomeController',
-        'error' => 'ErrorController',
+        'home'     => array('app', 'HomeController'),
+        'auth'     => array('app', 'AuthController'),
+        'project'  => array('app', 'ProjectController'),
+        'manager'  => array('app', 'ManagerController'),
+        'admin'    => array('admin', 'AdminController'),
+        'ministry' => array('ministry', 'MinistryController'),
+        'error'    => array('app', 'ErrorController'),
     );
 
     public static function dispatch(Request $request)
@@ -19,9 +25,9 @@ class Router
             return;
         }
 
-        $controllerName = self::$pages[$page];
-        require_once ROOT . '/app/controllers/' . $controllerName . '.php';
-        $controller = new $controllerName();
+        list($module, $controllerName) = self::$pages[$page];
+        require_once ROOT . '/' . $module . '/controllers/' . $controllerName . '.php';
+        $controller = new $controllerName($request);
 
         // is_callable() is false for protected/private methods, so helper methods of the
         // base Controller can never be reached from the URL.

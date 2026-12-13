@@ -1,0 +1,37 @@
+/* Login and registration: split screen, no public header or footer */
+.auth-body { background: var(--white); }
+.auth-shell { display: grid; grid-template-columns: minmax(320px, 5fr) 6fr; min-height: 100vh; }
+
+.auth-brand {
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: var(--space-5);
+    color: #d3dde8;
+    background:
+        linear-gradient(160deg, rgba(16, 36, 58, 0.93), rgba(23, 76, 112, 0.88)),
+        url("../img/carousel/slide-1.svg") center / cover no-repeat;
+}
+.auth-brand .brand-mark { color: var(--white); }
+.auth-brand .brand-sub { color: #aebdcc; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.auth-brand h2 { color: var(--white); font-size: 1.9rem; max-width: 420px; }
+.auth-brand p { max-width: 420px; }
+.auth-brand-foot { font-size: 0.9rem; color: var(--gold); margin: 0; }
+
+.auth-panel { display: flex; align-items: center; justify-content: center; padding: var(--space-5) var(--space-3); background: var(--bg); }
+.auth-card { width: 100%; max-width: 460px; }
+.auth-card h1 { font-size: 1.8rem; margin-bottom: var(--space-2); }
+.auth-lead { color: var(--color-muted); margin-bottom: var(--space-4); }
+
+.auth-form .form-row { margin-bottom: var(--space-3); }
+.auth-form .btn { width: 100%; padding: 0.75rem 1.3rem; margin-top: var(--space-2); }
+
+.password-field { position: relative; }
+.password-field input { padding-right: 4.5rem; }
+.toggle-password {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    background: none; border: 0; color: var(--teal); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; padding: var(--space-1) var(--space-2);
+}
+.toggle-password:hover { color: var(--navy); }
+
+.auth-switch { margin-top: var(--space-4); text-align: center; color: var(--color-muted); }
+.auth-back { display: inline-block; margin-top: var(--space-2); font-size: 0.9rem; }
+.auth-note { background: var(--white); border: 1px solid var(--color-border); border-left: 4px solid var(--gold); border-radius: var(--radius); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-3); }

@@ -13,6 +13,15 @@ class Request
         return $this->read($_POST, $key, $default);
     }
 
+    // For fields sent as name[key]=value (checkbox lists). Only string values are kept.
+    public function postArray($key)
+    {
+        if (!isset($_POST[$key]) || !is_array($_POST[$key])) {
+            return array();
+        }
+        return array_filter($_POST[$key], 'is_string');
+    }
+
     public function isPost()
     {
         return $_SERVER['REQUEST_METHOD'] === 'POST';
@@ -27,7 +36,8 @@ class Request
 
     private function read($source, $key, $default)
     {
-        if (!isset($source[$key]) || !is_string($source[$key])) {
+        // Malformed UTF-8 (not sent by a browser) would make MySQL fail: treat it as missing.
+        if (!isset($source[$key]) || !is_string($source[$key]) || !mb_check_encoding($source[$key], 'UTF-8')) {
             return $default;
         }
         return $source[$key];

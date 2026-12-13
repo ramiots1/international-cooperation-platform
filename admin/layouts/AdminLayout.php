@@ -1,0 +1,9 @@
+<?php
+require_once ROOT . '/app/views/layouts/WorkspaceLayout.php';
+
+// Frame of the administration module: same structure as the workspace, own colours (see workspace.css).
+class AdminLayout extends WorkspaceLayout
+{
+    protected static $theme = 'admin';
+    protected static $areaLabel = 'Administration';
+}

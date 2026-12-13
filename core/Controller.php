@@ -1,8 +1,18 @@
 <?php
+require_once ROOT . '/core/Auth.php';
+require_once ROOT . '/core/Csrf.php';
+require_once ROOT . '/core/Request.php';
+
 // Base class of all controllers. Helpers are protected: they cannot be called from the URL.
-// (requireLogin() / requireRole() will be added in Phase 3 together with Auth.)
 abstract class Controller
 {
+    protected $request;
+
+    public function __construct(?Request $request = null)
+    {
+        $this->request = $request === null ? new Request() : $request;
+    }
+
     // Redirect to index.php?page=..&action=.. and stop.
     protected function redirect($page, $action = 'index', $params = array())
     {
@@ -28,5 +38,38 @@ abstract class Controller
     protected function flash($type, $message)
     {
         $_SESSION['flash'] = array('type' => $type, 'message' => $message);
+    }
+
+    // First line of every action that needs an account.
+    protected function requireLogin()
+    {
+        if (!Auth::check()) {
+            $this->flash('error', 'Please log in to continue.');
+            $this->redirect('auth', 'login');
+        }
+    }
+
+    // Logged in AND having this role; otherwise 403. Checked on the server, not only by hiding menu links.
+    protected function requireRole($role)
+    {
+        $this->requireLogin();
+        if (!Auth::hasRole($role)) {
+            $this->deny();
+        }
+    }
+
+    // Shows the 403 page and stops. Used for wrong role and for someone else's record.
+    protected function deny()
+    {
+        require_once ROOT . '/app/controllers/ErrorController.php';
+        $error = new ErrorController();
+        $error->forbidden();
+        exit;
+    }
+
+    // True when the POST carries a valid CSRF token.
+    protected function csrfIsValid()
+    {
+        return Csrf::check($this->request->post('csrf_token'));
     }
 }

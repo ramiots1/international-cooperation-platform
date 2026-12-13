@@ -7,28 +7,28 @@ function e($value)
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
-// '2027-02-14' -> '14/02/2027'. Empty value -> '-'.
+// '2027-02-14' -> '14 Feb 2027'. Empty value -> '-'.
 function formatDate($date)
 {
     if ($date === null || $date === '') {
         return '-';
     }
     $timestamp = strtotime($date);
-    return $timestamp === false ? '-' : date('d/m/Y', $timestamp);
+    return $timestamp === false ? '-' : date('j M Y', $timestamp);
 }
 
-// French label of each project status (the code stays English in the database).
+// Display label of each project status (the code stored in the database is the lower-case key).
 function statusLabel($status)
 {
     $labels = array(
         'intention'   => 'Intention',
-        'draft'       => 'Brouillon',
-        'preparation' => 'Préparation',
-        'submitted'   => 'Soumis',
-        'evaluation'  => 'En évaluation',
-        'accepted'    => 'Accepté',
-        'refused'     => 'Refusé',
-        'abandoned'   => 'Abandonné',
+        'draft'       => 'Draft',
+        'preparation' => 'Preparation',
+        'submitted'   => 'Submitted',
+        'evaluation'  => 'Under evaluation',
+        'accepted'    => 'Accepted',
+        'refused'     => 'Refused',
+        'abandoned'   => 'Abandoned',
     );
     return isset($labels[$status]) ? $labels[$status] : (string) $status;
 }
@@ -43,4 +43,28 @@ function normalizeText($text)
         'ç' => 'c', 'ñ' => 'n',
     ));
     return preg_replace('/\s+/', ' ', $text);
+}
+
+// Absolute URL of the application's index.php (needed for links inside emails).
+function baseUrl()
+{
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $folder = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
+    return $scheme . '://' . $_SERVER['HTTP_HOST'] . $folder . '/index.php';
+}
+
+// 450000 + 'EUR' -> '450,000.00 EUR'. Empty value -> '-'.
+function formatMoney($amount, $currency)
+{
+    if ($amount === null || $amount === '') {
+        return '-';
+    }
+    return number_format((float) $amount, 2, '.', ',') . ' ' . $currency;
+}
+
+// '2026-12-02 14:10:00' -> '2 Dec 2026 14:10'
+function formatDateTime($datetime)
+{
+    $timestamp = strtotime((string) $datetime);
+    return $timestamp === false ? '-' : date('j M Y H:i', $timestamp);
 }

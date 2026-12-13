@@ -1,13 +1,20 @@
 <?php
 require_once ROOT . '/core/Controller.php';
+require_once ROOT . '/app/models/SiteContent.php';
 require_once ROOT . '/app/views/home/HomeView.php';
 
 class HomeController extends Controller
 {
-    // Temporary page: proves that routing + layout work (replaced in Phase 2).
     public function index()
     {
+        // The introduction text and the carousel slides come from the site_contents table.
+        $content = new SiteContent();
+
         $view = new HomeView();
-        $view->render(array('title' => 'Accueil'));
+        $view->render(array(
+            'title'  => 'Home',
+            'slides' => $content->slides(),
+            'intro'  => $content->findByKey('home_intro'),
+        ));
     }
 }

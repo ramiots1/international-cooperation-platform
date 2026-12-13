@@ -1,10 +1,13 @@
 <?php
 require_once ROOT . '/core/Helpers.php';
-require_once ROOT . '/app/views/layout/Layout.php';
+require_once ROOT . '/app/views/layouts/Layout.php';
 
 // Base class of all views. A page view extends it and implements render($data).
+// $layout names the layout class that draws the page frame (public site by default).
 abstract class View
 {
+    protected $layout = 'Layout';
+
     abstract public function render(array $data);
 
     // Every dynamic value printed in HTML must go through this.
@@ -13,13 +16,21 @@ abstract class View
         return e($value);
     }
 
-    protected function header($title)
+    // Error message under a form field (nothing when the field has no error).
+    protected function fieldError($name, array $errors)
     {
-        Layout::header($title);
+        if (isset($errors[$name])) {
+            echo '<span class="field-error">' . $this->e($errors[$name]) . '</span>';
+        }
     }
 
-    protected function footer()
+    protected function header($title, $extraStyles = array())
     {
-        Layout::footer();
+        call_user_func(array($this->layout, 'header'), $title, $extraStyles);
+    }
+
+    protected function footer($scripts = array())
+    {
+        call_user_func(array($this->layout, 'footer'), $scripts);
     }
 }
