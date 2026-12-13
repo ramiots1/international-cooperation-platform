@@ -22,8 +22,8 @@ class AuthLayout
 <body class="auth-body">
 <div class="auth-shell">
     <aside class="auth-brand">
-        <a class="brand" href="index.php?page=home" aria-label="TDW home">
-            <span class="brand-mark">TDW</span>
+        <a class="brand" href="index.php?page=home" aria-label="ICP home">
+            <span class="brand-mark">ICP</span>
             <span class="brand-sub">Research &amp; Cooperation</span>
         </a>
         <div class="auth-brand-body">

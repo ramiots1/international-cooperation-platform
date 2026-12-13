@@ -45,8 +45,8 @@ class WorkspaceLayout extends Layout
 <body class="theme-<?php echo e(static::$theme); ?>">
 <header class="ws-header">
     <div class="container ws-header-inner">
-        <a class="brand" href="index.php?page=home" aria-label="TDW home">
-            <span class="brand-mark">TDW</span>
+        <a class="brand" href="index.php?page=home" aria-label="ICP home">
+            <span class="brand-mark">ICP</span>
             <span class="area-label"><?php echo e(static::$areaLabel); ?></span>
         </a>
         <input type="checkbox" id="nav-toggle" class="nav-toggle">
@@ -79,7 +79,7 @@ class WorkspaceLayout extends Layout
         ?>
 </main>
 <footer class="ws-footer">
-    <div class="container"><p>&copy; <?php echo date('Y'); ?> TDW</p></div>
+    <div class="container"><p>&copy; <?php echo date('Y'); ?> ICP</p></div>
 </footer>
 <?php if (!empty($scripts)) { ?>
 <script src="public/js/vendor/jquery.min.js"></script>

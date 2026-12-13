@@ -183,7 +183,7 @@ class AuthController extends Controller
         $link = baseUrl() . '?page=auth&action=verify&token=' . $token;
         Mailer::send(
             $old['email'],
-            'Confirm your TDW account',
+            'Confirm your ICP account',
             'Hello ' . $name['first'] . ",\n\nTo activate your account, open this link within 24 hours:\n" . $link
         );
 

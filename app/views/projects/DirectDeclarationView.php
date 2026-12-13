@@ -11,7 +11,7 @@ class DirectDeclarationView extends ProjectFormView
         $this->header($data['title'], array('forms', 'dashboard'));
         ?>
         <h1><?php echo $this->e($data['title']); ?></h1>
-        <p class="muted">TDW does not submit applications: here you <strong>declare</strong> a project that you have already submitted
+        <p class="muted">ICP does not submit applications: here you <strong>declare</strong> a project that you have already submitted
            on the funder's portal. All fields marked * are required, and the project is
            <strong>locked</strong> as soon as it is saved.</p>
 

@@ -1,4 +1,4 @@
--- TDW 2026-2027 : demo data (import after schema.sql)
+-- ICP (TDW 2026-2027) : demo data (import after schema.sql)
 -- NOTE: call dates are ILLUSTRATIVE, they are not the real dates of the programmes.
 -- Demo accounts (all verified): admin/admin, user/user, manager/manager, ministry/ministry.
 -- Other holders use the password "user"; manager "m.oran" uses the password "manager".
@@ -192,7 +192,7 @@ INSERT INTO site_contents (content_key, title, body, image_path, position, updat
 ('slide_2', 'Follow every project lifecycle', 'From the first idea to the final decision, every step is recorded.', 'public/img/carousel/slide-2.svg', 2, 1),
 ('slide_3', 'Understand why projects fail', 'Record the reasons for abandonment and refusal to guide better support.', 'public/img/carousel/slide-3.svg', 3, 1),
 ('slide_4', 'Map international partnerships', 'Identify the international partners of Algerian institutions.', 'public/img/carousel/slide-4.svg', 4, 1),
-('home_intro', 'A Unified Vision for International Cooperation', 'TDW provides a centralized space to record, monitor and analyse international research and cooperation projects. It connects institutional activity with national-level insight, helping identify opportunities, monitor progress and understand the factors influencing project outcomes.', NULL, 0, 1);
+('home_intro', 'A Unified Vision for International Cooperation', 'ICP provides a centralized space to record, monitor and analyse international research and cooperation projects. It connects institutional activity with national-level insight, helping identify opportunities, monitor progress and understand the factors influencing project outcomes.', NULL, 0, 1);
 
 INSERT INTO audit_log (user_id, action, entity, entity_id, old_values, new_values, ip, created_at) VALUES
 (1, 'create_user',   'users',        3, NULL, '{"username":"manager","role":"manager","institution_id":1}', '127.0.0.1', '2026-09-02 09:30:00'),

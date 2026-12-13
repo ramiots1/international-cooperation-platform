@@ -12,7 +12,7 @@ class LoginView extends View
         $this->header($data['title']);
         ?>
         <h1>Welcome Back</h1>
-        <p class="auth-lead">Sign in to access your TDW workspace and continue following your projects.</p>
+        <p class="auth-lead">Sign in to access your ICP workspace and continue following your projects.</p>
 
         <?php if ($data['error'] !== '') { ?>
             <div class="flash flash-error" role="alert"><?php echo $this->e($data['error']); ?></div>
@@ -35,7 +35,7 @@ class LoginView extends View
             <button type="submit" class="btn">Login</button>
         </form>
 
-        <p class="auth-switch">New to TDW? <a href="index.php?page=auth&amp;action=register">Create an account</a></p>
+        <p class="auth-switch">New to ICP? <a href="index.php?page=auth&amp;action=register">Create an account</a></p>
         <p class="auth-switch"><a class="auth-back" href="index.php?page=home">&larr; Back to the home page</a></p>
         <?php
         $this->footer();

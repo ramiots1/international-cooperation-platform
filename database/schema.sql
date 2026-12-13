@@ -1,4 +1,4 @@
--- TDW 2026-2027 : schema (import this file first, then seed.sql)
+-- ICP (TDW 2026-2027) : schema (import this file first, then seed.sql)
 -- Every table is InnoDB, utf8mb4 / utf8mb4_bin. utf8mb4_bin is case-sensitive:
 -- use LOWER(col) LIKE LOWER(?) for searches, and store usernames/emails in lower case.
 

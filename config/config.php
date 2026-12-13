@@ -7,7 +7,7 @@ define('DB_NAME', 'TDW');
 define('DB_USER', 'root');
 define('DB_PASS', '');
 
-define('APP_NAME', 'TDW');
+define('APP_NAME', 'ICP');
 
 // 'log' = verification emails are written to storage/mail.log instead of being sent.
 define('MAIL_MODE', 'log');

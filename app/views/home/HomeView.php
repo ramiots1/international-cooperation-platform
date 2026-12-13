@@ -11,7 +11,7 @@ class HomeView extends View
         <section class="hero">
             <div class="container hero-grid">
                 <div class="hero-copy">
-                    <h1>Connecting Research. Empowering Cooperation. <em>Tracking Impact.</em></h1>
+                    <h1>Connecting Research. Empowering Cooperation. Tracking Impact.</h1>
                     <p>A national platform dedicated to monitoring international cooperation and research projects across Algerian higher education institutions.</p>
                     <div class="hero-actions">
                         <a class="btn btn-gold" href="#about">Explore the Platform</a>
@@ -37,7 +37,7 @@ class HomeView extends View
         <section class="section" id="about">
             <div class="container">
                 <div class="section-head">
-                    <span class="eyebrow">About TDW</span>
+                    <span class="eyebrow">About ICP</span>
                     <h2><?php echo $this->e($data['intro']['title']); ?></h2>
                     <p><?php echo $this->e($data['intro']['body']); ?></p>
                 </div>
@@ -68,8 +68,8 @@ class HomeView extends View
                         <p>These stages are not a fixed path. A project holder can declare a project directly as already submitted.</p>
                     </div>
                     <div class="note">
-                        <h3>TDW does not submit projects</h3>
-                        <p>TDW records and tracks external submissions. It never submits a project to a funder.</p>
+                        <h3>ICP does not submit projects</h3>
+                        <p>ICP records and tracks external submissions. It never submits a project to a funder.</p>
                     </div>
                 </div>
             </div>

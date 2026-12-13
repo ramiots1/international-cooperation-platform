@@ -6,4 +6,14 @@ class AdminLayout extends WorkspaceLayout
 {
     protected static $theme = 'admin';
     protected static $areaLabel = 'Administration';
+
+    protected static function menu($role)
+    {
+        return array(
+            'Dashboard'      => array('admin', 'dashboard'),
+            'Users'          => array('admin', 'users'),
+            'Reference data' => array('admin', 'reference'),
+            'Public site'    => array('home', 'index'),
+        );
+    }
 }

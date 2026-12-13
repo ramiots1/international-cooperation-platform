@@ -34,6 +34,15 @@ abstract class Model
         return $stmt->fetchAll();
     }
 
+    // True when another row (id different from $exceptId) already has this value in $column.
+    // $column comes from the admin whitelist (our code), never from the request.
+    public function existsWhere($column, $value, $exceptId = 0)
+    {
+        $stmt = $this->db()->prepare('SELECT COUNT(*) FROM ' . $this->table . ' WHERE ' . $column . ' = ? AND id <> ?');
+        $stmt->execute(array($value, (int) $exceptId));
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
     // Keeps only the $fillable columns, so a crafted form cannot set other columns.
     // Column names come from $fillable (our code), values are bound as parameters.
     public function insert(array $data)

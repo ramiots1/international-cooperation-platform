@@ -40,8 +40,8 @@ class Layout
 <body>
 <header class="site-header">
     <div class="container header-inner">
-        <a class="brand" href="index.php?page=home" aria-label="TDW home">
-            <span class="brand-mark">TDW</span>
+        <a class="brand" href="index.php?page=home" aria-label="International Cooperation home">
+            <span class="brand-mark">ICP</span>
             <span class="brand-sub">Research &amp; Cooperation</span>
         </a>
         <input type="checkbox" id="nav-toggle" class="nav-toggle">
@@ -80,7 +80,7 @@ class Layout
 <footer class="site-footer">
     <div class="container footer-grid">
         <div>
-            <span class="brand-mark">TDW</span>
+            <span class="brand-mark">International Cooperation</span>
             <p>A national platform for monitoring international cooperation and research projects across Algerian higher education institutions.</p>
         </div>
         <div>
@@ -100,7 +100,7 @@ class Layout
         </div>
     </div>
     <div class="container footer-bottom">
-        <p>&copy; <?php echo date('Y'); ?> TDW. All rights reserved.</p>
+        <p>&copy; <?php echo date('Y'); ?> ICP. All rights reserved.</p>
     </div>
 </footer>
 <?php if (!empty($scripts)) { ?>

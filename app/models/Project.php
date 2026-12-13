@@ -137,6 +137,22 @@ class Project extends Model
         return $stmt->fetchAll();
     }
 
+    // Records of ONE institution (read-only list for its manager). $institutionId always comes from the session.
+    public function findByInstitution($institutionId)
+    {
+        $sql = 'SELECT p.id, p.reference, p.title, p.status, p.validation_status, p.updated_at,
+                       t.name AS type_name,
+                       COALESCE(CONCAT(u.first_name, " ", u.last_name), p.holder_name) AS holder_label
+                FROM projects p
+                JOIN project_types t ON t.id = p.project_type_id
+                LEFT JOIN users u ON u.id = p.holder_id
+                WHERE p.institution_id = ? AND p.is_archived = 0
+                ORDER BY p.updated_at DESC, p.id DESC';
+        $stmt = $this->db()->prepare($sql);
+        $stmt->execute(array($institutionId));
+        return $stmt->fetchAll();
+    }
+
     // array(status => number of records) for the tiles.
     public function countByStatus($holderId)
     {

@@ -57,6 +57,38 @@ class User extends Model
         return $stmt->rowCount() === 1;
     }
 
+    // All accounts with role and institution, for the admin list.
+    public function listWithDetails()
+    {
+        $sql = 'SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.is_active, u.email_verified_at,
+                       r.code AS role_code, r.label AS role_label, i.acronym AS institution_acronym
+                FROM users u
+                JOIN roles r ON r.id = u.role_id
+                LEFT JOIN institutions i ON i.id = u.institution_id
+                ORDER BY r.id, u.username';
+        return $this->db()->query($sql)->fetchAll();
+    }
+
+    // Account created by the administrator (manager / ministry): already verified, no token.
+    public function createVerified(array $data)
+    {
+        $sql = 'INSERT INTO users (username, email, password_hash, first_name, last_name, role_id, institution_id, email_verified_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, NOW())';
+        $stmt = $this->db()->prepare($sql);
+        $stmt->execute(array(
+            $data['username'], $data['email'], $data['password_hash'], $data['first_name'],
+            $data['last_name'], $data['role_id'], $data['institution_id'],
+        ));
+        return (int) $this->db()->lastInsertId();
+    }
+
+    // Activate / deactivate an account (accounts are never deleted).
+    public function setActive($userId, $active)
+    {
+        $stmt = $this->db()->prepare('UPDATE users SET is_active = ? WHERE id = ?');
+        $stmt->execute(array($active ? 1 : 0, $userId));
+    }
+
     // The ONLY DELETE allowed in the application (rule of the assignment).
     // Run lazily at login/registration because XAMPP has no reliable scheduler.
     // These accounts never owned any row, so the foreign keys are not affected.
