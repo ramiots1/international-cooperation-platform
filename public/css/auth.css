@@ -35,3 +35,6 @@
 .auth-switch { margin-top: var(--space-4); text-align: center; color: var(--color-muted); }
 .auth-back { display: inline-block; margin-top: var(--space-2); font-size: 0.9rem; }
 .auth-note { background: var(--white); border: 1px solid var(--color-border); border-left: 4px solid var(--gold); border-radius: var(--radius); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-3); }
+
+/* Section titles inside a long registration form (institution registration). */
+.auth-form .form-section { font-size: 1rem; color: var(--navy); margin: var(--space-4) 0 var(--space-2); padding-bottom: var(--space-1); border-bottom: 1px solid var(--color-border); }

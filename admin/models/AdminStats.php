@@ -9,7 +9,7 @@ class AdminStats extends Model
     public function overview()
     {
         $pdo = $this->db();
-        $users = $pdo->query('SELECT COUNT(*) AS total, COALESCE(SUM(is_active), 0) AS active FROM users')->fetch();
+        $users = $pdo->query('SELECT COUNT(*) AS total, COALESCE(SUM(account_status = \'active\'), 0) AS active FROM users')->fetch();
         $institutions = $pdo->query('SELECT COUNT(*) AS total, COALESCE(SUM(is_active), 0) AS active FROM institutions')->fetch();
 
         $byStatus = array();

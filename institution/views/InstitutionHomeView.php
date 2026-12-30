@@ -4,16 +4,16 @@ require_once ROOT . '/core/Csrf.php';
 require_once ROOT . '/app/views/layouts/WorkspaceLayout.php';
 require_once ROOT . '/app/views/components/StatusBadge.php';
 
-class ManagerHomeView extends View
+class InstitutionHomeView extends View
 {
     protected $layout = 'WorkspaceLayout';
 
     private static $statuses = array('intention', 'draft', 'preparation', 'submitted', 'evaluation', 'accepted', 'refused', 'abandoned');
 
-    private static $modeHelp = array(
-        'none'              => array('None', 'Holders declare their submissions on their own. No validation is needed.'),
-        'before_submission' => array('Before submission', 'A project must be validated by you before it can be declared as submitted. Direct declarations wait for your confirmation.'),
-        'after_declaration' => array('After declaration', 'Holders declare freely, then you confirm that each declaration is correct.'),
+    // value of requires_account_validation => label, one-line explanation
+    private static $validationOptions = array(
+        '1' => array('Approve each new researcher', 'A researcher who registers with your institution waits for your approval before logging in.'),
+        '0' => array('No approval', 'A researcher who registers with your institution can log in at once.'),
     );
 
     public function render(array $data)
@@ -45,7 +45,7 @@ class ManagerHomeView extends View
                                 <td><?php echo $this->e($user['email']); ?></td>
                                 <td><?php echo $this->e(formatDateTime($user['created_at'])); ?></td>
                                 <td>
-                                    <form method="post" class="inline-form" action="index.php?page=manager&amp;action=decideRegistration&amp;id=<?php echo $this->e($user['id']); ?>">
+                                    <form method="post" class="inline-form" action="index.php?page=institution&amp;action=decideRegistration&amp;id=<?php echo $this->e($user['id']); ?>">
                                         <?php echo Csrf::field(); ?>
                                         <button type="submit" name="decision" value="approve" class="btn btn-small">Approve</button>
                                         <button type="submit" name="decision" value="reject" class="btn btn-small btn-outline">Reject</button>
@@ -60,18 +60,18 @@ class ManagerHomeView extends View
         </div>
 
         <div class="panel">
-            <h2>Validation mode</h2>
-            <form method="post" action="index.php?page=manager&amp;action=saveValidation" class="form-wide">
+            <h2>Validation of new researcher accounts</h2>
+            <form method="post" action="index.php?page=institution&amp;action=saveSettings" class="form-wide">
                 <?php echo Csrf::field(); ?>
-                <?php foreach ($data['modes'] as $mode) { ?>
+                <?php foreach (self::$validationOptions as $value => $option) { ?>
                     <div class="check-row">
-                        <input type="radio" id="mode_<?php echo $this->e($mode); ?>" name="validation_mode" value="<?php echo $this->e($mode); ?>"
-                            <?php echo $institution['validation_mode'] === $mode ? 'checked' : ''; ?>>
-                        <label for="mode_<?php echo $this->e($mode); ?>"><strong><?php echo $this->e(self::$modeHelp[$mode][0]); ?></strong></label>
-                        <span class="hint"><?php echo $this->e(self::$modeHelp[$mode][1]); ?></span>
+                        <input type="radio" id="validation_<?php echo $this->e($value); ?>" name="requires_account_validation" value="<?php echo $this->e($value); ?>"
+                            <?php echo (string) $institution['requires_account_validation'] === (string) $value ? 'checked' : ''; ?>>
+                        <label for="validation_<?php echo $this->e($value); ?>"><strong><?php echo $this->e($option[0]); ?></strong></label>
+                        <span class="hint"><?php echo $this->e($option[1]); ?></span>
                     </div>
                 <?php } ?>
-                <button type="submit" class="btn btn-secondary">Save the validation mode</button>
+                <button type="submit" class="btn btn-secondary">Save</button>
             </form>
         </div>
 

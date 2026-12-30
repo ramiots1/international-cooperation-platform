@@ -7,11 +7,11 @@ class Project extends Model
 {
     protected $table = 'projects';
 
-    // Columns that insert() may write. holder_name/validation columns not used yet are left out.
+    // Columns that insert() may write.
     protected $fillable = array(
         'title', 'summary', 'project_type_id', 'scope', 'institution_id', 'holder_id', 'programme_id',
         'call_id', 'status', 'estimated_budget', 'currency', 'submission_date', 'external_reference',
-        'validation_status', 'created_by',
+        'origin', 'created_by',
     );
 
     // Fields the holder may edit (the form fields). Used by updateEditable().
@@ -110,7 +110,7 @@ class Project extends Model
     private function selectDetails()
     {
         return 'SELECT p.*, t.name AS type_name, t.budget_rule,
-                       i.name AS institution_name, i.acronym AS institution_acronym, i.validation_mode,
+                       i.name AS institution_name, i.acronym AS institution_acronym,
                        pr.acronym AS programme_acronym, pr.name AS programme_name,
                        c.title AS call_title, c.close_date AS call_close_date
                 FROM projects p
@@ -137,10 +137,10 @@ class Project extends Model
         return $stmt->fetchAll();
     }
 
-    // Records of ONE institution (read-only list for its manager). $institutionId always comes from the session.
+    // Records of ONE institution (read-only list for the institution account). $institutionId always comes from the session.
     public function findByInstitution($institutionId)
     {
-        $sql = 'SELECT p.id, p.reference, p.title, p.status, p.validation_status, p.updated_at,
+        $sql = 'SELECT p.id, p.reference, p.title, p.status, p.origin, p.updated_at,
                        t.name AS type_name,
                        COALESCE(CONCAT(u.first_name, " ", u.last_name), p.holder_name) AS holder_label
                 FROM projects p

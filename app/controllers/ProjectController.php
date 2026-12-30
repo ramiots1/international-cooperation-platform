@@ -16,7 +16,7 @@ require_once ROOT . '/app/views/projects/ProjectFormView.php';
 require_once ROOT . '/app/views/projects/DirectDeclarationView.php';
 
 // Holder workspace. Every action starts with the same guards:
-// logged in -> role holder -> the project belongs to this holder -> status allows it -> CSRF token (POST).
+// logged in -> role porteur -> the project belongs to this holder -> status allows it -> CSRF token (POST).
 class ProjectController extends Controller
 {
     // Fields read from the forms.
@@ -31,7 +31,7 @@ class ProjectController extends Controller
 
     public function index()
     {
-        $this->requireRole('holder');
+        $this->requireRole('porteur');
         $projects = new Project();
 
         $view = new MyProjectsView();
@@ -67,7 +67,7 @@ class ProjectController extends Controller
 
     public function createIntention()
     {
-        $this->requireRole('holder');
+        $this->requireRole('porteur');
         $options = $this->formOptions(null);
         $raw = $this->emptyInput(self::$intentionFields);
         $selectedNeeds = array();
@@ -83,9 +83,9 @@ class ProjectController extends Controller
 
             if (empty($errors)) {
                 $data = array_merge($result['data'], $context, array(
-                    'status'            => 'intention',
-                    'validation_status' => 'not_required',
-                    'created_by'        => Auth::id(),
+                    'status'     => 'intention',
+                    'origin'     => 'porteur',
+                    'created_by' => Auth::id(),
                 ));
                 $projects = new Project();
                 $id = $projects->createProject($data, null, $selectedNeeds);
@@ -100,7 +100,7 @@ class ProjectController extends Controller
 
     public function createDraft()
     {
-        $this->requireRole('holder');
+        $this->requireRole('porteur');
         $options = $this->formOptions(null);
         $raw = $this->emptyInput(self::$projectFields);
         $raw['currency'] = 'DZD';
@@ -115,9 +115,9 @@ class ProjectController extends Controller
 
             if (empty($errors)) {
                 $data = array_merge($result['data'], $context, array(
-                    'status'            => 'draft',
-                    'validation_status' => 'not_required',
-                    'created_by'        => Auth::id(),
+                    'status'     => 'draft',
+                    'origin'     => 'porteur',
+                    'created_by' => Auth::id(),
                 ));
                 $projects = new Project();
                 $id = $projects->createProject($data);
@@ -133,7 +133,7 @@ class ProjectController extends Controller
     // Direct declaration: a project already submitted outside the platform. Locked right after creation.
     public function declareDirect()
     {
-        $this->requireRole('holder');
+        $this->requireRole('porteur');
         $options = $this->formOptions(null);
         $raw = $this->emptyInput(self::$directFields);
         $raw['currency'] = 'DZD';
@@ -147,15 +147,10 @@ class ProjectController extends Controller
             $errors = $result['errors'];
 
             if (empty($errors)) {
-                // Institution validation: pending until the manager confirms (screens come in a later phase).
-                $institutions = new Institution();
-                $institution = $institutions->find($context['institution_id']);
-                $validation = $institution['validation_mode'] === 'none' ? 'not_required' : 'pending';
-
                 $data = array_merge($result['data'], $context, array(
-                    'status'            => 'submitted',
-                    'validation_status' => $validation,
-                    'created_by'        => Auth::id(),
+                    'status'     => 'submitted',
+                    'origin'     => 'porteur',
+                    'created_by' => Auth::id(),
                 ));
                 $projects = new Project();
                 $id = $projects->createProject($data, 'Direct declaration');
@@ -294,7 +289,7 @@ class ProjectController extends Controller
     // The project of the URL (?id=), only if it belongs to the logged-in holder. Otherwise 403.
     private function ownedProject()
     {
-        $this->requireRole('holder');
+        $this->requireRole('porteur');
         $id = $this->request->get('id', '');
         $project = null;
         if (ctype_digit($id)) {

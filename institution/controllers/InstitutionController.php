@@ -4,14 +4,13 @@ require_once ROOT . '/app/models/Project.php';
 require_once ROOT . '/app/models/Institution.php';
 require_once ROOT . '/app/models/User.php';
 require_once ROOT . '/app/models/AuditLog.php';
-require_once ROOT . '/manager/views/ManagerHomeView.php';
+require_once ROOT . '/institution/views/InstitutionHomeView.php';
 
-// Institution manager. SCOPE RULE: the institution always comes from the session (the manager's own account),
-// never from the URL or the form, so a manager can neither read nor change another institution.
-class ManagerController extends Controller
+// Institution account (a university). SCOPE RULE: the institution always comes from the session
+// (the logged-in account's own institution), never from the URL or the form, so an institution
+// can neither read nor change another institution.
+class InstitutionController extends Controller
 {
-    private static $modes = array('none', 'before_submission', 'after_declaration');
-
     public function index()
     {
         $institution = $this->ownInstitution();
@@ -25,84 +24,84 @@ class ManagerController extends Controller
 
         $users = new User();
 
-        $view = new ManagerHomeView();
+        $view = new InstitutionHomeView();
         $view->render(array(
             'title'       => 'My institution',
             'institution' => $institution,
-            'pending'     => $users->findPendingByInstitution($institution['id']),
+            'pending'     => $users->findPendingPorteurs($institution['id']),
             'projects'    => $list,
             'counts'      => $counts,
-            'modes'       => self::$modes,
         ));
     }
 
-    // POST: change the validation mode of the manager's own institution.
-    public function saveValidation()
+    // POST: does this institution approve new researcher accounts (1) or are they active at once (0)?
+    public function saveSettings()
     {
         $institution = $this->ownInstitution();
 
         if (!$this->request->isPost() || !$this->csrfIsValid()) {
             $this->flash('error', 'Your session has expired. Please try again.');
-            $this->redirect('manager', 'index');
+            $this->redirect('institution', 'index');
         }
-        $mode = $this->request->post('validation_mode', '');
-        if (!in_array($mode, self::$modes, true)) {
-            $this->flash('error', 'Please choose a valid validation mode.');
-            $this->redirect('manager', 'index');
+        $value = $this->request->post('requires_account_validation', '');
+        if ($value !== '0' && $value !== '1') {
+            $this->flash('error', 'Please choose an option.');
+            $this->redirect('institution', 'index');
         }
 
-        // Only the mode is read from the form. The institution id is the one stored in the session.
+        // Only the setting is read from the form. The institution id is the one stored in the session.
         $institutions = new Institution();
-        $institutions->update($institution['id'], array('validation_mode' => $mode));
+        $institutions->update($institution['id'], array('requires_account_validation' => (int) $value));
 
         $audit = new AuditLog();
         $audit->record(Auth::id(), 'update_institution', 'institutions', $institution['id'],
-            array('validation_mode' => $institution['validation_mode']), array('validation_mode' => $mode));
+            array('requires_account_validation' => (int) $institution['requires_account_validation']),
+            array('requires_account_validation' => (int) $value));
 
-        $this->flash('success', 'Validation mode updated.');
-        $this->redirect('manager', 'index');
+        $this->flash('success', 'Setting saved.');
+        $this->redirect('institution', 'index');
     }
 
-    // POST: approve or reject a registration of the manager's own institution.
-    // URL: index.php?page=manager&action=decideRegistration&id=<user id>, field "decision" = approve | reject.
+    // POST: approve or reject a researcher registration of the institution's own researchers.
+    // URL: index.php?page=institution&action=decideRegistration&id=<user id>, field "decision" = approve | reject.
     public function decideRegistration()
     {
         $institution = $this->ownInstitution();
 
         if (!$this->request->isPost() || !$this->csrfIsValid()) {
             $this->flash('error', 'Your session has expired. Please try again.');
-            $this->redirect('manager', 'index');
+            $this->redirect('institution', 'index');
         }
-        $decisions = array('approve' => 'approved', 'reject' => 'rejected');
+        $decisions = array('approve' => 'active', 'reject' => 'rejected');
         $decision = $this->request->post('decision', '');
         $userId = $this->request->get('id', '');
         if (!isset($decisions[$decision]) || !ctype_digit($userId)) {
             $this->flash('error', 'Invalid request.');
-            $this->redirect('manager', 'index');
+            $this->redirect('institution', 'index');
         }
 
         // The institution id comes from the session: the UPDATE changes nothing if the account
-        // belongs to another institution or was already decided.
+        // belongs to another institution, is not a researcher, or was already decided.
         $users = new User();
         if (!$users->decideRegistration((int) $userId, $decisions[$decision], Auth::id(), $institution['id'])) {
             $this->flash('error', 'This registration does not exist or has already been decided.');
-            $this->redirect('manager', 'index');
+            $this->redirect('institution', 'index');
         }
 
         $audit = new AuditLog();
         $audit->record(Auth::id(), $decision . '_registration', 'users', (int) $userId,
-            array('approval_status' => 'pending'), array('approval_status' => $decisions[$decision]));
+            array('account_status' => 'pending'), array('account_status' => $decisions[$decision]));
 
         $this->flash('success', $decision === 'approve'
             ? 'Registration approved. The researcher can now log in.'
             : 'Registration rejected.');
-        $this->redirect('manager', 'index');
+        $this->redirect('institution', 'index');
     }
 
-    // Role check + the manager's own institution, read with the id kept in the session.
+    // Role check + the account's own institution, read with the id kept in the session.
     private function ownInstitution()
     {
-        $this->requireRole('manager');
+        $this->requireRole('institution');
         $institutionId = Auth::user()['institution_id'];
         $institutions = new Institution();
         $institution = $institutionId === null ? null : $institutions->find($institutionId);

@@ -8,22 +8,24 @@
 
 ## 0. The project in 30 seconds
 
-- A **holder** (researcher) records a project idea (an *intention*), turns it into a *draft*, then a *preparation*.
+- A **porteur** (project holder, a researcher) records a project idea (an *intention*), turns it into a *draft*, then a *preparation*.
 - The platform **never submits to a funder**. "Submit" means the holder **declares** that they submitted externally. ICP only records and tracks it.
-- A **manager** supervises one institution (read-only on its projects, chooses a validation mode).
-- The **admin** manages users and reference data. The **ministry** will get national statistics (placeholder for now).
+- An **institution** account (a university) sees its projects, approves its new researchers if it chose to, and will create/declare projects itself.
+- The **gestionnaire** (the ministry, the client) verifies new institutions and will get the national table, dashboard and map.
+- The **admin** has all privileges (users, reference data, later real deletion).
+- Role codes follow the professor's vocabulary since Phase B: `porteur`, `institution`, `gestionnaire`, `admin`. Phases 1–5 below were built with the old names (`holder`, `manager`, `ministry`) and are kept as history.
 - One `projects` table, **8 statuses**: intention, draft, preparation, submitted, evaluation, accepted, refused, abandoned. Every change is recorded in `project_status_history`.
 
 ### Demo accounts
 
 | Username | Password | Role | After login |
 |---|---|---|---|
-| user | user | holder | `index.php?page=project&action=index` |
-| manager | manager | manager (USTHB) | `index.php?page=manager&action=index` |
+| user | user | porteur (USTHB) | `index.php?page=project&action=index` |
+| institution | institution | institution (USTHB) | `index.php?page=institution&action=index` |
+| gestionnaire | gestionnaire | gestionnaire (ministry) | `index.php?page=gestionnaire&action=dashboard` |
 | admin | admin | admin | `index.php?page=admin&action=dashboard` |
-| ministry | ministry | ministry | `index.php?page=ministry&action=dashboard` |
 
-Also in the seed: `ramiots` (the author's own account); `y.saidi` (USTHB) and `n.kaci` (ESI) are **pending** registrations, `f.lounis` (USTHB) is **rejected** — password `user` for all three.
+Also in the seed: `ramiots` (the author's own account); `oran1` / `institution` (Oran 1's institution account); `y.saidi` (USTHB) and `n.kaci` (ESI) are **pending** researchers, `f.lounis` (USTHB) is **rejected** — password `user`; `uamb` / `institution` is the contact of the **pending institution** UAMB.
 
 ---
 
@@ -47,12 +49,12 @@ URLs always look like `index.php?page=...&action=...&id=...`.
 index.php            front controller
 config/              config.php (DB, APP_NAME, errors, timezone)
 core/                Router, Controller, Request, Model, Database, View, Csrf, Auth, Helpers
-app/                 public site, auth and holder module (controllers, models, views, layouts)
-manager/             institution manager module (controllers, models, views; uses WorkspaceLayout)
+app/                 public site, auth and porteur module (controllers, models, views, layouts)
+institution/         institution module (controllers, models, views; uses WorkspaceLayout)
+gestionnaire/        gestionnaire (ministry) module (controllers, models, views, layouts)
 admin/               admin module  (controllers, models, views, layouts)
-ministry/            ministry module (controllers, models, views, layouts)
 public/css, js, img  assets (jQuery 3.7.1 in js/vendor)
-database/            schema.sql, seed.sql
+database/            schema.sql, seed.sql, migrations/ (changes for an existing database)
 docs/                documentation
 ```
 
@@ -70,10 +72,10 @@ docs/                documentation
 | CSRF | token in session, hidden field `csrf_token`, checked on every POST and Ajax POST | `core/Csrf.php`, `Controller::csrfIsValid()` |
 | Session fixation | `session_regenerate_id(true)` at login | `core/Auth.php` |
 | Weak passwords at rest | `password_hash` / `password_verify` | `User`, `Auth` |
-| Privilege escalation | role checked at the start of every action; registration forces the holder role | controllers |
-| Data of another user/institution | ownership/institution always taken from the **session**, never from the request | `Project::findOwned`, `ManagerController` |
+| Privilege escalation | role checked at the start of every action; registration forces the porteur (or institution) role; the form has no role field | controllers |
+| Data of another user/institution | ownership/institution always taken from the **session**, never from the request | `Project::findOwned`, `InstitutionController` |
 | Silent data loss | no `DELETE` anywhere (deactivate with `is_active`; rejected registrations keep the status `rejected`) | models |
-| Fake researchers | self-registered accounts stay `pending` until the manager of their institution approves them | `User`, `ManagerController` |
+| Fake researchers / institutions | institutional emails only (`blocked_email_domains`); researchers wait for their institution if it validates accounts; institutions wait for the gestionnaire | `AuthController`, `User`, `Institution` |
 | Search | `LOWER(col) LIKE LOWER(?)` | models |
 
 ---
@@ -227,18 +229,46 @@ docs/                documentation
 
 ---
 
-## 8. Honest status and limits (say this before the prof asks)
+## 7b. Phase B — Alignment with the professor's notes (accounts and roles)
+
+**Goal:** the professor's vocabulary and account rules. Database changes are in `database/migrations/001_prof_notes_alignment.sql` (for an existing database) and already in `schema.sql` / `seed.sql`.
+
+**Roles** (`roles.code`): `porteur` (researcher), `institution` (a university's account), `gestionnaire` (the ministry), `admin`. Each has its home (`Auth::homeFor`) and menu (`WorkspaceLayout::menu`).
+
+**One account state**: `users.account_status` ∈ `pending | active | rejected | disabled`. Only `active` can log in; the login message explains the other states (checked only **after** the password).
+
+**Institutional emails only**: `BlockedEmailDomain::isBlocked($email)` takes the part after `@` and looks it up in `blocked_email_domains` (18 public providers, managed by the admin later). Used by both registrations and by the admin's account form.
+
+**Researcher (porteur) registration** (`auth&action=register`): only **verified, active** institutions are listed (`Institution::findVerifiedActive` re-checks the posted id). Status = `pending` if `institutions.requires_account_validation = 1`, else `active` at once.
+
+**Institution self-registration** (`auth&action=registerInstitution`): `Institution::registerWithContact()` inserts the institution (`verification_status = pending`) **and** its contact account (role `institution`, `pending`) in **one transaction**.
+
+**Gestionnaire verification** (`gestionnaire&action=institutions` → POST `decideInstitution&id=…`): `Institution::decideVerification()` updates the institution (`WHERE id = ? AND verification_status = 'pending'`) and its pending contact account together, in one transaction. Verified → the account becomes `active` and researchers can register with it.
+
+**Institution account** (`institution&action=index`): pending researchers of **its own** institution with Approve / Reject (`User::decideRegistration` — the `WHERE` requires a pending **porteur** of that institution), and the setting "Approve each new researcher / No approval" (`saveSettings`). The institution id always comes from the session.
+
+**Admin**: creates institution or gestionnaire accounts (active at once, institutional email), enables/disables accounts (`active ↔ disabled`), approves pending researchers as a fallback; institutions created in the reference-data screen are verified at once.
+
+**Removed**: project-level validation (`institutions.validation_mode`, `projects.validation_*`).
+
+**Test evidence** (throwaway database + `php -S` + curl): 4 roles × 6 pages matrix (each role reaches only its pages; old `page=manager` / `page=ministry` → 404); gmail and YAHOO.FR refused; pending institution not selectable even with a forged id; USTHB researcher → pending, UFMC1 researcher → active at once; new institution → pending until verified; verify / reject / re-decide / no CSRF / bad decision / other roles (403); institution cannot approve another institution's researcher nor an institution account; settings change takes effect on the next registration; admin cannot create an account with a gmail address or for an unverified institution, nor an admin; disabled account refused at login; audit rows for every decision; zero PHP notices.
+
+**Manual tests (browser, two different browsers or a private window)**: register with `@gmail.com` (refused); register at USTHB → log in as `institution` → approve; log in as `gestionnaire` → Pending institutions → verify UAMB → log in as `uamb`; register a new institution from the login page.
+
+---
+
+## 8. Honest status and limits
 
 | Done | Not done yet |
 |---|---|
-| Foundation, DB, auth, holder workflow to preparation, landing/auth redesign, admin module, scoped manager home | Ministry dashboard (placeholder) |
+| Foundation, DB, auth, porteur workflow to preparation, landing/auth redesign, admin module, institution home, account and institution validation (Phase B) | Gestionnaire dashboard and national table (placeholder) |
 | Audit log on admin changes | Separate Admin/Ministry login pages (one shared login) |
 | Server-side authorization and CSRF everywhere | Declaring submission of an existing draft, evaluation decisions (accepted/refused + failure reasons), abandonment |
 | | Partners and documents on projects; "≥ 1 partner for an international submission" not enforced |
-| | Manager validation actually applied to submissions (the mode is stored, not yet enforced) |
+| | Institution creating projects and assigning a researcher; "projects declared in your name" |
 | | Visual/responsive check in a real browser; carousel uses SVG placeholders |
 
-The next step is the remaining project lifecycle (submitted → evaluation → accepted/refused/abandoned) because manager validation depends on it.
+The next step is Phase C: the remaining project lifecycle (submitted → evaluation → accepted/refused/abandoned) and projects created by institutions.
 
 ---
 
@@ -246,13 +276,13 @@ The next step is the remaining project lifecycle (submitted → evaluation → a
 
 1. **Why one `projects` table?** One lifecycle, one history; statuses are data, not structure. Avoids duplicated columns and migrations between tables.
 2. **How do you stop a holder editing a submitted project?** The `UPDATE` itself filters on editable statuses; the UI hiding is only cosmetic.
-3. **How do you stop a manager reading another institution?** The institution id is read from the session and used in every query; request parameters are never trusted.
+3. **How do you stop an institution reading another institution?** The institution id is read from the session and used in every query; request parameters are never trusted.
 4. **Why no DELETE?** Traceability: records are deactivated and history is kept. Even refused registrations stay, with the status `rejected`.
 5. **Where is SQL?** Only in models, always with prepared statements.
 6. **What does "submit" mean?** The holder declares an external submission. ICP never contacts a funder.
 7. **Why transactions in `changeStatus`?** Status update and history row must succeed or fail together; `FOR UPDATE` avoids two simultaneous changes.
 8. **How does the Ajax admin stay safe?** Whitelist of entities and fields, server validation, CSRF on every POST, role check returning JSON 403, output built with `.text()`.
-9. **Why no e-mail verification?** The manager of the institution approves each new researcher inside ICP. It proves the person really belongs to the institution (an e-mail link only proves they own a mailbox), and it needs no SMTP server or external library.
+9. **Why no e-mail verification?** The institution approves each new researcher inside ICP. It proves the person really belongs to the institution (an e-mail link only proves they own a mailbox), and it needs no SMTP server or external library.
 
 ---
 

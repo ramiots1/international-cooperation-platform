@@ -1,0 +1,35 @@
+<?php
+require_once ROOT . '/core/View.php';
+require_once ROOT . '/gestionnaire/layouts/GestionnaireLayout.php';
+
+// Home of the gestionnaire. The national table and dashboard are built in Phases E and F.
+class GestionnaireHomeView extends View
+{
+    protected $layout = 'GestionnaireLayout';
+
+    public function render(array $data)
+    {
+        $this->header($data['title'], array('dashboard'));
+        ?>
+        <div class="page-head">
+            <h1><?php echo $this->e($data['title']); ?></h1>
+        </div>
+        <p class="muted">Signed in as <strong><?php echo $this->e($data['userName']); ?></strong>.</p>
+
+        <div class="panel">
+            <h2>Institutions waiting for verification</h2>
+            <?php if ($data['pendingCount'] === 0) { ?>
+                <p class="muted">No institution is waiting for verification.</p>
+            <?php } else { ?>
+                <p><strong><?php echo (int) $data['pendingCount']; ?></strong> institution(s) registered and wait for your verification.</p>
+                <a class="btn btn-secondary" href="index.php?page=gestionnaire&amp;action=institutions">Review pending institutions</a>
+            <?php } ?>
+        </div>
+
+        <div class="placeholder-panel">
+            <p class="muted">The national table, dashboard, failure analysis and partner map come in the next phases.</p>
+        </div>
+        <?php
+        $this->footer();
+    }
+}

@@ -3,14 +3,14 @@
 class Router
 {
     // The whitelist: only these pages exist. page => array(module folder, controller class).
-    // Modules: 'app' (public site, authentication, holders), 'manager', 'admin', 'ministry'.
+    // Modules: 'app' (public site, authentication, porteurs), 'institution', 'gestionnaire', 'admin'.
     private static $pages = array(
         'home'     => array('app', 'HomeController'),
         'auth'     => array('app', 'AuthController'),
         'project'  => array('app', 'ProjectController'),
-        'manager'  => array('manager', 'ManagerController'),
+        'institution'  => array('institution', 'InstitutionController'),
         'admin'    => array('admin', 'AdminController'),
-        'ministry' => array('ministry', 'MinistryController'),
+        'gestionnaire' => array('gestionnaire', 'GestionnaireController'),
         'error'    => array('app', 'ErrorController'),
     );
 

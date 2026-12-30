@@ -45,10 +45,10 @@ class Auth
     public static function homeFor($role)
     {
         $homes = array(
-            'holder'   => array('project', 'index'),
-            'manager'  => array('manager', 'index'),
-            'admin'    => array('admin', 'dashboard'),
-            'ministry' => array('ministry', 'dashboard'),
+            'porteur'      => array('project', 'index'),
+            'institution'  => array('institution', 'index'),
+            'gestionnaire' => array('gestionnaire', 'dashboard'),
+            'admin'        => array('admin', 'dashboard'),
         );
         return isset($homes[$role]) ? $homes[$role] : array('home', 'index');
     }

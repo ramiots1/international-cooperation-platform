@@ -23,7 +23,7 @@ class RegisterView extends View
         <form method="post" action="index.php?page=auth&amp;action=register" class="auth-form" novalidate>
             <?php echo Csrf::field(); ?>
             <?php $this->textRow('full_name', 'Full Name', 'text', 'Your first and last name', $old, $errors, 'name'); ?>
-            <?php $this->textRow('email', 'Email', 'email', 'name@institution.dz', $old, $errors, 'email'); ?>
+            <?php $this->textRow('email', 'Institutional Email', 'email', 'name@institution.dz (no gmail, yahoo...)', $old, $errors, 'email'); ?>
             <?php $this->textRow('username', 'Username', 'text', 'Lowercase letters, digits, . _ -', $old, $errors, 'username'); ?>
             <div class="form-row <?php echo isset($errors['institution_id']) ? 'has-error' : ''; ?>">
                 <label for="institution_id">Institution</label>
@@ -37,20 +37,22 @@ class RegisterView extends View
                     <?php } ?>
                 </select>
                 <?php $this->fieldError('institution_id', $errors); ?>
-                <span class="hint">The manager of this institution will approve your account before you can log in.</span>
+                <span class="hint">Only verified institutions are listed. Your institution may have to approve your account before you can log in.</span>
             </div>
             <?php $this->passwordRow('password', 'Password', 'At least 8 characters', $errors); ?>
             <?php $this->passwordRow('password_confirm', 'Confirm Password', 'Repeat your password', $errors); ?>
             <button type="submit" class="btn">Create Account</button>
         </form>
 
+        <p class="auth-switch">Representing a university? <a href="index.php?page=auth&amp;action=registerInstitution">Register your institution</a></p>
         <p class="auth-switch">Already registered? <a href="index.php?page=auth&amp;action=login">Login</a></p>
         <p class="auth-switch"><a class="auth-back" href="index.php?page=home">&larr; Back to the home page</a></p>
         <?php
         $this->footer();
     }
 
-    private function textRow($name, $label, $type, $placeholder, array $old, array $errors, $autocomplete)
+    // protected: RegisterInstitutionView reuses these rows.
+    protected function textRow($name, $label, $type, $placeholder, array $old, array $errors, $autocomplete)
     {
         ?>
         <div class="form-row <?php echo isset($errors[$name]) ? 'has-error' : ''; ?>">
@@ -64,7 +66,7 @@ class RegisterView extends View
     }
 
     // Passwords are never sent back to the browser.
-    private function passwordRow($name, $label, $placeholder, array $errors)
+    protected function passwordRow($name, $label, $placeholder, array $errors)
     {
         ?>
         <div class="form-row <?php echo isset($errors[$name]) ? 'has-error' : ''; ?>">

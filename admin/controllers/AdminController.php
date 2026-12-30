@@ -10,6 +10,7 @@ require_once ROOT . '/app/models/Country.php';
 require_once ROOT . '/app/models/FailureReason.php';
 require_once ROOT . '/app/models/SupportNeedType.php';
 require_once ROOT . '/app/models/User.php';
+require_once ROOT . '/app/models/BlockedEmailDomain.php';
 require_once ROOT . '/app/models/Role.php';
 require_once ROOT . '/app/models/AuditLog.php';
 require_once ROOT . '/admin/models/AdminStats.php';
@@ -40,8 +41,8 @@ class AdminController extends Controller
                                      'options' => array('university' => 'University', 'school' => 'School', 'research_centre' => 'Research centre')),
                 'wilaya'    => array('label' => 'Wilaya', 'type' => 'text', 'max' => 60),
                 'region_id' => array('label' => 'Region', 'type' => 'select', 'required' => true, 'ref' => array('regions', 'name')),
-                'validation_mode' => array('label' => 'Validation mode', 'type' => 'select', 'required' => true,
-                                     'options' => array('none' => 'None', 'before_submission' => 'Before submission', 'after_declaration' => 'After declaration')),
+                'requires_account_validation' => array('label' => 'New researcher accounts', 'type' => 'select', 'required' => true,
+                                     'options' => array('1' => 'Approved by the institution', '0' => 'Active at once')),
             ),
         ),
         'project_types' => array(
@@ -210,6 +211,13 @@ class AdminController extends Controller
         $audit = new AuditLog();
         try {
             if ($existing === null) {
+                if ($entity === 'institutions') {
+                    // An institution created by the administrator is trusted: verified at once.
+                    // (Self-registered institutions are verified by the gestionnaire instead.)
+                    $result['data']['verification_status'] = 'verified';
+                    $result['data']['verified_by'] = Auth::id();
+                    $result['data']['verified_at'] = date('Y-m-d H:i:s');
+                }
                 $newId = $model->insert($result['data']);
                 $audit->record(Auth::id(), 'create_reference', $entity, $newId, null, $result['data']);
                 $message = 'Record created.';
@@ -265,12 +273,13 @@ class AdminController extends Controller
         ));
     }
 
-    // Create a manager or ministry account (holders register themselves; admins are seeded).
+    // Create an institution or gestionnaire account (porteurs and institutions can also register themselves;
+    // admins are seeded). Accounts created here are active at once.
     public function createUser()
     {
         $this->requireRole('admin');
         $institutions = new Institution();
-        $old = array('full_name' => '', 'email' => '', 'username' => '', 'role' => 'manager', 'institution_id' => '');
+        $old = array('full_name' => '', 'email' => '', 'username' => '', 'role' => 'institution', 'institution_id' => '');
         $errors = array();
 
         if ($this->request->isPost()) {
@@ -299,11 +308,11 @@ class AdminController extends Controller
             'title'        => 'Create an account',
             'old'          => $old,
             'errors'       => $errors,
-            'institutions' => $institutions->allActive(),
+            'institutions' => $institutions->allVerifiedActive(),
         ));
     }
 
-    // POST: activate / deactivate an account. An administrator cannot lock themselves out.
+    // POST: enable / disable an account (active <-> disabled). An administrator cannot lock themselves out.
     public function toggleUser()
     {
         $this->requireRole('admin');
@@ -324,17 +333,23 @@ class AdminController extends Controller
             $this->redirect('admin', 'users');
         }
 
-        $newValue = (int) $user['is_active'] === 1 ? 0 : 1;
-        $users->setActive($user['id'], $newValue);
-        $audit = new AuditLog();
-        $audit->record(Auth::id(), 'toggle_user', 'users', $user['id'], array('is_active' => (int) $user['is_active']), array('is_active' => $newValue));
+        // Pending and rejected registrations are decided by the institution (or decideRegistration below).
+        if ($user['account_status'] !== 'active' && $user['account_status'] !== 'disabled') {
+            $this->flash('error', 'This account is not active yet: decide its registration first.');
+            $this->redirect('admin', 'users');
+        }
 
-        $this->flash('success', $newValue === 1 ? 'Account activated.' : 'Account deactivated.');
+        $newStatus = $user['account_status'] === 'active' ? 'disabled' : 'active';
+        $users->setEnabled($user['id'], $newStatus === 'active');
+        $audit = new AuditLog();
+        $audit->record(Auth::id(), 'toggle_user', 'users', $user['id'], array('account_status' => $user['account_status']), array('account_status' => $newStatus));
+
+        $this->flash('success', $newStatus === 'active' ? 'Account activated.' : 'Account deactivated.');
         $this->redirect('admin', 'users');
     }
 
-    // POST: approve / reject a pending registration of ANY institution. Normally the institution manager
-    // decides; this is the fallback for institutions that have no manager yet.
+    // POST: approve / reject a pending researcher registration of ANY institution. Normally the institution
+    // decides; this is the fallback for institutions that have no account yet.
     public function decideRegistration()
     {
         $this->requireRole('admin');
@@ -342,7 +357,7 @@ class AdminController extends Controller
             $this->flash('error', 'Your session has expired. Please try again.');
             $this->redirect('admin', 'users');
         }
-        $decisions = array('approve' => 'approved', 'reject' => 'rejected');
+        $decisions = array('approve' => 'active', 'reject' => 'rejected');
         $decision = $this->request->post('decision', '');
         $userId = $this->request->get('id', '');
         if (!isset($decisions[$decision]) || !ctype_digit($userId)) {
@@ -358,7 +373,7 @@ class AdminController extends Controller
 
         $audit = new AuditLog();
         $audit->record(Auth::id(), $decision . '_registration', 'users', (int) $userId,
-            array('approval_status' => 'pending'), array('approval_status' => $decisions[$decision]));
+            array('account_status' => 'pending'), array('account_status' => $decisions[$decision]));
 
         $this->flash('success', $decision === 'approve' ? 'Registration approved.' : 'Registration rejected.');
         $this->redirect('admin', 'users');
@@ -533,6 +548,7 @@ class AdminController extends Controller
     {
         $errors = array();
         $users = new User();
+        $blocked = new BlockedEmailDomain();
 
         $name = $this->splitName($old['full_name']);
         if ($name === null) {
@@ -545,6 +561,8 @@ class AdminController extends Controller
         }
         if (!filter_var($old['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($old['email']) > 150) {
             $errors['email'] = 'Please enter a valid email address.';
+        } elseif ($blocked->isBlocked($old['email'])) {
+            $errors['email'] = 'Please use an institutional email address. Public email providers are not accepted.';
         } elseif ($users->emailExists($old['email'])) {
             $errors['email'] = 'This email address is already registered.';
         }
@@ -553,13 +571,12 @@ class AdminController extends Controller
         }
 
         // Only these two roles can be created here: an administrator cannot create another administrator by form.
-        if (!in_array($old['role'], array('manager', 'ministry'), true)) {
+        if (!in_array($old['role'], array('institution', 'gestionnaire'), true)) {
             $errors['role'] = 'Please choose a role.';
         }
-        if ($old['role'] === 'manager') {
-            if (!ctype_digit($old['institution_id']) || !$institutions->existsActive((int) $old['institution_id'])) {
-                $errors['institution_id'] = 'A manager must belong to an institution.';
-            }
+        if ($old['role'] === 'institution'
+            && (!ctype_digit($old['institution_id']) || $institutions->findVerifiedActive((int) $old['institution_id']) === null)) {
+            $errors['institution_id'] = 'An institution account must belong to a verified institution.';
         }
         return $errors;
     }
@@ -569,10 +586,10 @@ class AdminController extends Controller
         $roles = new Role();
         $role = $roles->findByCode($old['role']);
         $name = $this->splitName($old['full_name']);
-        $institutionId = $old['role'] === 'manager' ? (int) $old['institution_id'] : null;
+        $institutionId = $old['role'] === 'institution' ? (int) $old['institution_id'] : null;
 
         $users = new User();
-        $id = $users->createApproved(array(
+        $id = $users->createAccount(array(
             'username'       => $old['username'],
             'email'          => $old['email'],
             'password_hash'  => password_hash($password, PASSWORD_DEFAULT),
@@ -580,7 +597,7 @@ class AdminController extends Controller
             'last_name'      => $name['last'],
             'role_id'        => $role['id'],
             'institution_id' => $institutionId,
-        ), Auth::id());
+        ), 'active', Auth::id());
 
         // The password is never written to the audit log.
         $audit = new AuditLog();

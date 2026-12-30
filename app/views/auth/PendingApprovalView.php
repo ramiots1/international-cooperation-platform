@@ -2,7 +2,8 @@
 require_once ROOT . '/core/View.php';
 require_once ROOT . '/app/views/layouts/AuthLayout.php';
 
-// Shown right after registration. No email is involved: the institution manager approves the account in ICP.
+// Shown right after a registration that needs a decision. No email is involved:
+// a researcher is approved by their institution, an institution is verified by the ministry, inside ICP.
 class PendingApprovalView extends View
 {
     protected $layout = 'AuthLayout';
@@ -15,8 +16,12 @@ class PendingApprovalView extends View
         <p class="auth-lead">Your account has been created but it is not active yet.</p>
 
         <div class="auth-note">
-            <p>The <strong>manager of your institution</strong> must approve your registration before you can log in.</p>
-            <p>Try logging in later: the login page tells you whether your account is still waiting, approved or refused.</p>
+            <?php if ($data['forInstitution']) { ?>
+                <p>The <strong>ministry</strong> must verify your institution before its account can be used.</p>
+            <?php } else { ?>
+                <p><strong>Your institution</strong> must approve your registration before you can log in.</p>
+            <?php } ?>
+            <p>Try logging in later: the login page tells you whether your account is still waiting, active or refused.</p>
         </div>
 
         <a class="btn" href="index.php?page=auth&amp;action=login">Go to Login</a>

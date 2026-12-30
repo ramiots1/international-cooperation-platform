@@ -13,7 +13,7 @@ class UserFormView extends View
         $errors = $data['errors'];
         $this->header($data['title'], array('forms'));
         ?>
-        <h1>Create a manager or ministry account</h1>
+        <h1>Create an institution or gestionnaire account</h1>
         <p class="muted">The account is active immediately. Holders create their own accounts from the registration page.</p>
 
         <?php if (isset($errors['general'])) { ?>
@@ -34,13 +34,13 @@ class UserFormView extends View
                 <div class="form-row <?php echo isset($errors['role']) ? 'has-error' : ''; ?>">
                     <label for="role">Role</label>
                     <select id="role" name="role">
-                        <option value="manager" <?php echo $old['role'] === 'manager' ? 'selected' : ''; ?>>Institution manager</option>
-                        <option value="ministry" <?php echo $old['role'] === 'ministry' ? 'selected' : ''; ?>>Ministry</option>
+                        <option value="institution" <?php echo $old['role'] === 'institution' ? 'selected' : ''; ?>>Institution account</option>
+                        <option value="gestionnaire" <?php echo $old['role'] === 'gestionnaire' ? 'selected' : ''; ?>>Gestionnaire (Ministry)</option>
                     </select>
                     <?php $this->fieldError('role', $errors); ?>
                 </div>
                 <div class="form-row <?php echo isset($errors['institution_id']) ? 'has-error' : ''; ?>" id="institution-row">
-                    <label for="institution_id">Institution (managers only)</label>
+                    <label for="institution_id">Institution (institution accounts only)</label>
                     <select id="institution_id" name="institution_id">
                         <option value="">-- Select --</option>
                         <?php foreach ($data['institutions'] as $institution) { ?>

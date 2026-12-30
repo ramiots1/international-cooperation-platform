@@ -156,8 +156,6 @@ class ProjectShowView extends View
 
     private function renderDetails(array $p)
     {
-        $validation = array('not_required' => 'Not required', 'pending' => 'Awaiting the manager',
-                            'validated' => 'Validated', 'rejected' => 'Rejected');
         $scope = array('national' => 'National', 'international' => 'International');
         ?>
         <table class="detail-table">
@@ -173,7 +171,6 @@ class ProjectShowView extends View
             <?php if (!in_array($p['status'], array('intention', 'draft', 'preparation'), true)) { ?>
                 <tr><th>Submission date</th><td><?php echo $this->e(formatDate($p['submission_date'])); ?></td></tr>
                 <tr><th>External reference</th><td><?php echo $this->e($p['external_reference'] === null ? '-' : $p['external_reference']); ?></td></tr>
-                <tr><th>Institution validation</th><td><?php echo $this->e($validation[$p['validation_status']]); ?></td></tr>
             <?php } ?>
             <tr><th>Created on</th><td><?php echo $this->e(formatDateTime($p['created_at'])); ?></td></tr>
             <tr><th>Last update</th><td><?php echo $this->e(formatDateTime($p['updated_at'])); ?></td></tr>

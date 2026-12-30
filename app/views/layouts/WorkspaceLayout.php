@@ -1,7 +1,7 @@
 <?php
 require_once ROOT . '/app/views/layouts/Layout.php';
 
-// Frame of the logged-in areas (holder, manager). AdminLayout and MinistryLayout extend it
+// Frame of the logged-in areas (porteur, institution). AdminLayout and GestionnaireLayout extend it
 // with their own colours and label, so each area looks different from the public site.
 class WorkspaceLayout extends Layout
 {
@@ -14,14 +14,15 @@ class WorkspaceLayout extends Layout
     protected static function menu($role)
     {
         $menu = array();
-        if ($role === 'holder') {
+        if ($role === 'porteur') {
             $menu['My projects'] = array('project', 'index');
-        } elseif ($role === 'manager') {
-            $menu['My institution'] = array('manager', 'index');
+        } elseif ($role === 'institution') {
+            $menu['My institution'] = array('institution', 'index');
         } elseif ($role === 'admin') {
             $menu['Dashboard'] = array('admin', 'dashboard');
-        } elseif ($role === 'ministry') {
-            $menu['Dashboard'] = array('ministry', 'dashboard');
+        } elseif ($role === 'gestionnaire') {
+            $menu['Dashboard'] = array('gestionnaire', 'dashboard');
+            $menu['Pending institutions'] = array('gestionnaire', 'institutions');
         }
         $menu['Public site'] = array('home', 'index');
         return $menu;

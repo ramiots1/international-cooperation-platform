@@ -3,11 +3,11 @@
 $(function () {
     var $app = $('#reference-app');
 
-    // --- user form: the institution only applies to managers
+    // --- user form: the institution only applies to institution accounts
     var $role = $('#role');
     if ($role.length) {
         var toggleInstitution = function () {
-            $('#institution-row').toggle($role.val() === 'manager');
+            $('#institution-row').toggle($role.val() === 'institution');
         };
         $role.on('change', toggleInstitution);
         toggleInstitution();

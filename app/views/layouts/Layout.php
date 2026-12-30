@@ -5,7 +5,7 @@ require_once ROOT . '/core/Csrf.php';
 require_once ROOT . '/app/views/components/FlashMessage.php';
 
 // PUBLIC SITE frame: sticky header + dark footer. Used by the landing page and the error pages of guests.
-// Authentication pages use AuthLayout; logged-in areas use WorkspaceLayout (and its Admin / Ministry variants).
+// Authentication pages use AuthLayout; logged-in areas use WorkspaceLayout (and its Admin / Gestionnaire variants).
 class Layout
 {
     // Stylesheets of the frame. responsive.css is always added last so that it can override the others.
