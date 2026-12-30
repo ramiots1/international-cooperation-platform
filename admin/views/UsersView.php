@@ -19,7 +19,7 @@ class UsersView extends View
         <div class="table-wrap">
             <table class="data-table">
                 <thead>
-                    <tr><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Institution</th><th>Email verified</th><th>Status</th><th>Action</th></tr>
+                    <tr><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Institution</th><th>Registration</th><th>Status</th><th>Action</th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($data['users'] as $user) { ?>
@@ -29,11 +29,17 @@ class UsersView extends View
                         <td><?php echo $this->e($user['email']); ?></td>
                         <td><?php echo $this->e($user['role_label']); ?></td>
                         <td><?php echo $this->e($user['institution_acronym'] === null ? '-' : $user['institution_acronym']); ?></td>
-                        <td><?php echo $user['email_verified_at'] === null ? 'No' : 'Yes'; ?></td>
+                        <td><?php echo $this->e(ucfirst($user['approval_status'])); ?></td>
                         <td><?php echo (int) $user['is_active'] === 1 ? 'Active' : 'Inactive'; ?></td>
                         <td>
                             <?php if ((int) $user['id'] === (int) $data['currentId']) { ?>
                                 <span class="muted">You</span>
+                            <?php } elseif ($user['approval_status'] === 'pending') { ?>
+                                <form method="post" class="inline-form" action="index.php?page=admin&amp;action=decideRegistration&amp;id=<?php echo $this->e($user['id']); ?>">
+                                    <?php echo Csrf::field(); ?>
+                                    <button type="submit" name="decision" value="approve" class="btn btn-small">Approve</button>
+                                    <button type="submit" name="decision" value="reject" class="btn btn-small btn-outline">Reject</button>
+                                </form>
                             <?php } else { ?>
                                 <form method="post" action="index.php?page=admin&amp;action=toggleUser&amp;id=<?php echo $this->e($user['id']); ?>">
                                     <?php echo Csrf::field(); ?>

@@ -9,9 +9,6 @@ define('DB_PASS', '');
 
 define('APP_NAME', 'ICP');
 
-// 'log' = verification emails are written to storage/mail.log instead of being sent.
-define('MAIL_MODE', 'log');
-
 // Development: show every error and notice.
 error_reporting(E_ALL);
 ini_set('display_errors', '1');

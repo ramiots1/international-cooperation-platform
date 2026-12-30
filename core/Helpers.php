@@ -45,14 +45,6 @@ function normalizeText($text)
     return preg_replace('/\s+/', ' ', $text);
 }
 
-// Absolute URL of the application's index.php (needed for links inside emails).
-function baseUrl()
-{
-    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-    $folder = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
-    return $scheme . '://' . $_SERVER['HTTP_HOST'] . $folder . '/index.php';
-}
-
 // 450000 + 'EUR' -> '450,000.00 EUR'. Empty value -> '-'.
 function formatMoney($amount, $currency)
 {

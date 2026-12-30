@@ -27,6 +27,39 @@ class ManagerHomeView extends View
         <p class="muted">You supervise the projects of this institution only. The list below is read-only.</p>
 
         <div class="panel">
+            <h2>Registrations waiting for approval</h2>
+            <?php if (empty($data['pending'])) { ?>
+                <p class="muted">No registration is waiting for your approval.</p>
+            <?php } else { ?>
+                <p class="muted">These researchers registered with your institution. They cannot log in until you approve them.</p>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>Name</th><th>Username</th><th>Email</th><th>Registered</th><th>Decision</th></tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ($data['pending'] as $user) { ?>
+                            <tr>
+                                <td><?php echo $this->e($user['first_name'] . ' ' . $user['last_name']); ?></td>
+                                <td><?php echo $this->e($user['username']); ?></td>
+                                <td><?php echo $this->e($user['email']); ?></td>
+                                <td><?php echo $this->e(formatDateTime($user['created_at'])); ?></td>
+                                <td>
+                                    <form method="post" class="inline-form" action="index.php?page=manager&amp;action=decideRegistration&amp;id=<?php echo $this->e($user['id']); ?>">
+                                        <?php echo Csrf::field(); ?>
+                                        <button type="submit" name="decision" value="approve" class="btn btn-small">Approve</button>
+                                        <button type="submit" name="decision" value="reject" class="btn btn-small btn-outline">Reject</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <?php } ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php } ?>
+        </div>
+
+        <div class="panel">
             <h2>Validation mode</h2>
             <form method="post" action="index.php?page=manager&amp;action=saveValidation" class="form-wide">
                 <?php echo Csrf::field(); ?>

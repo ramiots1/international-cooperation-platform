@@ -1,8 +1,9 @@
 -- ICP (TDW 2026-2027) : demo data (import after schema.sql)
 -- NOTE: call dates are ILLUSTRATIVE, they are not the real dates of the programmes.
--- Demo accounts (all verified): admin/admin, user/user, manager/manager, ministry/ministry.
+-- Demo accounts (all approved): admin/admin, user/user, manager/manager, ministry/ministry.
 -- Other holders use the password "user"; manager "m.oran" uses the password "manager".
 -- Personal account: ramiots / ramiots (holder, ESI).
+-- Pending registrations: y.saidi (USTHB) and n.kaci (ESI); refused: f.lounis (USTHB). Password "user".
 
 USE TDW;
 SET NAMES utf8mb4;
@@ -23,17 +24,26 @@ INSERT INTO institutions (id, name, acronym, type, wilaya, region_id, validation
 (4, 'University of Oran 1 Ahmed Ben Bella',                  'UO1',   'university', 'Oran',        3, 'after_declaration'),
 (5, 'Kasdi Merbah University of Ouargla',                    'UKMO',  'university', 'Ouargla',     4, 'none');
 
-INSERT INTO users (id, username, email, password_hash, first_name, last_name, role_id, institution_id, email_verified_at, is_active, created_at) VALUES
-(1, 'admin',    'admin@tdw.dz',           '$2y$12$N4DgOywipktzvADzzm5iFu4JGk0x.fHtnJ3F5bw8cosMngBPZuYhq', 'Platform', 'Administrator', 4, NULL, '2026-09-01 08:00:00', 1, '2026-09-01 08:00:00'),
-(2, 'user',     'a.benali@usthb.dz',      '$2y$12$8KopNhqf7SFImY1vnbARAeyRzsXVRaRe8HWvwLZp1/iPZ.oWhm6JS', 'Amina',  'Benali',   1, 1, '2026-09-02 09:00:00', 1, '2026-09-02 09:00:00'),
-(3, 'manager',  'manager@usthb.dz',       '$2y$12$98k/OqVfqp9zI1UPs2UFbuLWRQ5nfV7re7LBQZokExLqWlLHEIaS6', 'Nadir',  'Hamidi',   2, 1, '2026-09-02 09:30:00', 1, '2026-09-02 09:30:00'),
-(4, 'ministry', 'coop@mesrs.dz',          '$2y$12$xIr2QerEQpNUwDnn51X6POb5kUPL4UCLwdP8sGyP2pH2ag76H/8tq', 'Cooperation', 'Directorate', 3, NULL, '2026-09-03 10:00:00', 1, '2026-09-03 10:00:00'),
-(5, 'k.haddad', 'k.haddad@umc.dz',         '$2y$12$8KopNhqf7SFImY1vnbARAeyRzsXVRaRe8HWvwLZp1/iPZ.oWhm6JS', 'Karim',  'Haddad',   1, 3, '2026-09-10 10:00:00', 1, '2026-09-10 10:00:00'),
-(6, 's.meziane','s.meziane@univ-oran1.dz','$2y$12$8KopNhqf7SFImY1vnbARAeyRzsXVRaRe8HWvwLZp1/iPZ.oWhm6JS', 'Sarah',  'Meziane',  1, 4, '2026-09-11 11:00:00', 1, '2026-09-11 11:00:00'),
-(7, 'a.bouzid', 'a.bouzid@esi.dz',        '$2y$12$8KopNhqf7SFImY1vnbARAeyRzsXVRaRe8HWvwLZp1/iPZ.oWhm6JS', 'Anis',   'Bouzid',   1, 2, '2026-09-12 11:30:00', 1, '2026-09-12 11:30:00'),
-(8, 'r.cherif', 'r.cherif@univ-ouargla.dz','$2y$12$8KopNhqf7SFImY1vnbARAeyRzsXVRaRe8HWvwLZp1/iPZ.oWhm6JS','Rachid', 'Cherif',   1, 5, '2026-09-13 12:00:00', 1, '2026-09-13 12:00:00'),
-(9, 'm.oran',   'm.oran@univ-oran1.dz',   '$2y$12$98k/OqVfqp9zI1UPs2UFbuLWRQ5nfV7re7LBQZokExLqWlLHEIaS6', 'Leila',  'Belkacem', 2, 4, '2026-09-11 12:00:00', 1, '2026-09-11 12:00:00'),
-(10, 'ramiots', 'ramiots@esi.dz',         '$2y$12$K2S0dXg2FWy5emF1iyF00u0BVBBvgfkwcZzKdR5EptNwi1ia0iu4a', 'Rami',   'Otsmane',  1, 2, '2026-09-14 09:00:00', 1, '2026-09-14 09:00:00');
+INSERT INTO users (id, username, email, password_hash, first_name, last_name, role_id, institution_id, approval_status, approved_at, is_active, created_at) VALUES
+(1, 'admin',    'admin@tdw.dz',           '$2y$12$N4DgOywipktzvADzzm5iFu4JGk0x.fHtnJ3F5bw8cosMngBPZuYhq', 'Platform', 'Administrator', 4, NULL, 'approved', '2026-09-01 08:00:00', 1, '2026-09-01 08:00:00'),
+(2, 'user',     'a.benali@usthb.dz',      '$2y$12$8KopNhqf7SFImY1vnbARAeyRzsXVRaRe8HWvwLZp1/iPZ.oWhm6JS', 'Amina',  'Benali',   1, 1, 'approved', '2026-09-02 09:00:00', 1, '2026-09-02 09:00:00'),
+(3, 'manager',  'manager@usthb.dz',       '$2y$12$98k/OqVfqp9zI1UPs2UFbuLWRQ5nfV7re7LBQZokExLqWlLHEIaS6', 'Nadir',  'Hamidi',   2, 1, 'approved', '2026-09-02 09:30:00', 1, '2026-09-02 09:30:00'),
+(4, 'ministry', 'coop@mesrs.dz',          '$2y$12$xIr2QerEQpNUwDnn51X6POb5kUPL4UCLwdP8sGyP2pH2ag76H/8tq', 'Cooperation', 'Directorate', 3, NULL, 'approved', '2026-09-03 10:00:00', 1, '2026-09-03 10:00:00'),
+(5, 'k.haddad', 'k.haddad@umc.dz',         '$2y$12$8KopNhqf7SFImY1vnbARAeyRzsXVRaRe8HWvwLZp1/iPZ.oWhm6JS', 'Karim',  'Haddad',   1, 3, 'approved', '2026-09-10 10:00:00', 1, '2026-09-10 10:00:00'),
+(6, 's.meziane','s.meziane@univ-oran1.dz','$2y$12$8KopNhqf7SFImY1vnbARAeyRzsXVRaRe8HWvwLZp1/iPZ.oWhm6JS', 'Sarah',  'Meziane',  1, 4, 'approved', '2026-09-11 11:00:00', 1, '2026-09-11 11:00:00'),
+(7, 'a.bouzid', 'a.bouzid@esi.dz',        '$2y$12$8KopNhqf7SFImY1vnbARAeyRzsXVRaRe8HWvwLZp1/iPZ.oWhm6JS', 'Anis',   'Bouzid',   1, 2, 'approved', '2026-09-12 11:30:00', 1, '2026-09-12 11:30:00'),
+(8, 'r.cherif', 'r.cherif@univ-ouargla.dz','$2y$12$8KopNhqf7SFImY1vnbARAeyRzsXVRaRe8HWvwLZp1/iPZ.oWhm6JS','Rachid', 'Cherif',   1, 5, 'approved', '2026-09-13 12:00:00', 1, '2026-09-13 12:00:00'),
+(9, 'm.oran',   'm.oran@univ-oran1.dz',   '$2y$12$98k/OqVfqp9zI1UPs2UFbuLWRQ5nfV7re7LBQZokExLqWlLHEIaS6', 'Leila',  'Belkacem', 2, 4, 'approved', '2026-09-11 12:00:00', 1, '2026-09-11 12:00:00'),
+(10, 'ramiots', 'ramiots@esi.dz',         '$2y$12$K2S0dXg2FWy5emF1iyF00u0BVBBvgfkwcZzKdR5EptNwi1ia0iu4a', 'Rami',   'Otsmane',  1, 2, 'approved', '2026-09-14 09:00:00', 1, '2026-09-14 09:00:00'),
+-- Registrations waiting for (or refused by) the manager of their institution. Password: "user".
+(11, 'y.saidi',  'y.saidi@usthb.dz',       '$2y$12$8KopNhqf7SFImY1vnbARAeyRzsXVRaRe8HWvwLZp1/iPZ.oWhm6JS', 'Yacine', 'Saidi',    1, 1, 'pending',  NULL, 1, '2026-12-20 10:00:00'),
+(12, 'n.kaci',   'n.kaci@esi.dz',          '$2y$12$8KopNhqf7SFImY1vnbARAeyRzsXVRaRe8HWvwLZp1/iPZ.oWhm6JS', 'Nesrine', 'Kaci',    1, 2, 'pending',  NULL, 1, '2026-12-21 14:30:00'),
+(13, 'f.lounis', 'f.lounis@usthb.dz',      '$2y$12$8KopNhqf7SFImY1vnbARAeyRzsXVRaRe8HWvwLZp1/iPZ.oWhm6JS', 'Farid', 'Lounis',    1, 1, 'rejected', '2026-12-22 09:00:00', 1, '2026-12-19 08:00:00');
+
+-- Who approved which registration (holders of USTHB and Oran 1 were approved by their manager;
+-- the other seeded accounts were created directly, so approved_by stays NULL).
+UPDATE users SET approved_by = 3 WHERE id IN (2, 13);
+UPDATE users SET approved_by = 9 WHERE id = 6;
 
 INSERT INTO project_types (id, code, name, budget_rule) VALUES
 (1, 'research',    'Research',     'required'),

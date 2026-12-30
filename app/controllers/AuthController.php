@@ -1,13 +1,12 @@
 <?php
 require_once ROOT . '/core/Controller.php';
 require_once ROOT . '/core/Helpers.php';
-require_once ROOT . '/core/Mailer.php';
 require_once ROOT . '/app/models/User.php';
 require_once ROOT . '/app/models/Role.php';
 require_once ROOT . '/app/models/Institution.php';
 require_once ROOT . '/app/views/auth/LoginView.php';
 require_once ROOT . '/app/views/auth/RegisterView.php';
-require_once ROOT . '/app/views/auth/VerifyNoticeView.php';
+require_once ROOT . '/app/views/auth/PendingApprovalView.php';
 
 class AuthController extends Controller
 {
@@ -17,10 +16,7 @@ class AuthController extends Controller
             $this->redirectToHome();
         }
 
-        // Lazy cleanup of accounts never verified within 24 h (XAMPP has no scheduler).
         $users = new User();
-        $users->deleteExpiredUnverified();
-
         $error = '';
         $login = '';
 
@@ -54,8 +50,11 @@ class AuthController extends Controller
         if ((int) $user['is_active'] !== 1) {
             return 'This account has been deactivated. Please contact the administrator.';
         }
-        if ($user['email_verified_at'] === null) {
-            return 'Your email address is not verified yet. Use the verification link within 24 hours of registration.';
+        if ($user['approval_status'] === 'pending') {
+            return 'Your registration is waiting for approval by the manager of your institution.';
+        }
+        if ($user['approval_status'] === 'rejected') {
+            return 'Your registration was not approved by the manager of your institution.';
         }
 
         Auth::login($user);
@@ -79,8 +78,6 @@ class AuthController extends Controller
         }
 
         $users = new User();
-        $users->deleteExpiredUnverified();
-
         $institutions = new Institution();
         $errors = array();
         $old = array('full_name' => '', 'email' => '', 'username' => '', 'institution_id' => '');
@@ -150,7 +147,7 @@ class AuthController extends Controller
         return $errors;
     }
 
-    // Inserts the unverified account and "sends" the link. Returns errors (empty on success, then redirects).
+    // Inserts the pending account. Returns errors (empty on success, then redirects).
     private function createAccount(array $old, $password, User $users)
     {
         $roles = new Role();
@@ -158,19 +155,15 @@ class AuthController extends Controller
         $holderRole = $roles->findByCode('holder');
         $name = $this->splitFullName($old['full_name']);
 
-        // Only the SHA-256 hash of the token is stored; the clear token only travels in the email.
-        $token = bin2hex(random_bytes(32));
-
         try {
-            $users->createUnverified(array(
-                'username'                => $old['username'],
-                'email'                   => $old['email'],
-                'password_hash'           => password_hash($password, PASSWORD_DEFAULT),
-                'first_name'              => $name['first'],
-                'last_name'               => $name['last'],
-                'role_id'                 => $holderRole['id'],
-                'institution_id'          => (int) $old['institution_id'],
-                'verification_token_hash' => hash('sha256', $token),
+            $users->createPending(array(
+                'username'       => $old['username'],
+                'email'          => $old['email'],
+                'password_hash'  => password_hash($password, PASSWORD_DEFAULT),
+                'first_name'     => $name['first'],
+                'last_name'      => $name['last'],
+                'role_id'        => $holderRole['id'],
+                'institution_id' => (int) $old['institution_id'],
             ));
         } catch (PDOException $e) {
             // 23000 = unique constraint: someone took the username/email between our check and the insert.
@@ -180,34 +173,14 @@ class AuthController extends Controller
             throw $e;
         }
 
-        $link = baseUrl() . '?page=auth&action=verify&token=' . $token;
-        Mailer::send(
-            $old['email'],
-            'Confirm your ICP account',
-            'Hello ' . $name['first'] . ",\n\nTo activate your account, open this link within 24 hours:\n" . $link
-        );
-
-        $this->redirect('auth', 'verifyNotice');
+        $this->redirect('auth', 'pending');
     }
 
-    public function verifyNotice()
+    // Shown after registration: the account exists but must be approved by the institution manager.
+    public function pending()
     {
-        $view = new VerifyNoticeView();
-        $view->render(array('title' => 'Verify your email'));
-    }
-
-    // Link received by email: index.php?page=auth&action=verify&token=...
-    public function verify()
-    {
-        $token = $this->request->get('token', '');
-        $users = new User();
-
-        if (preg_match('/^[a-f0-9]{64}$/', $token) && $users->verifyByTokenHash(hash('sha256', $token))) {
-            $this->flash('success', 'Your email address is verified. You can now log in.');
-        } else {
-            $this->flash('error', 'This verification link is invalid or has expired. Please register again.');
-        }
-        $this->redirect('auth', 'login');
+        $view = new PendingApprovalView();
+        $view->render(array('title' => 'Registration received'));
     }
 
     // 'Mary Ann Smith' -> first = 'Mary Ann', last = 'Smith'. Returns null when there is no last name.

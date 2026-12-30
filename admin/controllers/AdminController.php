@@ -333,6 +333,37 @@ class AdminController extends Controller
         $this->redirect('admin', 'users');
     }
 
+    // POST: approve / reject a pending registration of ANY institution. Normally the institution manager
+    // decides; this is the fallback for institutions that have no manager yet.
+    public function decideRegistration()
+    {
+        $this->requireRole('admin');
+        if (!$this->request->isPost() || !$this->csrfIsValid()) {
+            $this->flash('error', 'Your session has expired. Please try again.');
+            $this->redirect('admin', 'users');
+        }
+        $decisions = array('approve' => 'approved', 'reject' => 'rejected');
+        $decision = $this->request->post('decision', '');
+        $userId = $this->request->get('id', '');
+        if (!isset($decisions[$decision]) || !ctype_digit($userId)) {
+            $this->flash('error', 'Invalid request.');
+            $this->redirect('admin', 'users');
+        }
+
+        $users = new User();
+        if (!$users->decideRegistration((int) $userId, $decisions[$decision], Auth::id())) {
+            $this->flash('error', 'This registration does not exist or has already been decided.');
+            $this->redirect('admin', 'users');
+        }
+
+        $audit = new AuditLog();
+        $audit->record(Auth::id(), $decision . '_registration', 'users', (int) $userId,
+            array('approval_status' => 'pending'), array('approval_status' => $decisions[$decision]));
+
+        $this->flash('success', $decision === 'approve' ? 'Registration approved.' : 'Registration rejected.');
+        $this->redirect('admin', 'users');
+    }
+
     // ------------------------------------------------------------------ helpers
 
     // JSON endpoints answer in JSON (not with an HTML page) when the caller is not an administrator.
@@ -541,7 +572,7 @@ class AdminController extends Controller
         $institutionId = $old['role'] === 'manager' ? (int) $old['institution_id'] : null;
 
         $users = new User();
-        $id = $users->createVerified(array(
+        $id = $users->createApproved(array(
             'username'       => $old['username'],
             'email'          => $old['email'],
             'password_hash'  => password_hash($password, PASSWORD_DEFAULT),
@@ -549,7 +580,7 @@ class AdminController extends Controller
             'last_name'      => $name['last'],
             'role_id'        => $role['id'],
             'institution_id' => $institutionId,
-        ));
+        ), Auth::id());
 
         // The password is never written to the audit log.
         $audit = new AuditLog();

@@ -1,9 +1,0 @@
-=== 2026-12-13 01:36:32 ===
-To: na_otsmane@esi.dz
-Subject: Confirm your TDW account
-
-Hello Ahmed,
-
-To activate your account, open this link within 24 hours:
-http://localhost/tdw/index.php?page=auth&action=verify&token=d81845cdf73793d3416a8e9e209cd2a74eaa013ab4f29310782213c81d7386d9
-

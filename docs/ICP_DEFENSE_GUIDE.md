@@ -23,7 +23,7 @@
 | admin | admin | admin | `index.php?page=admin&action=dashboard` |
 | ministry | ministry | ministry | `index.php?page=ministry&action=dashboard` |
 
-Also in the seed: `ramiots` (the author's own account).
+Also in the seed: `ramiots` (the author's own account); `y.saidi` (USTHB) and `n.kaci` (ESI) are **pending** registrations, `f.lounis` (USTHB) is **rejected** — password `user` for all three.
 
 ---
 
@@ -45,15 +45,14 @@ URLs always look like `index.php?page=...&action=...&id=...`.
 ### Folder layout
 ```
 index.php            front controller
-config/              config.php (DB, APP_NAME, mail mode)
-core/                Router, Controller, Request, Model, Database, View, Csrf, Auth, Mailer, Helpers
+config/              config.php (DB, APP_NAME, errors, timezone)
+core/                Router, Controller, Request, Model, Database, View, Csrf, Auth, Helpers
 app/                 public site, auth and holder module (controllers, models, views, layouts)
 manager/             institution manager module (controllers, models, views; uses WorkspaceLayout)
 admin/               admin module  (controllers, models, views, layouts)
 ministry/            ministry module (controllers, models, views, layouts)
 public/css, js, img  assets (jQuery 3.7.1 in js/vendor)
 database/            schema.sql, seed.sql
-storage/mail.log     "sent" e-mails in log mode
 docs/                documentation
 ```
 
@@ -73,7 +72,8 @@ docs/                documentation
 | Weak passwords at rest | `password_hash` / `password_verify` | `User`, `Auth` |
 | Privilege escalation | role checked at the start of every action; registration forces the holder role | controllers |
 | Data of another user/institution | ownership/institution always taken from the **session**, never from the request | `Project::findOwned`, `ManagerController` |
-| Silent data loss | no `DELETE` anywhere (deactivate with `is_active`), except the 24 h unverified-account cleanup | models |
+| Silent data loss | no `DELETE` anywhere (deactivate with `is_active`; rejected registrations keep the status `rejected`) | models |
+| Fake researchers | self-registered accounts stay `pending` until the manager of their institution approves them | `User`, `ManagerController` |
 | Search | `LOWER(col) LIKE LOWER(?)` | models |
 
 ---
@@ -127,21 +127,26 @@ docs/                documentation
 
 ## 4. Phase 3 — Authentication & registration
 
-**Goal:** safe login, registration with e-mail verification, logout.
+**Goal:** safe login, registration approved by the institution manager, logout. **No e-mail and no library**: everything happens inside ICP.
 
-**Files**: `AuthController`, `User`, `Role`, `Auth`, `Mailer`, views `LoginView`, `RegisterView`, `VerifyNoticeView`.
+**Files**: `AuthController`, `User`, `Role`, `Auth`, views `LoginView`, `RegisterView`, `PendingApprovalView`; approval in `ManagerController` / `ManagerHomeView` (and `AdminController::decideRegistration` as fallback).
+
+**Database**: `users.approval_status` ∈ `pending | approved | rejected` (default `pending`), `approved_by` (FK → users), `approved_at`.
 
 **Flows**
-- **Login** (`page=auth&action=login`): username **or** e-mail (lower-cased). The password is checked **before** revealing whether the account is inactive or unverified. On success: `session_regenerate_id(true)`, redirect to the role's home (`Auth::homeFor`).
-- **Registration**: full name, e-mail, username, institution, password + confirmation. Server-side validation; role is **forced to holder** (a forged `role` field is ignored). Password hashed. A random token is generated, only its **SHA-256 hash** is stored, expiry = `DATE_ADD(NOW(), INTERVAL 24 HOUR)` computed by MySQL.
-- **Verification** link `?page=auth&action=verify&token=...`: hash compared, expiry checked, account activated.
-- **Mail**: `MAIL_MODE='log'` writes the message to `storage/mail.log`. The page honestly says no e-mail was sent (no false claim).
-- **Cleanup**: unverified accounts older than 24 h are removed lazily at login/register (the single allowed `DELETE`).
+- **Registration** (`page=auth&action=register`): full name, e-mail, username, institution, password + confirmation. Server-side validation; role is **forced to holder** (a forged `role` field is ignored). Password hashed. The account is created **pending** (`User::createPending`), then the user sees "Registration Received" (`auth&action=pending`).
+- **Approval**: the manager's home lists "Registrations waiting for approval" of **their own institution** (`User::findPendingByInstitution`, institution id from the session). Approve / Reject = POST + CSRF to `manager&action=decideRegistration&id=…`. The security check is inside the SQL:
+  `UPDATE users SET approval_status = ?, approved_by = ?, approved_at = NOW() WHERE id = ? AND approval_status = 'pending' AND institution_id = ?`
+  — an account of another institution, or one already decided, is simply not changed. Each decision is written to `audit_log`.
+- **Fallback**: an institution may have no manager yet, so the admin can also approve/reject pending accounts on the Users page.
+- **Login** (`page=auth&action=login`): username **or** e-mail (lower-cased). The password is checked **before** revealing the account state: deactivated, "waiting for approval by the manager of your institution", or "not approved". On success: `session_regenerate_id(true)`, redirect to the role's home (`Auth::homeFor`).
+- **Accounts created by the admin** (manager, ministry) are approved immediately (`User::createApproved`).
 - **Logout**: POST + CSRF only.
+- **Rejected accounts are kept** (status `rejected`), never deleted: there is no `DELETE` anywhere in the application.
 
-**Defend**: why hash the token, why check the password first (no account enumeration), why logout is POST.
+**Defend**: why the manager approves (they know who really belongs to the institution — no e-mail system needed, no external library); why the check is in the `WHERE` clause (one query, no race between check and update); why check the password first (no account enumeration); why logout is POST.
 
-**Manual tests**: wrong password; register then open `storage/mail.log` and use the link; reuse an expired/used token; try registering with a forged `role=admin`.
+**Manual tests**: register at USTHB → "Registration Received"; try to log in → "waiting for approval"; log in as `manager` (incognito window) → approve → the researcher can log in. Log in as `f.lounis` → "not approved". As manager, change the `id` in the form URL to `12` (an ESI account) → "does not exist or has already been decided". Try registering with a forged `role=admin`.
 
 ---
 
@@ -200,13 +205,14 @@ docs/                documentation
 - Non-admin callers get a **JSON 403**; non-POST on a POST endpoint gets 405.
 
 ### 7.3 Users
-`users` (list with role, institution, verified/active), `createUser` (only manager and ministry; a manager **must** have an active institution; forged roles refused), `toggleUser` (activate/deactivate, **never yourself**). Passwords hashed, accounts created verified.
+`users` (list with role, institution, registration status, active/inactive; pending accounts first), `createUser` (only manager and ministry; a manager **must** have an active institution; forged roles refused), `toggleUser` (activate/deactivate, **never yourself**), `decideRegistration` (approve/reject a pending registration of any institution — fallback when an institution has no manager). Passwords hashed, accounts created by the admin are approved at once.
 
 ### 7.4 Audit log
-`AuditLog::record(userId, action, entity, entityId, old, new)` is called on every account and reference-data change (`create_user`, `toggle_user`, `create_reference`, `update_reference`, `toggle_reference`, `update_institution`). Passwords are never stored in it.
+`AuditLog::record(userId, action, entity, entityId, old, new)` is called on every account and reference-data change (`create_user`, `toggle_user`, `create_reference`, `update_reference`, `toggle_reference`, `update_institution`, `approve_registration`, `reject_registration`). Passwords are never stored in it.
 
 ### 7.5 Manager (minimal and scoped)
 - `ManagerController::index`: read-only list of **their institution's** projects + counts per status.
+- **Registrations waiting for approval** of their institution, with Approve / Reject (`decideRegistration`, see Phase 3).
 - `saveValidation` (POST + CSRF): choose `none` / `before_submission` / `after_declaration` (one-line explanation each).
 - **Scope rule**: the institution id comes from `Auth::user()['institution_id']` (session). Any `institution_id`/`id` sent in the URL or form is ignored.
 
@@ -241,11 +247,12 @@ The next step is the remaining project lifecycle (submitted → evaluation → a
 1. **Why one `projects` table?** One lifecycle, one history; statuses are data, not structure. Avoids duplicated columns and migrations between tables.
 2. **How do you stop a holder editing a submitted project?** The `UPDATE` itself filters on editable statuses; the UI hiding is only cosmetic.
 3. **How do you stop a manager reading another institution?** The institution id is read from the session and used in every query; request parameters are never trusted.
-4. **Why no DELETE?** Traceability: records are deactivated and history is kept. The only DELETE removes accounts never verified within 24 h.
+4. **Why no DELETE?** Traceability: records are deactivated and history is kept. Even refused registrations stay, with the status `rejected`.
 5. **Where is SQL?** Only in models, always with prepared statements.
 6. **What does "submit" mean?** The holder declares an external submission. ICP never contacts a funder.
 7. **Why transactions in `changeStatus`?** Status update and history row must succeed or fail together; `FOR UPDATE` avoids two simultaneous changes.
 8. **How does the Ajax admin stay safe?** Whitelist of entities and fields, server validation, CSRF on every POST, role check returning JSON 403, output built with `.text()`.
+9. **Why no e-mail verification?** The manager of the institution approves each new researcher inside ICP. It proves the person really belongs to the institution (an e-mail link only proves they own a mailbox), and it needs no SMTP server or external library.
 
 ---
 

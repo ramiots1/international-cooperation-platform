@@ -37,6 +37,7 @@ class RegisterView extends View
                     <?php } ?>
                 </select>
                 <?php $this->fieldError('institution_id', $errors); ?>
+                <span class="hint">The manager of this institution will approve your account before you can log in.</span>
             </div>
             <?php $this->passwordRow('password', 'Password', 'At least 8 characters', $errors); ?>
             <?php $this->passwordRow('password_confirm', 'Confirm Password', 'Repeat your password', $errors); ?>

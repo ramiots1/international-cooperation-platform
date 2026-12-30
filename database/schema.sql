@@ -53,17 +53,19 @@ CREATE TABLE users (
     last_name VARCHAR(80) NOT NULL,
     role_id INT UNSIGNED NOT NULL,
     institution_id INT UNSIGNED NULL,
-    email_verified_at DATETIME NULL,
-    verification_token_hash CHAR(64) NULL,
-    verification_expires_at DATETIME NULL,
+    -- Registration: a holder account stays pending until the manager of its institution approves it.
+    approval_status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
+    approved_by INT UNSIGNED NULL,
+    approved_at DATETIME NULL,
     is_active TINYINT(1) NOT NULL DEFAULT 1,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_users_username (username),
     UNIQUE KEY uq_users_email (email),
-    KEY idx_users_verification (email_verified_at, verification_expires_at),
+    KEY idx_users_approval (institution_id, approval_status),
     CONSTRAINT fk_users_role FOREIGN KEY (role_id) REFERENCES roles (id) ON DELETE RESTRICT,
-    CONSTRAINT fk_users_institution FOREIGN KEY (institution_id) REFERENCES institutions (id) ON DELETE RESTRICT
+    CONSTRAINT fk_users_institution FOREIGN KEY (institution_id) REFERENCES institutions (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_users_approved_by FOREIGN KEY (approved_by) REFERENCES users (id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 CREATE TABLE project_types (
