@@ -151,6 +151,10 @@ INSERT INTO projects (id, reference, title, summary, project_type_id, scope, ins
    'Idea of a joint master''s degree with a foreign university. No partner found so far.',
    4, NULL, 2, 7, NULL, NULL, 'abandoned', NULL, NULL, NULL, NULL, NULL, 'porteur', '2026-03-02 09:00:00', 7, '2026-03-01 11:00:00');
 
+-- P-2026-009 is archived by the gestionnaire (logical deletion): out of the lists, still in the statistics,
+-- and the only project the admin may really delete in the demo.
+UPDATE projects SET is_archived = 1, archived_at = '2026-07-01 10:00:00', archived_by = 4 WHERE id = 9;
+
 -- History: one row per status change, consistent with each project's current status.
 INSERT INTO project_status_history (project_id, from_status, to_status, changed_by, on_behalf, comment, changed_at) VALUES
 (1, NULL,          'intention',   8, 0, NULL, '2026-11-20 10:15:00'),
@@ -225,4 +229,5 @@ INSERT INTO audit_log (user_id, action, entity, entity_id, old_values, new_value
 (1, 'create_user',   'users',        9, NULL, '{"username":"oran1","role":"institution","institution_id":4}',  '127.0.0.1', '2026-09-11 12:00:00'),
 (3, 'approve_registration', 'users', 2, '{"account_status":"pending"}', '{"account_status":"active"}', '127.0.0.1', '2026-09-02 09:00:00'),
 (3, 'reject_registration', 'users', 13, '{"account_status":"pending"}', '{"account_status":"rejected"}', '127.0.0.1', '2026-12-22 09:00:00'),
-(4, 'verify_institution', 'institutions', 4, '{"verification_status":"pending"}', '{"verification_status":"verified"}', '127.0.0.1', '2026-09-02 09:00:00');
+(4, 'verify_institution', 'institutions', 4, '{"verification_status":"pending"}', '{"verification_status":"verified"}', '127.0.0.1', '2026-09-02 09:00:00'),
+(4, 'archive_project', 'projects', 9, '{"is_archived":0}', '{"is_archived":1}', '127.0.0.1', '2026-07-01 10:00:00');

@@ -18,10 +18,12 @@ class WorkspaceLayout extends Layout
             $menu['My projects'] = array('project', 'index');
         } elseif ($role === 'institution') {
             $menu['My institution'] = array('institution', 'index');
+            $menu['Search projects'] = array('consult', 'index');
         } elseif ($role === 'admin') {
             $menu['Dashboard'] = array('admin', 'dashboard');
         } elseif ($role === 'gestionnaire') {
             $menu['Dashboard'] = array('gestionnaire', 'dashboard');
+            $menu['National table'] = array('consult', 'index');
             $menu['Pending institutions'] = array('gestionnaire', 'institutions');
         }
         if ($role !== 'guest') {

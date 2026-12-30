@@ -2,7 +2,7 @@
 require_once ROOT . '/core/View.php';
 require_once ROOT . '/gestionnaire/layouts/GestionnaireLayout.php';
 
-// Home of the gestionnaire. The national table and dashboard are built in Phases E and F.
+// Home of the gestionnaire. The national dashboard (KPIs, charts) is built in Phase F.
 class GestionnaireHomeView extends View
 {
     protected $layout = 'GestionnaireLayout';
@@ -26,8 +26,14 @@ class GestionnaireHomeView extends View
             <?php } ?>
         </div>
 
+        <div class="panel">
+            <h2>National table of projects</h2>
+            <p class="muted">Search and filter every project of every institution, open a project, archive or restore it.</p>
+            <a class="btn btn-secondary" href="index.php?page=consult">Open the national table</a>
+        </div>
+
         <div class="placeholder-panel">
-            <p class="muted">The national table, dashboard, failure analysis and partner map come in the next phases.</p>
+            <p class="muted">The dashboard, failure analysis and partner map come in the next phases.</p>
         </div>
         <?php
         $this->footer();

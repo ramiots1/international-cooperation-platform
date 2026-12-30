@@ -67,6 +67,22 @@ abstract class Controller
         exit;
     }
 
+    // Pages shared by several areas (partners, national table) are drawn in the frame of the user's
+    // area: returns the layout class name to give to the view.
+    protected function layoutForRole()
+    {
+        if (Auth::hasRole('admin')) {
+            require_once ROOT . '/admin/layouts/AdminLayout.php';
+            return 'AdminLayout';
+        }
+        if (Auth::hasRole('gestionnaire')) {
+            require_once ROOT . '/gestionnaire/layouts/GestionnaireLayout.php';
+            return 'GestionnaireLayout';
+        }
+        require_once ROOT . '/app/views/layouts/WorkspaceLayout.php';
+        return 'WorkspaceLayout';
+    }
+
     // True when the POST carries a valid CSRF token.
     protected function csrfIsValid()
     {

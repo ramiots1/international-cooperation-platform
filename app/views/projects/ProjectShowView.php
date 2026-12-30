@@ -6,7 +6,8 @@ require_once ROOT . '/app/views/components/StatusBadge.php';
 require_once ROOT . '/app/views/components/PartnerFields.php';
 require_once ROOT . '/app/models/ProjectDocument.php';
 
-// Detail of a project, for its holder or for its institution. The forms shown depend on the status,
+// Detail of a project, for its holder or for its institution (forms), or read-only for the
+// gestionnaire and the admin ($data['readOnly']: archive / restore / delete only). The forms shown depend on the status,
 // following the transition table of Project; the server checks everything again on every request.
 // Wording: ICP never decides anything about a project. It records what the funder communicated.
 class ProjectShowView extends View
@@ -30,7 +31,11 @@ class ProjectShowView extends View
             <?php if ($p['origin'] === 'institution') { ?> &middot; Created by the institution<?php } ?>
         </p>
 
-        <?php $this->renderActions($data); ?>
+        <?php if (empty($data['readOnly'])) {
+            $this->renderActions($data);
+        } else {
+            $this->renderConsultationActions($data);
+        } ?>
         <?php $this->renderDetails($p); ?>
         <?php $this->renderNeeds($data['needs']); ?>
 
@@ -308,13 +313,59 @@ class ProjectShowView extends View
         <?php
     }
 
+    // ------------------------------------------------------------------ consultation (gestionnaire, admin)
+
+    // Archiving = logical deletion (gestionnaire, admin). Real deletion = admin only, archived projects only,
+    // after typing the reference again. The server checks all of this again.
+    private function renderConsultationActions(array $data)
+    {
+        $p = $data['project'];
+        $id = $this->e($p['id']);
+        if (!$p['is_archived']) {
+            ?>
+            <div class="actions">
+                <form method="post" action="index.php?page=consult&amp;action=archive&amp;id=<?php echo $id; ?>">
+                    <?php echo Csrf::field(); ?>
+                    <button type="submit" class="btn btn-outline">Archive this project</button>
+                </form>
+            </div>
+            <p class="muted">Archiving removes the project from every list; it still counts in the statistics and can be restored.</p>
+            <?php
+            return;
+        }
+        ?>
+        <div class="panel">
+            <p>This project was <strong>archived</strong> on <?php echo $this->e(formatDateTime($p['archived_at'])); ?>.
+               It no longer appears in the working lists but still counts in the statistics.</p>
+            <form method="post" action="index.php?page=consult&amp;action=restore&amp;id=<?php echo $id; ?>">
+                <?php echo Csrf::field(); ?>
+                <button type="submit" class="btn btn-secondary">Restore</button>
+            </form>
+        </div>
+        <?php if (!empty($data['canDelete'])) { ?>
+            <details class="panel danger-zone">
+                <summary><strong>Delete permanently (administrator)</strong></summary>
+                <p>The project, its history, failure reasons, support requests, partner links, evaluators' feedback and
+                   documents (with their files) are deleted for good. A copy of the data is kept in the audit log.</p>
+                <form method="post" action="index.php?page=admin&amp;action=deleteProject&amp;id=<?php echo $id; ?>" class="inline-form">
+                    <?php echo Csrf::field(); ?>
+                    <div class="form-row">
+                        <label for="confirm_reference">Type the reference <strong><?php echo $this->e($p['reference']); ?></strong> to confirm</label>
+                        <input type="text" id="confirm_reference" name="confirm_reference" autocomplete="off" required>
+                    </div>
+                    <button type="submit" class="btn btn-danger">Delete permanently</button>
+                </form>
+            </details>
+        <?php }
+    }
+
     // ------------------------------------------------------------------ partners and documents
 
     // Partners can be added and removed while the content can be edited.
     private function renderPartners(array $data)
     {
         $p = $data['project'];
-        $editable = Project::isEditable($p['status']);
+        $editable = Project::isEditable($p['status']) && empty($data['readOnly']);
         ?>
         <div class="panel">
             <h2>Partners</h2>

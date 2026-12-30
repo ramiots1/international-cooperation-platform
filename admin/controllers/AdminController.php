@@ -13,6 +13,7 @@ require_once ROOT . '/app/models/User.php';
 require_once ROOT . '/app/models/BlockedEmailDomain.php';
 require_once ROOT . '/app/models/Role.php';
 require_once ROOT . '/app/models/AuditLog.php';
+require_once ROOT . '/app/models/Project.php';
 require_once ROOT . '/admin/models/AdminStats.php';
 require_once ROOT . '/admin/views/AdminDashboardView.php';
 require_once ROOT . '/admin/views/ReferenceView.php';
@@ -20,7 +21,8 @@ require_once ROOT . '/admin/views/UsersView.php';
 require_once ROOT . '/admin/views/UserFormView.php';
 
 // Administration module. Every action checks the role first (requireRole for pages,
-// requireAdminAjax for the JSON endpoints). Nothing is ever deleted: rows are deactivated.
+// requireAdminAjax for the JSON endpoints). Reference rows and accounts are deactivated, not deleted.
+// The only real deletion is deleteProject(): archived projects, reference typed again, snapshot in the audit log.
 class AdminController extends Controller
 {
     // THE whitelist of manageable reference data: one entry per screen.
@@ -350,6 +352,34 @@ class AdminController extends Controller
 
     // POST: approve / reject a pending researcher registration of ANY institution. Normally the institution
     // decides; this is the fallback for institutions that have no account yet.
+    // POST index.php?page=admin&action=deleteProject&id=<project id>, field confirm_reference.
+    // Project::deleteArchived() refuses a project that is not archived or a reference that does not match.
+    public function deleteProject()
+    {
+        $this->requireRole('admin');
+        $id = $this->request->get('id', '');
+        if (!ctype_digit($id)) {
+            $this->redirect('consult', 'index');
+        }
+        if (!$this->request->isPost() || !$this->csrfIsValid()) {
+            $this->flash('error', 'Your session has expired. Please try again.');
+            $this->redirect('consult', 'show', array('id' => $id));
+        }
+
+        $projects = new Project();
+        $outcome = $projects->deleteArchived((int) $id, $this->request->post('confirm_reference', ''), Auth::id());
+        if (!$outcome['success']) {
+            $this->flash('error', $outcome['error']);
+            $this->redirect('consult', 'show', array('id' => $id));
+        }
+        $message = 'The project was permanently deleted. A copy of its data is kept in the audit log.';
+        if (!empty($outcome['files_left'])) {
+            $message .= ' Some files could not be removed from uploads/: ' . implode(', ', $outcome['files_left']) . '.';
+        }
+        $this->flash('success', $message);
+        $this->redirect('consult', 'index', array('archived' => '1'));
+    }
+
     public function decideRegistration()
     {
         $this->requireRole('admin');

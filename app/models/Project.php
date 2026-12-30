@@ -8,6 +8,8 @@ require_once ROOT . '/app/models/ProjectEvaluation.php';
 require_once ROOT . '/app/models/FailureReason.php';
 require_once ROOT . '/app/models/ProjectPartner.php';
 require_once ROOT . '/app/models/Partner.php';
+require_once ROOT . '/app/models/ProjectDocument.php';
+require_once ROOT . '/app/models/AuditLog.php';
 
 class Project extends Model
 {
@@ -149,15 +151,16 @@ class Project extends Model
 
     // SQL condition that limits projects (alias p) to what $user may READ, as array(sql, params):
     // researcher -> the projects they hold; institution -> its institution's projects;
-    // gestionnaire and admin -> all projects (national consultation). Any other case -> nothing.
+    // gestionnaire and admin -> all projects, archived included (national consultation). Any other case -> nothing.
+    // For researchers and institutions an archived project counts as deleted.
     // Used to read documents and the projects of a partner.
     public static function readScope(array $user)
     {
         if ($user['role'] === 'porteur') {
-            return array(' AND p.holder_id = ?', array($user['id']));
+            return array(' AND p.holder_id = ? AND p.is_archived = 0', array($user['id']));
         }
         if ($user['role'] === 'institution' && $user['institution_id'] !== null) {
-            return array(' AND p.institution_id = ?', array($user['institution_id']));
+            return array(' AND p.institution_id = ? AND p.is_archived = 0', array($user['institution_id']));
         }
         if ($user['role'] === 'gestionnaire' || $user['role'] === 'admin') {
             return array('', array());
@@ -194,16 +197,17 @@ class Project extends Model
                 LEFT JOIN calls c ON c.id = p.call_id';
     }
 
-    // A project, only if the logged-in user may work on it (the check is inside the query):
+    // A project, only if the logged-in user may work on it (the check is inside the query).
+    // Archived projects are logically deleted: nobody works on them any more.
     // a researcher -> only the projects they hold; an institution -> only the projects of its institution.
     // $user is the session user (Auth::user()). Any other role gets null.
     public function findAccessible($projectId, array $user)
     {
         if ($user['role'] === 'porteur') {
-            $where = ' WHERE p.id = ? AND p.holder_id = ?';
+            $where = ' WHERE p.id = ? AND p.holder_id = ? AND p.is_archived = 0';
             $owner = $user['id'];
         } elseif ($user['role'] === 'institution' && $user['institution_id'] !== null) {
-            $where = ' WHERE p.id = ? AND p.institution_id = ?';
+            $where = ' WHERE p.id = ? AND p.institution_id = ? AND p.is_archived = 0';
             $owner = $user['institution_id'];
         } else {
             return null;
@@ -213,6 +217,178 @@ class Project extends Model
         $row = $stmt->fetch();
         return $row === false ? null : $row;
     }
+
+    // ------------------------------------------------------------------ national consultation
+
+    const PAGE_SIZE = 20;
+
+    // One project for the consultation pages (archived ones included), optionally limited to one institution.
+    public function findForConsultation($projectId, $institutionId = null)
+    {
+        $sql = $this->selectDetails() . ' WHERE p.id = ?';
+        $params = array($projectId);
+        if ($institutionId !== null) {
+            $sql .= ' AND p.institution_id = ? AND p.is_archived = 0';
+            $params[] = $institutionId;
+        }
+        $stmt = $this->db()->prepare($sql);
+        $stmt->execute($params);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
+    // National table. $filters is already checked by the controller (whitelists, integers):
+    //   q, type_id, status, region_id, institution_id, programme_id, year_from, year_to, result,
+    //   show_closed (bool), archived (bool).
+    // Every filter adds one "AND ..." with a "?" placeholder. Returns array('rows' => one page, 'total' => all matches).
+    public function searchNational(array $filters, $page)
+    {
+        $where = array('p.is_archived = ?');
+        $params = array($filters['archived'] ? 1 : 0);
+
+        if ($filters['q'] !== '') {
+            // utf8mb4_bin compares case-sensitively, hence LOWER() on both sides.
+            $like = '%' . str_replace(array('\\', '%', '_'), array('\\\\', '\\%', '\\_'), $filters['q']) . '%';
+            $columns = array('p.title', 'i.name', 'i.acronym', 'CONCAT(h.first_name, \' \', h.last_name)', 'p.holder_name', 'pr.acronym', 'pr.name');
+            $parts = array();
+            foreach ($columns as $column) {
+                $parts[] = 'LOWER(' . $column . ') LIKE LOWER(?)';
+                $params[] = $like;
+            }
+            $where[] = '(' . implode(' OR ', $parts) . ')';
+        }
+        $exact = array('type_id' => 'p.project_type_id', 'status' => 'p.status', 'region_id' => 'i.region_id',
+                       'institution_id' => 'p.institution_id', 'programme_id' => 'p.programme_id');
+        foreach ($exact as $key => $column) {
+            if ($filters[$key] !== null) {
+                $where[] = $column . ' = ?';
+                $params[] = $filters[$key];
+            }
+        }
+        // Period = the year of the call, or the year the record was created when there is no call.
+        if ($filters['year_from'] !== null) {
+            $where[] = 'COALESCE(c.year, YEAR(p.created_at)) >= ?';
+            $params[] = $filters['year_from'];
+        }
+        if ($filters['year_to'] !== null) {
+            $where[] = 'COALESCE(c.year, YEAR(p.created_at)) <= ?';
+            $params[] = $filters['year_to'];
+        }
+        $results = array('accepted' => "p.status = 'accepted'", 'refused' => "p.status = 'refused'",
+                         'pending' => "p.status IN ('submitted', 'evaluation')");
+        if ($filters['result'] !== null) {
+            $where[] = $results[$filters['result']];
+        }
+        // Closed calls of earlier years are hidden unless asked for. Projects without a call are always shown.
+        if (!$filters['show_closed']) {
+            $where[] = '(c.id IS NULL OR c.close_date IS NULL OR c.close_date >= CURDATE() OR c.year >= YEAR(CURDATE()))';
+        }
+
+        $from = ' FROM projects p
+                  JOIN project_types t ON t.id = p.project_type_id
+                  JOIN institutions i ON i.id = p.institution_id
+                  LEFT JOIN users h ON h.id = p.holder_id
+                  LEFT JOIN programmes pr ON pr.id = p.programme_id
+                  LEFT JOIN calls c ON c.id = p.call_id
+                  WHERE ' . implode(' AND ', $where);
+
+        $stmt = $this->db()->prepare('SELECT COUNT(*)' . $from);
+        $stmt->execute($params);
+        $total = (int) $stmt->fetchColumn();
+
+        // Open calls first (soonest deadline first), then projects without a call, then closed calls.
+        // LIMIT / OFFSET are integers computed here, so they are written into the SQL directly.
+        $offset = (max(1, (int) $page) - 1) * self::PAGE_SIZE;
+        $sql = 'SELECT p.id, p.reference, p.title, p.status, p.is_archived, p.updated_at,
+                       t.name AS type_name, i.acronym AS institution_acronym,
+                       COALESCE(CONCAT(h.first_name, \' \', h.last_name), p.holder_name) AS holder_label,
+                       pr.acronym AS programme_acronym, c.title AS call_title, c.close_date AS call_close_date,
+                       COALESCE(c.year, YEAR(p.created_at)) AS period_year'
+             . $from . '
+                ORDER BY CASE WHEN c.close_date >= CURDATE() THEN 0 WHEN c.id IS NULL THEN 1 ELSE 2 END,
+                         c.close_date, p.updated_at DESC, p.id DESC
+                LIMIT ' . self::PAGE_SIZE . ' OFFSET ' . (int) $offset;
+        $stmt = $this->db()->prepare($sql);
+        $stmt->execute($params);
+        return array('rows' => $stmt->fetchAll(), 'total' => $total);
+    }
+
+    // Logical deletion (gestionnaire, admin). Returns false if the project does not exist or is already archived.
+    public function archive($projectId, $userId)
+    {
+        $stmt = $this->db()->prepare('UPDATE projects SET is_archived = 1, archived_at = NOW(), archived_by = ?
+                                      WHERE id = ? AND is_archived = 0');
+        $stmt->execute(array($userId, $projectId));
+        return $stmt->rowCount() === 1;
+    }
+
+    public function restore($projectId)
+    {
+        $stmt = $this->db()->prepare('UPDATE projects SET is_archived = 0, archived_at = NULL, archived_by = NULL
+                                      WHERE id = ? AND is_archived = 1');
+        $stmt->execute(array($projectId));
+        return $stmt->rowCount() === 1;
+    }
+
+    // Tables that depend on a project, in the order they are emptied by deleteArchived().
+    // Fixed list written here: no table name ever comes from the request.
+    private static $dependentTables = array(
+        'project_status_history', 'project_failures', 'project_support_needs',
+        'project_partners', 'project_evaluations', 'project_documents',
+    );
+
+    // REAL deletion, admin only, and only for an archived project whose reference was typed again.
+    // One transaction: lock the project -> JSON snapshot of the project and of every dependent row
+    // into audit_log -> DELETE the dependent rows -> DELETE the project. The files are removed after the commit.
+    // Returns array('success' => bool, 'error' => message, 'files_left' => files that could not be removed).
+    public function deleteArchived($projectId, $typedReference, $adminId)
+    {
+        $pdo = $this->db();
+        $pdo->beginTransaction();
+        try {
+            $stmt = $pdo->prepare('SELECT * FROM projects WHERE id = ? FOR UPDATE');
+            $stmt->execute(array($projectId));
+            $project = $stmt->fetch();
+            if ($project === false || (int) $project['is_archived'] !== 1) {
+                $pdo->rollBack();
+                return array('success' => false, 'error' => 'Only an archived project can be deleted.');
+            }
+            if (!hash_equals((string) $project['reference'], trim((string) $typedReference))) {
+                $pdo->rollBack();
+                return array('success' => false, 'error' => 'The reference you typed does not match. Nothing was deleted.');
+            }
+
+            $snapshot = array('project' => $project);
+            foreach (self::$dependentTables as $table) {
+                $stmt = $pdo->prepare('SELECT * FROM ' . $table . ' WHERE project_id = ?');
+                $stmt->execute(array($projectId));
+                $snapshot[$table] = $stmt->fetchAll();
+            }
+            $audit = new AuditLog();
+            $audit->record($adminId, 'delete_project', 'projects', $projectId, $snapshot, null);
+
+            foreach (self::$dependentTables as $table) {
+                $pdo->prepare('DELETE FROM ' . $table . ' WHERE project_id = ?')->execute(array($projectId));
+            }
+            $pdo->prepare('DELETE FROM projects WHERE id = ?')->execute(array($projectId));
+            $pdo->commit();
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+
+        // The rows are gone; now the files. A file that cannot be removed is reported, the deletion stands.
+        $left = array();
+        foreach ($snapshot['project_documents'] as $document) {
+            $path = ProjectDocument::directory() . $document['stored_name'];
+            if (preg_match('/^[a-f0-9]{32}\.(pdf|docx|xlsx|odt)$/', $document['stored_name']) && is_file($path) && !unlink($path)) {
+                $left[] = $document['stored_name'];
+            }
+        }
+        return array('success' => true, 'error' => '', 'files_left' => $left);
+    }
+
+    // ------------------------------------------------------------------ working lists
 
     // The holder's records, most recently updated first.
     public function findByHolder($holderId)

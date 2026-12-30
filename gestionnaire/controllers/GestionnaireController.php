@@ -6,7 +6,7 @@ require_once ROOT . '/gestionnaire/views/GestionnaireHomeView.php';
 require_once ROOT . '/gestionnaire/views/PendingInstitutionsView.php';
 
 // Gestionnaire = the ministry (the client). Consults everything, verifies new institutions,
-// archives projects (later phase). Never edits project content.
+// archives projects (national table and archiving: ConsultationController). Never edits project content.
 class GestionnaireController extends Controller
 {
     // ?page=gestionnaire without an action goes to the dashboard

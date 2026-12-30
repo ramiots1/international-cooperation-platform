@@ -44,5 +44,14 @@ Short log: date · decision · reason · source.
 | 2026-12-30 | Without `.htaccess`, files in `uploads/` are not blocked by Apache; protection = unguessable 128-bit names + no listing + download controller. DOCX / XLSX / ODT are ZIP files, so `application/zip` is accepted for them | Course forbids `.htaccess` | Constraint |
 | 2026-12-30 | `.gitignore` keeps test uploads out of Git (only `index.html` and the 3 demo PDFs of the seed are versioned) | Clean repository | Student (proposed by Claude) |
 | 2026-12-30 | `Request::postArray()` now drops invalid UTF-8, like `post()` (found by a test: a Latin-1 name crashed the partner insert) | Bug fix | Test |
+| 2026-12-30 | National table (`page=consult`) for the gestionnaire, the admin and the institution; the institution is forced to its own `institution_id` from the session | Brief §2.5 | Full prompt |
+| 2026-12-30 | Search = title, institution name / acronym, holder, programme with `LOWER LIKE LOWER`; `%` and `_` escaped; filters combined with AND, unknown values ignored | Brief §2.5 | Full prompt |
+| 2026-12-30 | Period filter uses the call year, or the creation year when the project has no call; "pending" = submitted or under evaluation | No year column on projects | Student to confirm (proposed by Claude) |
+| 2026-12-30 | Order: open calls first (closing soonest), then projects without a call, then closed calls; closed calls of previous years hidden unless the box is ticked (computed with `CURDATE()`, so in January 2027 the 2026 closed calls are hidden by default) | Brief §2.5 | Full prompt |
+| 2026-12-30 | Ajax refresh with jQuery GET → JSON, 20 rows per page, filters kept in the URL with `history.replaceState`; the form also works without JavaScript | Brief §2.7 | Full prompt |
+| 2026-12-30 | Archive / restore by the gestionnaire and the admin, recorded in `audit_log`; an archived project is hidden from the holder and the institution (lists, page, documents) but still counted in the statistics | Brief Phase E | Full prompt |
+| 2026-12-30 | Real deletion: admin only, archived project only, reference retyped, one transaction (dependent rows then project), JSON snapshot in `audit_log`, files removed after the commit; partners are kept | Brief Phase E, Q1 | Full prompt |
+| 2026-12-30 | Deleting reference rows and unused accounts is left for Phase H (admin completeness) | Keep Phase E focused | Student to confirm (proposed by Claude) |
+| 2026-12-30 | Open point: `removePartner` (Phase D) deletes a `project_partners` row although only the admin may delete; kept unchanged until the student decides | Brief: every DELETE goes through admin actions | **Student to decide** |
 
 Pending decisions (see `docs/GAP_REPORT.md` §6): Q1–Q4, Q6–Q8.

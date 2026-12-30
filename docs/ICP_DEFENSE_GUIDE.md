@@ -309,17 +309,47 @@ docs/                documentation
 
 ---
 
+## 7e. Phase E — National consultation, archiving and real deletion
+
+**National table** (`page=consult`, `ConsultationController` + `ConsultationView` + `public/js/consultation.js`), for the gestionnaire, the admin and the institution. All the SQL is in `Project::searchNational($filters, $page)`:
+- **Search** `q` over title, institution name and acronym, holder name, programme acronym and name, with `LOWER(col) LIKE LOWER(?)` (the `%` and `_` the user types are escaped).
+- **Filters**, combined with `AND`: type, status, region, institution, programme, year from / to (year of the call, or the creation year when there is no call), and result (accepted / refused / pending = submitted or under evaluation). Every value is checked against a whitelist or the database before it reaches the query; an unknown value is ignored.
+- **Open calls first**: `ORDER BY CASE WHEN c.close_date >= CURDATE() THEN 0 WHEN no call THEN 1 ELSE 2 END, close_date`. The closed calls **of previous years** are hidden unless "Show the closed calls of previous years" is ticked.
+- **Ajax**: changing a filter (or typing, after 300 ms) calls `consult&action=rows` (GET, JSON). The rows are built with `.text()`, the pager is rebuilt, and `history.replaceState` writes the filters into the address bar, so the URL can be bookmarked and reloaded. Without JavaScript the same form works as a normal GET with a link for each page (20 rows per page, `LIMIT 20 OFFSET n` with a validated integer).
+- **Institution scope**: for the institution, `institution_id` is **forced from the session**; the region, institution and archived filters are not even read. A typed `institution_id=3` in the URL changes nothing.
+
+**Detail page** (`consult&action=show`): the gestionnaire and the admin see the same `ProjectShowView` as the holder, in read-only mode (history with comments, failure reasons, evaluator comments, partners, documents, support needs), plus the archive / restore buttons. The institution is redirected to its own project page.
+
+**Archiving** (`consult&action=archive` / `restore`, POST + CSRF, gestionnaire and admin): `is_archived = 1, archived_by, archived_at`, written to `audit_log`. An archived project leaves **every working list** (My projects, the institution's lists, the national table unless "Archived projects" is chosen). The holder and the institution can no longer open, change or download it: `Project::findAccessible` and `Project::readScope` add `p.is_archived = 0` for them. It **still counts in the statistics** (`AdminStats` counts every project).
+
+**Real deletion** (`admin&action=deleteProject`, admin only): only for an archived project, and only if the admin retypes its reference (`hash_equals`). `Project::deleteArchived` opens a transaction, locks the project (`FOR UPDATE`), copies the project and all its dependent rows into a JSON **snapshot written to `audit_log`**, deletes the dependent rows (history, failures, support needs, partner links, evaluations, documents) then the project, and commits. Files are removed from `uploads/` **after** the commit, so a failed commit loses no file. Partners themselves stay: they belong to other projects too.
+
+**New files**: `app/controllers/ConsultationController.php`, `app/views/consultation/ConsultationView.php`, `public/js/consultation.js`. Changed: `Project.php` (search, archive, restore, deleteArchived, scopes), `ProjectShowView.php` (read-only mode + danger zone), `AdminController::deleteProject`, `Controller::layoutForRole`, Router, menus, CSS (filter grid, pager, `.btn-danger`), seed (P-2026-009 archived + its audit row).
+
+**Test evidence** (throwaway database + `php -S` + curl), compared with counts made by hand on the seed:
+- Access: gestionnaire / admin / institution 200, researcher 403, anonymous redirected to the login.
+- Filters: `q=LUND` → 1 (case-insensitive), `q=haddad` → 2, `q=erasmus` → 3, `q=100%` and `q=_` → 0 (wildcards escaped); type 1 → 4, result pending → 2, region 1 → 3, years 2027+ → 2; three-filter combinations → the expected row; `status=bogus`, `type_id=abc`, `result=x` ignored.
+- Closed calls: with call 1 moved to 2025, P-2026-002 and P-2026-006 disappear (8 → 6) and come back when the box is ticked.
+- Pagination: with 28 rows → 20 + 8; `p=abc` and `p=-4` → page 1.
+- Institution: sees only its 2 projects, even with `institution_id=3`, `region_id=2` or `archived=1` in the URL.
+- Archiving: researcher, institution, no CSRF and GET refused; archiving twice refused. After archiving, P-2026-002 leaves My projects, the institution dashboard and the national table; the holder and the institution get 403 on its page, its documents, upload and status change; gestionnaire / admin still download. Restore clears the three columns. Every archive and restore is in `audit_log`.
+- Deletion: a non-archived project, a wrong reference (`p-2026-005` in lower case), an empty reference, the gestionnaire, the researcher and a missing CSRF token are all refused, with nothing deleted. With the right reference, every dependent row and the file are gone and the snapshot is in `audit_log`. P-2026-007 (failures + evaluations + partner) was also deleted cleanly; the partners table was unchanged.
+- `<script>` in a title is escaped; filters are kept in the form; Phase C/D pages unchanged; zero PHP notices.
+
+**Manual tests (browser)**: as `gestionnaire` → National table → type "lund", then choose Status = Submitted (the table changes without reloading, the URL changes) → open P-2026-004 → Archive this project → it disappears from the list; choose "Archived projects" → it is there → Restore. As `admin` → Projects → Archived projects → P-2026-009 → Delete permanently → type a wrong reference (refused), then `P-2026-009` → deleted. As `institution` → Search projects → only USTHB projects.
+
+---
 ## 8. Honest status and limits
 
 | Done | Not done yet |
 |---|---|
-| Foundation, DB, auth, landing/auth redesign, admin module, account and institution validation (Phase B), complete lifecycle by holder or institution (Phase C), documents and partners (Phase D) | Gestionnaire dashboard and national table (placeholder) |
+| Foundation, DB, auth, landing/auth redesign, admin module, account and institution validation (Phase B), complete lifecycle by holder or institution (Phase C), documents and partners (Phase D), national table with Ajax filters, archiving and the admin's real deletion (Phase E) | Statistics with SVG charts (Phase F) |
 | Audit log on admin changes | Separate Admin/Ministry login pages (one shared login) |
-| Server-side authorization and CSRF everywhere | National table, project detail for gestionnaire/admin, archiving and real deletion (Phase E) |
+| Server-side authorization and CSRF everywhere | Map of partners (Phase G); site contents, blocked domains and audit log screens (Phase H) |
 | | Files in `uploads/` are reachable by URL if their random name is known (no `.htaccess` allowed) |
 | | Visual/responsive check in a real browser; carousel uses SVG placeholders |
 
-The next step is Phase E: national consultation, archiving and the admin's real deletion.
+The next step is Phase F: the dashboard and the statistics.
 
 ---
 
@@ -338,6 +368,10 @@ The next step is Phase E: national consultation, archiving and the admin's real 
 11. **Can a refused project be reopened?** No. Final statuses have no entry in the transition table, so `changeStatus` refuses any move, even from a crafted POST.
 12. **How do you avoid duplicate partners?** `name_normalized` + `UNIQUE (name_normalized, country_id)`; the autocomplete proposes existing partners and `findOrCreate` reuses them.
 13. **Can someone download a file by guessing its URL?** Downloads go through `DocumentController`, which checks the project's read scope. The stored names are 32 random hex characters and `uploads/` has an empty `index.html`, so files cannot be listed or guessed.
+14. **Can a gestionnaire delete a project?** No. The gestionnaire can only archive. Real deletion is an admin action, only for an archived project, after retyping its reference, inside one transaction, with a JSON copy of everything kept in `audit_log`.
+15. **Why do archived projects still count in the statistics?** Archiving hides a project from the working lists; it does not erase its history. The statistics count every project row, and archived ones are rows.
+16. **How is the national search protected against SQL injection?** Values are bound with `?`. Column names come from a fixed array in the model, never from the request; every filter is checked against a whitelist or the database first.
+17. **What if JavaScript is off?** The filter form is a normal GET form and the pager has real links, so the table works without Ajax.
 
 ---
 

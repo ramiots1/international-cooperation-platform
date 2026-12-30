@@ -94,18 +94,4 @@ class PartnerController extends Controller
         $countries = new Country();
         return $countries->activeOrCurrent();
     }
-
-    // The directory is drawn in the frame of the user's area (same page, area colours and menu).
-    private function layoutForRole()
-    {
-        if (Auth::hasRole('admin')) {
-            require_once ROOT . '/admin/layouts/AdminLayout.php';
-            return 'AdminLayout';
-        }
-        if (Auth::hasRole('gestionnaire')) {
-            require_once ROOT . '/gestionnaire/layouts/GestionnaireLayout.php';
-            return 'GestionnaireLayout';
-        }
-        return 'WorkspaceLayout';
-    }
 }

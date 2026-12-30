@@ -10,6 +10,7 @@ class Router
         'project'  => array('app', 'ProjectController'),
         'document' => array('app', 'DocumentController'),
         'partner'  => array('app', 'PartnerController'),
+        'consult'  => array('app', 'ConsultationController'),
         'institution'  => array('institution', 'InstitutionController'),
         'admin'    => array('admin', 'AdminController'),
         'gestionnaire' => array('gestionnaire', 'GestionnaireController'),

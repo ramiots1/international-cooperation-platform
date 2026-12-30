@@ -11,6 +11,7 @@ class AdminLayout extends WorkspaceLayout
     {
         return array(
             'Dashboard'      => array('admin', 'dashboard'),
+            'Projects'       => array('consult', 'index'),
             'Users'          => array('admin', 'users'),
             'Reference data' => array('admin', 'reference'),
             'Partners'       => array('partner', 'index'),

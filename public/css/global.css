@@ -97,6 +97,8 @@ img { max-width: 100%; height: auto; }
 .btn-gold:hover { background: #d9a43f; border-color: #d9a43f; color: var(--navy); }
 .btn-secondary { background: var(--teal); border-color: var(--teal); }
 .btn-secondary:hover { background: #1b6b71; border-color: #1b6b71; }
+.btn-danger { background: var(--color-error); border-color: var(--color-error); }
+.btn-danger:hover { background: #8c1d17; border-color: #8c1d17; }
 .btn-light { background: var(--white); border-color: var(--white); color: var(--navy); }
 .btn-light:hover { background: transparent; color: var(--white); border-color: var(--white); }
 
