@@ -61,5 +61,10 @@ Short log: date · decision · reason · source.
 | 2026-12-30 | "Partners per region" = distinct foreign partners per **Algerian** region (continents come with the map in Phase G) | Region = the regions table used everywhere else | Student to confirm (proposed by Claude) |
 | 2026-12-30 | Charts drawn in SVG by `ChartView` (bars, pie, line, funnel); no Chart.js (Q7) | Constraint | Full prompt |
 | 2026-12-30 | Seed: two 2025 projects (P-2025-010 accepted, declared after the fact; P-2024-011 refused, full lifecycle) and two 2025 calls, so the yearly figures have more than one year and the "closed calls of previous years" option has something to show | Demo data | Student to confirm (proposed by Claude) |
+| 2026-12-30 | Leaflet 1.9.4 copied locally (`public/js/vendor/leaflet.js`, `public/css/vendor/leaflet.css` + its `images/`), checked against the official SRI hashes; OpenStreetMap tiles need internet at the demo | PDF suggests Leaflet; brief §3 | **Q8: confirm with the professor** |
+| 2026-12-30 | Leaflet's CSS is in `public/css/vendor/` (not `public/js/vendor/`) because the layout links every stylesheet from `public/css/` and the CSS finds its images relative to itself | Keep the layout unchanged | Student to confirm (proposed by Claude) |
+| 2026-12-30 | Map for every logged-in user (like the partner directory). Counts per country / partner / institution are national; the list of shared projects follows `Project::readScope` (holder → own, institution → its own, gestionnaire / admin → all) | Same rule as the partner page (Phase D) | Student to confirm (proposed by Claude) |
+| 2026-12-30 | Map filters: programme, Algerian institution, period, projects all / submitted or later / accepted; marker radius = 8 + 6 × √projects (area grows with the count) | Brief §2.6 | Full prompt |
+| 2026-12-30 | Partner page: the gestionnaire and the admin now get links to the read-only consultation page of each shared project (Phase D showed plain titles because that page did not exist yet) | Demo path Europe → Sweden → Lund → project | Student (proposed by Claude) |
 
 Pending decisions (see `docs/GAP_REPORT.md` §6): Q1–Q4, Q6–Q8.

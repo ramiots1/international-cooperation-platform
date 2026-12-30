@@ -371,17 +371,49 @@ Charts: **pipeline** (funnel, flow: projects that reached at least each stage, f
 **Manual tests (browser)**: as `gestionnaire` → Statistics → check the tiles, the funnel and the pie; choose Programme = PRIMA → Apply (URL keeps the filter); Year from 2025 to 2025. As `institution` → Statistics → only USTHB figures; type `&institution_id=3` in the URL → nothing changes. As `admin` → Dashboard → "Open the full dashboard and analysis".
 
 ---
+## 7g. Phase G — World map of partners
+
+**Page** `index.php?page=map` (menu "Map", every logged-in user). PHP (`MapController::index` → `MapView`) prints only the frame: the filter form, the continent buttons, an empty `<div id="map">` and the side panel. `public/js/map.js` does the rest with **Leaflet** (local copy, `public/js/vendor/leaflet.js`) and the OpenStreetMap tiles.
+
+**Two JSON endpoints** (GET, read-only, so no CSRF token; logged-in users only, otherwise 403 JSON):
+- `map&action=countries&<filters>` → one row per partner country: ISO2, name, continent, lat / lng, number of partners, number of projects. `map.js` draws an `L.circleMarker` per country, with radius `8 + 6 × √projects` (the area grows with the count), and a tooltip built with `textContent`.
+- `map&action=country&iso2=SE&<filters>` → the side panel: partners (link to the partner page), Algerian institutions involved, shared projects. `iso2` must be two capital letters and exist in `countries`, otherwise 404.
+
+**Filters** (same checks as the other forms): programme, Algerian institution, period (call year, else creation year), projects all / submitted or later / accepted. Changing one reloads the circles without reloading the page, and `history.replaceState` keeps them in the URL.
+
+**Continent buttons**: fixed bounds in `map.js` (`Europe: [[34, -25], [71, 45]]`, …), `map.fitBounds(bounds)`.
+
+**Who sees what**: the counts are national, like the partner directory; the **list of shared projects** goes through `Project::readScope` (the holder sees only theirs, the institution its own, the gestionnaire / admin all). Each project link goes to the page that user may open: `consult&action=show` for the gestionnaire / admin, `project&action=show` for the others.
+
+**Model** `PartnerMap` (read-only): `countries`, `findCountry`, `partnersOf`, `institutionsOf`, `projectsOf`; one private `where($filters)` as in `Statistics`.
+
+**Demo path**: Map → **Europe** → click **Sweden** → panel: Lund University (2 projects, 1 accepted), ESI and USTHB, projects P-2026-004 and P-2025-010 → click **Lund University** (partner page) or a project → its page.
+
+**Test evidence** (throwaway database + `php -S` + curl), compared with counts by hand:
+- Markers: France 1 / 1, Portugal 1 / 1, Spain 1 / 2, Sweden 1 / 2, Tunisia 1 / 3 (partners / projects); Canada has a partner but no project, so no marker.
+- Filters: accepted → Portugal, Sweden; PRIMA → Spain 1, Tunisia 3; USTHB → France, Spain, Sweden; 2025 → Spain, Sweden, Tunisia. Invalid values ignored.
+- Sweden panel:
+  - gestionnaire / admin: both projects, linked to the consultation page;
+  - institution and `user`: only P-2025-010, linked to the project page;
+  - `k.haddad`: no project.
+- Every link on the path returns 200. `iso2=XX`, `se` and an injection attempt → 404; anonymous → login / 403 JSON.
+- A partner named `<img src=x onerror=…>` is returned as data and inserted with `.text()`.
+- The Leaflet files are served and match the official SRI hashes; `map.js` parses; zero PHP notices.
+
+**Manual tests (browser, needs internet for the tiles)**: as `gestionnaire` → Map → Europe → Sweden → Lund University → a project. Choose "Accepted" → only Portugal and Sweden remain. As `user` → Map → Sweden → only P-2025-010.
+
+---
 ## 8. Honest status and limits
 
 | Done | Not done yet |
 |---|---|
-| Foundation, DB, auth, landing/auth redesign, admin module, account and institution validation (Phase B), complete lifecycle by holder or institution (Phase C), documents and partners (Phase D), national table with Ajax filters, archiving and the admin's real deletion (Phase E), dashboard and analysis with SVG charts (Phase F) | Map of partners (Phase G) |
+| Foundation, DB, auth, landing/auth redesign, admin module, account and institution validation (Phase B), complete lifecycle by holder or institution (Phase C), documents and partners (Phase D), national table with Ajax filters, archiving and the admin's real deletion (Phase E), dashboard and analysis with SVG charts (Phase F), world map of partners with Leaflet (Phase G) | Map tiles need internet (OpenStreetMap) |
 | Audit log on admin changes | Separate Admin/Ministry login pages (one shared login) |
 | Server-side authorization and CSRF everywhere | Site contents, blocked domains and audit log screens (Phase H) |
 | | Files in `uploads/` are reachable by URL if their random name is known (no `.htaccess` allowed) |
 | | Visual/responsive check in a real browser; carousel uses SVG placeholders |
 
-The next step is Phase G: the partner map.
+The next step is Phase H: admin completeness, polish, compliance checklist and demo script.
 
 ---
 
@@ -407,6 +439,8 @@ The next step is Phase G: the partner map.
 18. **Snapshot or flow, what is the difference?** A snapshot counts projects by their status now (`projects.status`). A flow counts what happened, read in the status history: for example "ever an intention" or the pipeline.
 19. **Why are there no chart libraries?** Chart.js was not approved, so `ChartView` draws SVG by hand: a bar is a rectangle, a pie slice is an arc computed with sine and cosine.
 20. **Can an institution see another institution's figures?** No. For the institution the controller takes `institution_id` from the session and ignores the institution and region filters in the URL.
+21. **Is Leaflet allowed?** The PDF suggests it; it is the only library besides jQuery, copied locally (no CDN), and checked against the official hashes. The background tiles come from OpenStreetMap, so they need internet; the circles and the panel come from our own JSON.
+22. **How is the map protected against injected HTML?** The server returns JSON; `map.js` writes every value with `.text()` or `textContent` and only uses URLs built by the server.
 
 ---
 

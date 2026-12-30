@@ -30,6 +30,7 @@ class WorkspaceLayout extends Layout
         }
         if ($role !== 'guest') {
             $menu['Partners'] = array('partner', 'index');
+            $menu['Map'] = array('map', 'index');
         }
         $menu['Public site'] = array('home', 'index');
         return $menu;

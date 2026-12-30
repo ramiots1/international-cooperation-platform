@@ -58,9 +58,7 @@ class PartnerShowView extends View
                         <?php foreach ($data['projects'] as $project) { ?>
                             <tr>
                                 <td><?php echo $this->e($project['reference']); ?></td>
-                                <td><?php if ($data['canOpen']) { ?>
-                                        <a href="index.php?page=project&amp;action=show&amp;id=<?php echo $this->e($project['id']); ?>"><?php echo $this->e($project['title']); ?></a>
-                                    <?php } else { echo $this->e($project['title']); } ?></td>
+                                <td><a href="index.php?page=<?php echo $this->e($data['projectPage']); ?>&amp;action=show&amp;id=<?php echo $this->e($project['id']); ?>"><?php echo $this->e($project['title']); ?></a></td>
                                 <td><?php echo $this->e($project['institution_acronym']); ?></td>
                                 <td><?php echo $this->e(ProjectPartner::$roles[$project['role']]); ?></td>
                                 <td><?php StatusBadge::render($project['status']); ?></td>

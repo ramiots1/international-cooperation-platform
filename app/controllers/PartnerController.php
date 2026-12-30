@@ -70,7 +70,8 @@ class PartnerController extends Controller
             'types'        => Partner::$types,
             'projects'     => $partners->projectsOf($partner['id'], Auth::user()),
             'institutions' => $partners->institutionsOf($partner['id']),
-            'canOpen'      => Auth::hasRole('porteur') || Auth::hasRole('institution'),
+            // holder / institution open their project page; gestionnaire / admin the read-only consultation page
+            'projectPage'  => (Auth::hasRole('gestionnaire') || Auth::hasRole('admin')) ? 'consult' : 'project',
         ));
     }
 
