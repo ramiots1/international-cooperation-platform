@@ -224,7 +224,6 @@ INSERT INTO project_partners (project_id, partner_id, role) VALUES
 (11, 5, 'partner'),
 (11, 1, 'coordinator');
 
--- Demo rows only: the files do not exist (document upload comes in a later phase).
 -- The three files exist in uploads/ (small demo PDFs, sizes in bytes below).
 INSERT INTO project_documents (project_id, doc_type, original_name, stored_name, mime_type, size_bytes, uploaded_by, uploaded_at) VALUES
 (3, 'proposal',         'olive_project_proposal_v1.pdf',  'a1f3c5e7b9d2486f0a1b2c3d4e5f6071.pdf', 'application/pdf', 624, 5, '2026-11-20 10:00:00'),
@@ -238,7 +237,7 @@ INSERT INTO project_evaluations (project_id, kind, content, score, source, recei
 (11, 'recommendation', 'Add an industrial partner and a field validation work package before resubmitting.', NULL, 'PRIMA panel', '2025-07-10', 8);
 
 -- ---------------------------------------------------------------- site content (landing page)
--- Carousel images are placeholders: replace the files in public/img/carousel/ (or the image_path values).
+-- Carousel images are SVG placeholders; the admin replaces them from Administration > Site contents.
 INSERT INTO site_contents (content_key, title, body, image_path, position, updated_by) VALUES
 ('slide_1', 'Centralize cooperation projects', 'One national view of research and international cooperation projects.', 'public/img/carousel/slide-1.svg', 1, 1),
 ('slide_2', 'Follow every project lifecycle', 'From the first idea to the final decision, every step is recorded.', 'public/img/carousel/slide-2.svg', 2, 1),
@@ -252,4 +251,6 @@ INSERT INTO audit_log (user_id, action, entity, entity_id, old_values, new_value
 (3, 'approve_registration', 'users', 2, '{"account_status":"pending"}', '{"account_status":"active"}', '127.0.0.1', '2026-09-02 09:00:00'),
 (3, 'reject_registration', 'users', 13, '{"account_status":"pending"}', '{"account_status":"rejected"}', '127.0.0.1', '2026-12-22 09:00:00'),
 (4, 'verify_institution', 'institutions', 4, '{"verification_status":"pending"}', '{"verification_status":"verified"}', '127.0.0.1', '2026-09-02 09:00:00'),
+(3, 'status_on_behalf', 'projects', 5, NULL, '{"status":"intention"}', '127.0.0.1', '2026-01-12 09:00:00'),
+(9, 'status_on_behalf', 'projects', 8, NULL, '{"status":"draft"}', '127.0.0.1', '2026-02-10 15:00:00'),
 (4, 'archive_project', 'projects', 9, '{"is_archived":0}', '{"is_archived":1}', '127.0.0.1', '2026-07-01 10:00:00');

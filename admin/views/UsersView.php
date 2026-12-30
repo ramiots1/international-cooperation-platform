@@ -49,6 +49,14 @@ class UsersView extends View
                                     <button type="submit" class="btn btn-small btn-outline"><?php echo $user['account_status'] === 'active' ? 'Deactivate' : 'Activate'; ?></button>
                                 </form>
                             <?php } ?>
+                            <?php if ((int) $user['id'] !== (int) $data['currentId']) { ?>
+                                <?php // Real deletion: refused by the server when the account is used anywhere. ?>
+                                <form method="post" class="inline-form" action="index.php?page=admin&amp;action=deleteUser&amp;id=<?php echo $this->e($user['id']); ?>"
+                                      onsubmit="return confirm('Delete this account for good? Only an unused account can be deleted.');">
+                                    <?php echo Csrf::field(); ?>
+                                    <button type="submit" class="btn btn-small btn-danger">Delete</button>
+                                </form>
+                            <?php } ?>
                         </td>
                     </tr>
                 <?php } ?>

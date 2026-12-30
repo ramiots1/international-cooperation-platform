@@ -38,8 +38,10 @@ class GestionnaireHomeView extends View
             <a class="btn btn-secondary" href="index.php?page=stats">Open the dashboard</a>
         </div>
 
-        <div class="placeholder-panel">
-            <p class="muted">The partner map comes in the next phase.</p>
+        <div class="panel">
+            <h2>Map of international partners</h2>
+            <p class="muted">Partner countries by continent, their partners, the Algerian institutions involved and the shared projects.</p>
+            <a class="btn btn-secondary" href="index.php?page=map">Open the map</a>
         </div>
         <?php
         $this->footer();

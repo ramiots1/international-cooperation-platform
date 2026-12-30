@@ -403,17 +403,62 @@ Charts: **pipeline** (funnel, flow: projects that reached at least each stage, f
 **Manual tests (browser, needs internet for the tiles)**: as `gestionnaire` → Map → Europe → Sweden → Lund University → a project. Choose "Accepted" → only Portugal and Sweden remain. As `user` → Map → Sweden → only P-2025-010.
 
 ---
+## 7h. Phase H — Admin completeness, final checks, compliance and demo
+
+**Real deletion of unused rows** (admin only). `Model::deleteIfUnused($id)` runs `DELETE … WHERE id = ?` inside `try / catch`. Every reference between tables is a foreign key with `ON DELETE RESTRICT`, so if the row is used anywhere MySQL refuses with error 23000 and the method returns `false`. The admin then sees "used by other data, deactivate it instead". Used by:
+- `AdminController::deleteRow` (Ajax, POST + CSRF): reference rows, including blocked domains;
+- `AdminController::deleteUser` (POST + CSRF): accounts; never one's own; the password hash is removed from the audit copy.
+The deleted row is written to `audit_log`. With `deleteProject` (Phase E), these are the **only** DELETE statements of the application, besides removing a partner link while a project is editable.
+
+**Blocked email domains**: one more entry in the `AdminController::$entities` whitelist, so the generic Ajax screen handles it. The domain is lower-cased and must match `^[a-z0-9-]+(\.[a-z0-9-]+)+$`. A domain added here is refused at registration at once.
+
+**Site contents** (`page=content`, `ContentController` + `SiteContentsView`): one form per block (4 slides + introduction text). For a slide, an optional new image:
+- extension in {jpg, jpeg, png, webp}, at most 2 MB;
+- `finfo` must read the same type from the content, and `getimagesize` must succeed;
+- SVG is refused because it can carry JavaScript.
+The file gets a random name in `public/img/carousel/uploads/`. The old image is removed only if it was itself uploaded there, never the seed's placeholders. Each save is audited.
+
+**Audit log** (`page=audit`, `AuditController` + `AuditLogView`): read-only, newest first, 50 per page. Filters: action, data, author; each value must be one that exists in the log. The action filter is called `filter_action` because `action` is the router's parameter. Long JSON (for example the snapshot of a deleted project) is folded in a `<details>`. On-behalf status changes now also write a `status_on_behalf` row.
+
+**Partner directory**: programme, Algerian institution and period filters (PDF §6). The conditions are on the joined projects, so only partners with a matching project remain and their counts cover those projects.
+
+**Final checks on a fresh import**:
+- collation query on `information_schema` (database, tables, columns): only `utf8mb4_bin`, only InnoDB;
+- every foreign key is `RESTRICT`;
+- rows per table: 3 to 32;
+- the 4 demo accounts are active.
+
+**Documents**: `docs/COMPLIANCE.md` (every PDF requirement and professor's note → file → how to show it) and `docs/DEMO.md` (10-minute demo script).
+
+**Test evidence**:
+- Access: every new screen is admin only (gestionnaire / institution / researcher 403, anonymous → login).
+- Blocked domains: `Mail.COM` → saved as `mail.com`; `gmail.com` duplicate, `@x.com` and `localhost` refused; registering `t.person@mail.com` then refused.
+- Deletion of reference rows: an unused domain and an unused support type deleted; region *Centre* and country *Canada* (used) refused; unknown data set, GET, no CSRF and gestionnaire refused.
+- Deletion of accounts: `y.saidi` (unused) deleted, no password hash in the audit copy; `user` (used) refused; own account refused.
+- Carousel: a PNG replaced slide 1 and the landing page showed it at once; a second upload removed the first uploaded file; SVG, PHP code named `.png`, 2.2 MB file and empty title refused; an image sent with the introduction block is ignored; `<b>` / `<img onerror>` in titles escaped.
+- Audit log: institution creating a project for `user` → `status_on_behalf` row; filters and pagination (77 rows → 50 + 27).
+- Partner filters: PRIMA → Tunis El Manar 3, Granada 1; USTHB → Lund, Paris-Saclay, Granada; 2025 → Lund, Granada, Tunis El Manar.
+- Earlier phases unchanged; zero PHP notices.
+
+**Manual tests (browser)**: as `admin`:
+- Reference data → Blocked email domains → add `mail.com`, then delete it.
+- Regions → Delete *Centre* (refused).
+- Users → Delete `n.kaci` (pending, unused).
+- Site contents → replace slide 1 with a JPG → see the landing page.
+- Audit log → filter "delete user".
+
+---
 ## 8. Honest status and limits
 
 | Done | Not done yet |
 |---|---|
-| Foundation, DB, auth, landing/auth redesign, admin module, account and institution validation (Phase B), complete lifecycle by holder or institution (Phase C), documents and partners (Phase D), national table with Ajax filters, archiving and the admin's real deletion (Phase E), dashboard and analysis with SVG charts (Phase F), world map of partners with Leaflet (Phase G) | Map tiles need internet (OpenStreetMap) |
-| Audit log on admin changes | Separate Admin/Ministry login pages (one shared login) |
-| Server-side authorization and CSRF everywhere | Site contents, blocked domains and audit log screens (Phase H) |
+| Foundation, DB, auth, landing/auth redesign, admin module, account and institution validation (Phase B), complete lifecycle by holder or institution (Phase C), documents and partners (Phase D), national table with Ajax filters, archiving and the admin's real deletion (Phase E), dashboard and analysis with SVG charts (Phase F), world map of partners with Leaflet (Phase G), admin completeness, compliance checklist and demo script (Phase H) | Map tiles need internet (OpenStreetMap) |
+| Audit log of every sensitive action, with a read-only screen | Separate Admin/Ministry login pages (one shared login) |
+| Server-side authorization and CSRF everywhere | Leaflet approval (Q8) and the other open questions to confirm with the professor |
 | | Files in `uploads/` are reachable by URL if their random name is known (no `.htaccess` allowed) |
-| | Visual/responsive check in a real browser; carousel uses SVG placeholders |
+| | Visual/responsive check in a real browser; the seed carousel images are SVG placeholders (replace them from Site contents) |
 
-The next step is Phase H: admin completeness, polish, compliance checklist and demo script.
+All phases are done. Before the demo: fresh import, rehearse `docs/DEMO.md`, ask the professor the open questions (`docs/COMPLIANCE.md`, last section).
 
 ---
 
@@ -441,6 +486,8 @@ The next step is Phase H: admin completeness, polish, compliance checklist and d
 20. **Can an institution see another institution's figures?** No. For the institution the controller takes `institution_id` from the session and ignores the institution and region filters in the URL.
 21. **Is Leaflet allowed?** The PDF suggests it; it is the only library besides jQuery, copied locally (no CDN), and checked against the official hashes. The background tiles come from OpenStreetMap, so they need internet; the circles and the panel come from our own JSON.
 22. **How is the map protected against injected HTML?** The server returns JSON; `map.js` writes every value with `.text()` or `textContent` and only uses URLs built by the server.
+23. **How do you know a reference row is "unused" before deleting it?** I let the database decide: every reference is a foreign key with ON DELETE RESTRICT, so the DELETE fails if anything points to the row. The code catches that error and proposes deactivation instead. No list of tables to maintain by hand.
+24. **Why not accept SVG for the carousel?** An SVG file is XML that can contain `<script>`. Only JPG, PNG and WEBP are accepted, checked by extension and by content.
 
 ---
 

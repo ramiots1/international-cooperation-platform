@@ -148,10 +148,14 @@ class Partner extends Model
                 FROM partners pa
                 JOIN countries c ON c.id = pa.country_id
                 LEFT JOIN project_partners pp ON pp.partner_id = pa.id
-                LEFT JOIN projects pr ON pr.id = pp.project_id';
+                LEFT JOIN projects pr ON pr.id = pp.project_id
+                LEFT JOIN calls cl ON cl.id = pr.call_id';
     }
 
-    // Directory. $filters: q (name), country_id, continent, partner_type, already checked by the controller.
+    // Directory. $filters: q (name), country_id, continent, partner_type, and the project filters
+    // programme_id, institution_id, year_from, year_to (all already checked by the controller).
+    // A project filter keeps only the partners that have a matching project, and the counts then cover
+    // only those projects (the condition is in WHERE, on the joined projects).
     public function directory(array $filters)
     {
         $where = array();
@@ -171,6 +175,22 @@ class Partner extends Model
         if ($filters['partner_type'] !== '') {
             $where[] = 'pa.partner_type = ?';
             $params[] = $filters['partner_type'];
+        }
+        if ($filters['programme_id'] !== null) {
+            $where[] = 'pr.programme_id = ?';
+            $params[] = $filters['programme_id'];
+        }
+        if ($filters['institution_id'] !== null) {
+            $where[] = 'pr.institution_id = ?';
+            $params[] = $filters['institution_id'];
+        }
+        if ($filters['year_from'] !== null) {
+            $where[] = 'COALESCE(cl.year, YEAR(pr.created_at)) >= ?';
+            $params[] = $filters['year_from'];
+        }
+        if ($filters['year_to'] !== null) {
+            $where[] = 'COALESCE(cl.year, YEAR(pr.created_at)) <= ?';
+            $params[] = $filters['year_to'];
         }
         $sql = $this->selectWithCounts() . (empty($where) ? '' : ' WHERE ' . implode(' AND ', $where))
              . ' GROUP BY pa.id ORDER BY pa.name';

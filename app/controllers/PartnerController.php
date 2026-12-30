@@ -2,6 +2,8 @@
 require_once ROOT . '/core/Controller.php';
 require_once ROOT . '/app/models/Partner.php';
 require_once ROOT . '/app/models/Country.php';
+require_once ROOT . '/app/models/Programme.php';
+require_once ROOT . '/app/models/Institution.php';
 require_once ROOT . '/app/views/partners/PartnerDirectoryView.php';
 require_once ROOT . '/app/views/partners/PartnerShowView.php';
 
@@ -21,7 +23,17 @@ class PartnerController extends Controller
             'country_id'   => null,
             'continent'    => '',
             'partner_type' => '',
+            'programme_id'   => null,
+            'institution_id' => null,
+            'year_from'      => $this->year('year_from'),
+            'year_to'        => $this->year('year_to'),
         );
+        $programmes = new Programme();
+        $institutions = new Institution();
+        $programmeRows = $programmes->all();
+        $institutionRows = $institutions->all();
+        $filters['programme_id'] = $this->idIn($programmeRows, 'programme_id');
+        $filters['institution_id'] = $this->idIn($institutionRows, 'institution_id');
         $countries = $this->countries();
         $countryId = $this->request->get('country_id', '');
         foreach ($countries as $country) {
@@ -47,7 +59,26 @@ class PartnerController extends Controller
             'countries'  => $countries,
             'continents' => self::$continents,
             'types'      => Partner::$types,
+            'programmes'   => $programmeRows,
+            'institutions' => $institutionRows,
         ));
+    }
+
+    private function idIn(array $rows, $key)
+    {
+        $value = $this->request->get($key, '');
+        foreach ($rows as $row) {
+            if ((string) $row['id'] === $value) {
+                return (int) $row['id'];
+            }
+        }
+        return null;
+    }
+
+    private function year($key)
+    {
+        $value = $this->request->get($key, '');
+        return (ctype_digit($value) && (int) $value >= 2000 && (int) $value <= 2100) ? (int) $value : null;
     }
 
     public function show()

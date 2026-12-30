@@ -15,6 +15,8 @@ class Router
         'map'      => array('app', 'MapController'),
         'institution'  => array('institution', 'InstitutionController'),
         'admin'    => array('admin', 'AdminController'),
+        'content'  => array('admin', 'ContentController'),
+        'audit'    => array('admin', 'AuditController'),
         'gestionnaire' => array('gestionnaire', 'GestionnaireController'),
         'error'    => array('app', 'ErrorController'),
     );

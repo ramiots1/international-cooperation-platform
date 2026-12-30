@@ -67,6 +67,9 @@ $(function () {
             $actions.append(' ');
             $actions.append($('<button type="button" class="btn btn-small btn-outline">').text(row.is_active ? 'Deactivate' : 'Reactivate')
                 .on('click', function () { toggle(row); }));
+            $actions.append(' ');
+            $actions.append($('<button type="button" class="btn btn-small btn-danger">').text('Delete')
+                .on('click', function () { remove(row); }));
             $tr.append($actions);
             $body.append($tr);
         });
@@ -117,6 +120,16 @@ $(function () {
 
     function toggle(row) {
         $.post(base + 'toggleActive', { entity: entity, id: row.id, csrf_token: csrf })
+            .done(function (res) { showMessage(res.message, res.success); if (res.success) { load(); } })
+            .fail(function () { showMessage('The request failed. Please reload the page.', false); });
+    }
+
+    // Real deletion: the server refuses it when the record is used (then it can only be deactivated).
+    function remove(row) {
+        if (!window.confirm('Delete this record for good? Only a record that nothing uses can be deleted.')) {
+            return;
+        }
+        $.post(base + 'deleteRow', { entity: entity, id: row.id, csrf_token: csrf })
             .done(function (res) { showMessage(res.message, res.success); if (res.success) { load(); } })
             .fail(function () { showMessage('The request failed. Please reload the page.', false); });
     }

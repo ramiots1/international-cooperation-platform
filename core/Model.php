@@ -68,6 +68,24 @@ abstract class Model
         return $stmt->execute($values);
     }
 
+    // Real deletion, used ONLY by the administrator's "Delete" actions (AdminController).
+    // A row that is still used somewhere cannot be deleted: every reference between tables is a foreign key
+    // with ON DELETE RESTRICT, so MySQL itself refuses the DELETE (error 23000). Returns true when deleted,
+    // false when the row is used (the admin should deactivate it instead).
+    public function deleteIfUnused($id)
+    {
+        try {
+            $stmt = $this->db()->prepare('DELETE FROM ' . $this->table . ' WHERE id = ?');
+            $stmt->execute(array((int) $id));
+            return $stmt->rowCount() === 1;
+        } catch (PDOException $e) {
+            if ($e->getCode() === '23000') {
+                return false;
+            }
+            throw $e;
+        }
+    }
+
     private function onlyFillable(array $data)
     {
         return array_intersect_key($data, array_flip($this->fillable));

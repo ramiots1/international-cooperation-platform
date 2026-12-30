@@ -38,7 +38,7 @@ class ReferenceView extends View
             </form>
 
             <div class="table-wrap"><table class="data-table" id="ref-table"><tbody><tr><td>Loading...</td></tr></tbody></table></div>
-            <p class="muted">Records are never deleted: a record used by projects can only be deactivated. Inactive records stay visible on existing projects but disappear from the forms.</p>
+            <p class="muted">A record used by other data (projects, partners, accounts...) can only be deactivated: inactive records stay visible on existing projects but disappear from the forms. Delete works only for a record that nothing uses.</p>
         </div>
         <?php
         $this->footer(array('admin'));

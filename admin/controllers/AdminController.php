@@ -21,8 +21,12 @@ require_once ROOT . '/admin/views/UsersView.php';
 require_once ROOT . '/admin/views/UserFormView.php';
 
 // Administration module. Every action checks the role first (requireRole for pages,
-// requireAdminAjax for the JSON endpoints). Reference rows and accounts are deactivated, not deleted.
-// The only real deletion is deleteProject(): archived projects, reference typed again, snapshot in the audit log.
+// requireAdminAjax for the JSON endpoints). Reference rows and accounts are normally deactivated.
+// The ONLY real deletions of the application are here, for the administrator alone:
+//   deleteRow()     -> a reference row that nothing uses (the foreign keys refuse otherwise);
+//   deleteUser()    -> an account that nothing uses (never one's own account);
+//   deleteProject() -> an archived project, reference typed again, snapshot in the audit log.
+// Each one writes the deleted row to the audit log.
 class AdminController extends Controller
 {
     // THE whitelist of manageable reference data: one entry per screen.
@@ -108,6 +112,14 @@ class AdminController extends Controller
             'fields' => array(
                 'code'  => array('label' => 'Code', 'type' => 'text', 'required' => true, 'max' => 30, 'unique' => true, 'case' => 'upper'),
                 'label' => array('label' => 'Label', 'type' => 'text', 'required' => true, 'max' => 120),
+            ),
+        ),
+        // Public email providers refused at registration (only institutional emails are accepted).
+        'blocked_email_domains' => array(
+            'label' => 'Blocked email domains', 'model' => 'BlockedEmailDomain',
+            'fields' => array(
+                'domain' => array('label' => 'Domain', 'type' => 'text', 'required' => true, 'max' => 100, 'unique' => true, 'case' => 'lower',
+                                  'pattern' => '/^[a-z0-9-]+(\\.[a-z0-9-]+)+$/', 'patternMessage' => 'Write a domain such as gmail.com (without @).'),
             ),
         ),
     );
@@ -259,6 +271,26 @@ class AdminController extends Controller
         $this->json(true, $newValue === 1 ? 'Record reactivated.' : 'Record deactivated.');
     }
 
+    // POST (Ajax): real deletion of a reference row, only when nothing uses it.
+    public function deleteRow()
+    {
+        $this->requireAdminAjax(true);
+        $entity = $this->entityFromRequest($this->request->post('entity', ''));
+        $model = $this->modelFor($entity);
+
+        $id = $this->request->post('id', '');
+        $row = ctype_digit($id) ? $model->find((int) $id) : null;
+        if ($row === null) {
+            $this->json(false, 'This record does not exist.');
+        }
+        if (!$model->deleteIfUnused($row['id'])) {
+            $this->json(false, 'This record is used by other data, so it cannot be deleted. Deactivate it instead.');
+        }
+        $audit = new AuditLog();
+        $audit->record(Auth::id(), 'delete_reference', $entity, $row['id'], $row, null);
+        $this->json(true, 'Record deleted.');
+    }
+
     // ------------------------------------------------------------------ users
 
     public function users()
@@ -347,6 +379,37 @@ class AdminController extends Controller
         $audit->record(Auth::id(), 'toggle_user', 'users', $user['id'], array('account_status' => $user['account_status']), array('account_status' => $newStatus));
 
         $this->flash('success', $newStatus === 'active' ? 'Account activated.' : 'Account deactivated.');
+        $this->redirect('admin', 'users');
+    }
+
+    // POST: real deletion of an account that nothing uses (no project, history row, document, audit row...).
+    // The foreign keys refuse the DELETE otherwise; such an account can only be deactivated.
+    public function deleteUser()
+    {
+        $this->requireRole('admin');
+        if (!$this->request->isPost() || !$this->csrfIsValid()) {
+            $this->flash('error', 'Your session has expired. Please try again.');
+            $this->redirect('admin', 'users');
+        }
+        $id = $this->request->get('id', '');
+        $users = new User();
+        $user = ctype_digit($id) ? $users->find((int) $id) : null;
+        if ($user === null) {
+            $this->flash('error', 'This account does not exist.');
+            $this->redirect('admin', 'users');
+        }
+        if ((int) $user['id'] === (int) Auth::id()) {
+            $this->flash('error', 'You cannot delete your own account.');
+            $this->redirect('admin', 'users');
+        }
+        if (!$users->deleteIfUnused($user['id'])) {
+            $this->flash('error', 'This account is used by other data (projects, history, audit log...). Deactivate it instead.');
+            $this->redirect('admin', 'users');
+        }
+        unset($user['password_hash']); // the audit log never stores a password hash
+        $audit = new AuditLog();
+        $audit->record(Auth::id(), 'delete_user', 'users', $user['id'], $user, null);
+        $this->flash('success', 'Account ' . $user['username'] . ' deleted.');
         $this->redirect('admin', 'users');
     }
 

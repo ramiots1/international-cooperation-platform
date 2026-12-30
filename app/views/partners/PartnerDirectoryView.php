@@ -51,6 +51,32 @@ class PartnerDirectoryView extends View
                     <?php } ?>
                 </select>
             </div>
+            <div class="form-row">
+                <label for="programme_id">Programme</label>
+                <select id="programme_id" name="programme_id">
+                    <option value="">All</option>
+                    <?php foreach ($data['programmes'] as $programme) { ?>
+                        <option value="<?php echo $this->e($programme['id']); ?>" <?php echo $filters['programme_id'] === (int) $programme['id'] ? 'selected' : ''; ?>><?php echo $this->e($programme['acronym']); ?></option>
+                    <?php } ?>
+                </select>
+            </div>
+            <div class="form-row">
+                <label for="institution_id">Algerian institution</label>
+                <select id="institution_id" name="institution_id">
+                    <option value="">All</option>
+                    <?php foreach ($data['institutions'] as $institution) { ?>
+                        <option value="<?php echo $this->e($institution['id']); ?>" <?php echo $filters['institution_id'] === (int) $institution['id'] ? 'selected' : ''; ?>><?php echo $this->e($institution['acronym']); ?></option>
+                    <?php } ?>
+                </select>
+            </div>
+            <div class="form-row">
+                <label for="year_from">Year from</label>
+                <input type="number" id="year_from" name="year_from" min="2000" max="2100" value="<?php echo $this->e($filters['year_from']); ?>">
+            </div>
+            <div class="form-row">
+                <label for="year_to">Year to</label>
+                <input type="number" id="year_to" name="year_to" min="2000" max="2100" value="<?php echo $this->e($filters['year_to']); ?>">
+            </div>
             <button type="submit" class="btn btn-secondary">Filter</button>
             <a class="btn btn-outline" href="index.php?page=partner">Reset</a>
         </form>

@@ -1,5 +1,6 @@
 <?php
 require_once ROOT . '/core/Model.php';
+require_once ROOT . '/app/models/AuditLog.php';
 
 class ProjectStatusHistory extends Model
 {
@@ -12,6 +13,14 @@ class ProjectStatusHistory extends Model
                 VALUES (?, ?, ?, ?, ?, ?)';
         $stmt = $this->db()->prepare($sql);
         $stmt->execute(array($projectId, $fromStatus, $toStatus, $userId, $onBehalf ? 1 : 0, $comment));
+
+        // An action done for someone else (the institution for its researcher) also goes to the audit log,
+        // in the same transaction, so the administrator sees it on the audit screen.
+        if ($onBehalf) {
+            $audit = new AuditLog();
+            $audit->record($userId, 'status_on_behalf', 'projects', $projectId,
+                $fromStatus === null ? null : array('status' => $fromStatus), array('status' => $toStatus));
+        }
     }
 
     // Timeline of a project, oldest first.
