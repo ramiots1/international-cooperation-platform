@@ -25,3 +25,7 @@
 .ref-tabs a:hover { color: var(--navy); }
 .ref-tabs a.active { color: var(--navy); border-bottom-color: var(--gold); font-weight: 700; }
 .inactive-row td { color: var(--color-muted); background: #f5f6f8; }
+
+/* Collapsible panels (native <details>, no JavaScript) */
+details.panel summary { cursor: pointer; }
+details.panel[open] summary { margin-bottom: 0.75rem; }

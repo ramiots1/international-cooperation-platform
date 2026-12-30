@@ -128,7 +128,7 @@ INSERT INTO projects (id, reference, title, summary, project_type_id, scope, ins
    1, NULL, 5, 8, 4, NULL, 'intention', NULL, NULL, NULL, NULL, NULL, 'porteur', NULL, 8, '2026-11-20 10:15:00'),
 (2, 'P-2026-002', 'Doctoral student mobility USTHB-Granada',
    'Exchange of doctoral students in computer science between USTHB and the University of Granada.',
-   3, 'international', 1, 2, 1, NULL, 'draft', NULL, NULL, NULL, NULL, NULL, 'porteur', NULL, 2, '2026-11-25 09:40:00'),
+   3, 'international', 1, 2, 1, 1, 'draft', NULL, NULL, NULL, NULL, NULL, 'porteur', NULL, 2, '2026-11-25 09:40:00'),
 (3, 'P-2026-003', 'AI for early detection of olive tree diseases',
    'Detection of olive tree diseases by computer vision on drone imagery.',
    1, 'international', 3, 5, 4, 4, 'preparation', 450000.00, 'EUR', NULL, NULL, NULL, 'porteur', '2026-10-31 09:00:00', 5, '2026-10-30 14:00:00'),
@@ -188,7 +188,8 @@ INSERT INTO project_failures (project_id, failure_reason_id, stage_at_failure, c
 INSERT INTO project_support_needs (project_id, support_need_type_id, comment, requested_at) VALUES
 (1, 1, 'I am looking for a European university in agronomy.', '2026-11-20 10:15:00'),
 (1, 2, NULL, '2026-11-20 10:15:00'),
-(9, 1, 'Partner for a joint master''s degree.', '2026-03-01 11:00:00');
+(9, 1, 'Partner for a joint master''s degree.', '2026-03-01 11:00:00'),
+(2, 3, 'Help needed to estimate the travel costs.', '2026-12-02 14:10:00');
 
 INSERT INTO project_partners (project_id, partner_id, role) VALUES
 (2, 1, 'coordinator'),

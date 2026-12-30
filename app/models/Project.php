@@ -1,7 +1,11 @@
 <?php
 require_once ROOT . '/core/Model.php';
+require_once ROOT . '/core/Helpers.php'; // formatDate() for the history comments
 require_once ROOT . '/app/models/ProjectStatusHistory.php';
 require_once ROOT . '/app/models/ProjectSupportNeed.php';
+require_once ROOT . '/app/models/ProjectFailure.php';
+require_once ROOT . '/app/models/ProjectEvaluation.php';
+require_once ROOT . '/app/models/FailureReason.php';
 
 class Project extends Model
 {
@@ -9,12 +13,12 @@ class Project extends Model
 
     // Columns that insert() may write.
     protected $fillable = array(
-        'title', 'summary', 'project_type_id', 'scope', 'institution_id', 'holder_id', 'programme_id',
-        'call_id', 'status', 'estimated_budget', 'currency', 'submission_date', 'external_reference',
-        'origin', 'created_by',
+        'title', 'summary', 'project_type_id', 'scope', 'institution_id', 'holder_id', 'holder_name', 'holder_email',
+        'programme_id', 'call_id', 'status', 'estimated_budget', 'currency', 'submission_date', 'external_reference',
+        'decision_date', 'origin', 'institution_acknowledged_at', 'created_by',
     );
 
-    // Fields the holder may edit (the form fields). Used by updateEditable().
+    // Fields that may be edited (the form fields). Used by updateEditable().
     private static $editableFields = array(
         'title', 'summary', 'project_type_id', 'scope', 'programme_id', 'call_id',
         'estimated_budget', 'currency',
@@ -23,25 +27,44 @@ class Project extends Model
     // Extra fields that may be saved together with a status change (see changeStatus()).
     private static $statusChangeFields = array(
         'scope', 'programme_id', 'call_id', 'summary', 'estimated_budget', 'currency',
-        'submission_date', 'external_reference',
+        'submission_date', 'external_reference', 'decision_date',
     );
 
-    // Allowed transitions implemented so far. Later phases add: ->submitted, ->evaluation,
-    // ->accepted, ->refused, ->abandoned (the last two also need failure reasons).
+    // THE transition table: current status => statuses it may move to.
+    // The same table applies to the holder and to the institution (the institution then acts on behalf of the holder).
+    // No backward move; accepted, refused and abandoned are final (an abandoned project is never reopened).
     private static $transitions = array(
-        'intention' => array('draft'),
-        'draft'     => array('preparation'),
+        'intention'   => array('draft', 'abandoned'),
+        'draft'       => array('preparation', 'submitted', 'abandoned'),
+        'preparation' => array('submitted', 'abandoned'),
+        'submitted'   => array('evaluation', 'accepted', 'refused'),
+        'evaluation'  => array('accepted', 'refused'),
     );
+
+    // Statuses that record failure reasons (rows in project_failures).
+    private static $failureStatuses = array('abandoned', 'refused');
 
     // Stages from which a project counts as "declared submitted".
     private static $lateStatuses = array('submitted', 'evaluation', 'accepted', 'refused');
 
     // ------------------------------------------------------------------ business rules (no SQL)
 
-    // BR2: the record can be edited only in these statuses. Checked on the server before every edit.
+    // The record (title, summary, call...) can be edited only in these statuses. Checked on the server before every edit.
     public static function isEditable($status)
     {
         return in_array($status, array('intention', 'draft', 'preparation'), true);
+    }
+
+    // True when the transition table allows $from -> $to.
+    public static function canMove($from, $to)
+    {
+        return isset(self::$transitions[$from]) && in_array($to, self::$transitions[$from], true);
+    }
+
+    // From "submitted" on, evaluator comments and recommendations can be recorded.
+    public static function isDeclared($status)
+    {
+        return in_array($status, self::$lateStatuses, true);
     }
 
     // The next stage shown in the readiness list (null when there is none).
@@ -52,8 +75,9 @@ class Project extends Model
     }
 
     // "Paths are free, gates are data": returns the fields still missing to reach $targetStatus,
-    // as array(field => French label). Works on an array so it can also check a form not yet saved.
+    // as array(field => label). Works on an array so it can also check a form not yet saved.
     // $project must contain 'budget_rule' (from the project type) when the budget matters.
+    // Phase D will add: at least one partner for an international project (submitted and later).
     public function missingFieldsFor(array $project, $targetStatus)
     {
         $missing = array();
@@ -97,12 +121,23 @@ class Project extends Model
                 $missing['estimated_budget'] = 'Estimated budget';
             }
         }
+        if ($targetStatus === 'accepted' || $targetStatus === 'refused') {
+            if (self::isBlank($project, 'decision_date')) {
+                $missing['decision_date'] = 'Date of the funder\'s decision';
+            }
+        }
         return $missing;
     }
 
     private static function isBlank(array $data, $field)
     {
         return !isset($data[$field]) || trim((string) $data[$field]) === '';
+    }
+
+    private static function isDate($text)
+    {
+        $date = DateTime::createFromFormat('Y-m-d', (string) $text);
+        return $date !== false && $date->format('Y-m-d') === $text;
     }
 
     // ------------------------------------------------------------------ reading
@@ -112,19 +147,33 @@ class Project extends Model
         return 'SELECT p.*, t.name AS type_name, t.budget_rule,
                        i.name AS institution_name, i.acronym AS institution_acronym,
                        pr.acronym AS programme_acronym, pr.name AS programme_name,
-                       c.title AS call_title, c.close_date AS call_close_date
+                       c.title AS call_title, c.close_date AS call_close_date, c.result_date AS call_result_date,
+                       COALESCE(CONCAT(h.first_name, \' \', h.last_name), p.holder_name) AS holder_label,
+                       COALESCE(h.email, p.holder_email) AS holder_contact
                 FROM projects p
                 JOIN project_types t ON t.id = p.project_type_id
                 JOIN institutions i ON i.id = p.institution_id
+                LEFT JOIN users h ON h.id = p.holder_id
                 LEFT JOIN programmes pr ON pr.id = p.programme_id
                 LEFT JOIN calls c ON c.id = p.call_id';
     }
 
-    // A project, only if it belongs to this holder (ownership check inside the query).
-    public function findOwned($projectId, $holderId)
+    // A project, only if the logged-in user may work on it (the check is inside the query):
+    // a researcher -> only the projects they hold; an institution -> only the projects of its institution.
+    // $user is the session user (Auth::user()). Any other role gets null.
+    public function findAccessible($projectId, array $user)
     {
-        $stmt = $this->db()->prepare($this->selectDetails() . ' WHERE p.id = ? AND p.holder_id = ?');
-        $stmt->execute(array($projectId, $holderId));
+        if ($user['role'] === 'porteur') {
+            $where = ' WHERE p.id = ? AND p.holder_id = ?';
+            $owner = $user['id'];
+        } elseif ($user['role'] === 'institution' && $user['institution_id'] !== null) {
+            $where = ' WHERE p.id = ? AND p.institution_id = ?';
+            $owner = $user['institution_id'];
+        } else {
+            return null;
+        }
+        $stmt = $this->db()->prepare($this->selectDetails() . $where);
+        $stmt->execute(array($projectId, $owner));
         $row = $stmt->fetch();
         return $row === false ? null : $row;
     }
@@ -137,18 +186,39 @@ class Project extends Model
         return $stmt->fetchAll();
     }
 
-    // Records of ONE institution (read-only list for the institution account). $institutionId always comes from the session.
+    // Records of ONE institution. $institutionId always comes from the session.
     public function findByInstitution($institutionId)
     {
-        $sql = 'SELECT p.id, p.reference, p.title, p.status, p.origin, p.updated_at,
-                       t.name AS type_name,
-                       COALESCE(CONCAT(u.first_name, " ", u.last_name), p.holder_name) AS holder_label
-                FROM projects p
-                JOIN project_types t ON t.id = p.project_type_id
-                LEFT JOIN users u ON u.id = p.holder_id
-                WHERE p.institution_id = ? AND p.is_archived = 0
-                ORDER BY p.updated_at DESC, p.id DESC';
-        $stmt = $this->db()->prepare($sql);
+        $stmt = $this->db()->prepare($this->selectDetails() . ' WHERE p.institution_id = ? AND p.is_archived = 0 ORDER BY p.updated_at DESC, p.id DESC');
+        $stmt->execute(array($institutionId));
+        return $stmt->fetchAll();
+    }
+
+    // Projects recorded by researchers that the institution has not acknowledged yet.
+    public function findUnacknowledged($institutionId)
+    {
+        $stmt = $this->db()->prepare($this->selectDetails() . ' WHERE p.institution_id = ? AND p.is_archived = 0
+                                      AND p.institution_acknowledged_at IS NULL ORDER BY p.created_at, p.id');
+        $stmt->execute(array($institutionId));
+        return $stmt->fetchAll();
+    }
+
+    // Stalled: not yet submitted although the deadline of the chosen call has passed (computed, nothing stored).
+    public function findStalled($institutionId)
+    {
+        $stmt = $this->db()->prepare($this->selectDetails() . ' WHERE p.institution_id = ? AND p.is_archived = 0
+                                      AND p.status IN (\'intention\', \'draft\', \'preparation\')
+                                      AND c.close_date < CURDATE() ORDER BY c.close_date, p.id');
+        $stmt->execute(array($institutionId));
+        return $stmt->fetchAll();
+    }
+
+    // Result not entered yet: still submitted / under evaluation although the call's result date has passed.
+    public function findAwaitingResult($institutionId)
+    {
+        $stmt = $this->db()->prepare($this->selectDetails() . ' WHERE p.institution_id = ? AND p.is_archived = 0
+                                      AND p.status IN (\'submitted\', \'evaluation\')
+                                      AND c.result_date < CURDATE() ORDER BY c.result_date, p.id');
         $stmt->execute(array($institutionId));
         return $stmt->fetchAll();
     }
@@ -167,22 +237,16 @@ class Project extends Model
 
     // ------------------------------------------------------------------ writing
 
-    // Creates a record in $data['status'] with its history row (from_status = NULL) and support needs,
-    // all in one transaction. Returns the new id.
+    // Creates a record in $data['status'] (intention or draft) with its history row (from_status = NULL)
+    // and its support needs, all in one transaction. Returns the new id.
     public function createProject(array $data, $comment = null, array $supportNeeds = array())
     {
         $pdo = $this->db();
         $pdo->beginTransaction();
         try {
-            $id = $this->insert($data);
-
-            // The reference needs the id, so it is written right after the INSERT.
-            $reference = sprintf('P-%s-%03d', date('Y'), $id);
-            $stmt = $pdo->prepare('UPDATE projects SET reference = ? WHERE id = ?');
-            $stmt->execute(array($reference, $id));
-
+            $id = $this->insertWithReference($data);
             $history = new ProjectStatusHistory();
-            $history->add($id, null, $data['status'], $data['created_by'], false, $comment);
+            $history->add($id, null, $data['status'], $data['created_by'], self::isOnBehalf($data, $data['created_by']), $comment);
 
             if (!empty($supportNeeds)) {
                 $needs = new ProjectSupportNeed();
@@ -194,6 +258,62 @@ class Project extends Model
             $pdo->rollBack();
             throw $e;
         }
+    }
+
+    // Direct declaration of a project already submitted outside the platform, possibly after the fact
+    // (already under evaluation, accepted or refused). One transaction, one history row per step:
+    //   NULL -> submitted, then submitted -> evaluation | accepted | refused (through applyChange()).
+    // $resultData = what applyChange() needs for the last step (decision date, failure reasons...).
+    // Returns array('success' => bool, 'errors' => array, 'id' => new id or null).
+    public function declareProject(array $data, $finalStatus, array $resultData, $comment)
+    {
+        $steps = array(
+            'submitted'  => array(),
+            'evaluation' => array('evaluation'),
+            'accepted'   => array('accepted'),
+            'refused'    => array('refused'),
+        );
+        if (!isset($steps[$finalStatus])) {
+            return array('success' => false, 'errors' => array('final_status' => 'Invalid status.'), 'id' => null);
+        }
+
+        $pdo = $this->db();
+        $pdo->beginTransaction();
+        try {
+            $data['status'] = 'submitted';
+            $id = $this->insertWithReference($data);
+            $history = new ProjectStatusHistory();
+            $history->add($id, null, 'submitted', $data['created_by'], self::isOnBehalf($data, $data['created_by']), $comment);
+
+            foreach ($steps[$finalStatus] as $step) {
+                $result = $this->applyChange($id, $step, $data['created_by'], $resultData);
+                if (!$result['success']) {
+                    $pdo->rollBack();
+                    return array('success' => false, 'errors' => $result['errors'], 'id' => null);
+                }
+            }
+            $pdo->commit();
+            return array('success' => true, 'errors' => array(), 'id' => $id);
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    // INSERT, then the reference P-<year>-<id> (it needs the id). Called inside a transaction.
+    private function insertWithReference(array $data)
+    {
+        $id = $this->insert($data);
+        $reference = sprintf('P-%s-%03d', date('Y'), $id);
+        $stmt = $this->db()->prepare('UPDATE projects SET reference = ? WHERE id = ?');
+        $stmt->execute(array($reference, $id));
+        return $id;
+    }
+
+    // "On behalf" = the person who records it is not the holder (the institution acting for its researcher).
+    private static function isOnBehalf(array $project, $userId)
+    {
+        return $project['holder_id'] === null || (int) $project['holder_id'] !== (int) $userId;
     }
 
     // Edits a record. The SQL itself refuses locked statuses (second guard after the controller's check).
@@ -223,58 +343,189 @@ class Project extends Model
         }
     }
 
-    // THE only way to change a status. In one transaction:
-    //   lock the row -> check the transition -> check the missing fields -> update -> write history.
-    // $fields = extra values saved in the same transaction (e.g. the scope asked when converting).
+    // The institution has seen a project declared in its name. Scoped by the institution of the session:
+    // returns false if the project is not of this institution or was already acknowledged.
+    public function acknowledge($projectId, $institutionId)
+    {
+        $stmt = $this->db()->prepare('UPDATE projects SET institution_acknowledged_at = NOW()
+                                      WHERE id = ? AND institution_id = ? AND institution_acknowledged_at IS NULL');
+        $stmt->execute(array($projectId, $institutionId));
+        return $stmt->rowCount() === 1;
+    }
+
+    // THE only way to change the status of an existing project, in one transaction (see applyChange()).
+    // $data keys (all optional):
+    //   'fields'            => values saved with the change (submission_date, decision_date, scope...)
+    //   'comment'           => history comment (required to abandon)
+    //   'failure_reasons'   => ids of failure reasons (required to abandon and for a refusal)
+    //   'evaluator_comment' => comment of the evaluators, recorded with an accepted / refused result
     // Returns array('success' => bool, 'errors' => array(field => message)).
-    public function changeStatus($projectId, $toStatus, $userId, $onBehalf = false, $comment = null, array $fields = array())
+    public function changeStatus($projectId, $toStatus, $userId, array $data = array())
     {
         $pdo = $this->db();
         $pdo->beginTransaction();
         try {
-            // FOR UPDATE: two simultaneous clicks cannot both change the same project.
-            $stmt = $pdo->prepare('SELECT * FROM projects WHERE id = ? FOR UPDATE');
-            $stmt->execute(array($projectId));
-            $project = $stmt->fetch();
-            if ($project === false) {
+            $result = $this->applyChange($projectId, $toStatus, $userId, $data);
+            if ($result['success']) {
+                $pdo->commit();
+            } else {
                 $pdo->rollBack();
-                return array('success' => false, 'errors' => array('project' => 'Project not found.'));
             }
-
-            $from = $project['status'];
-            if (!isset(self::$transitions[$from]) || !in_array($toStatus, self::$transitions[$from], true)) {
-                $pdo->rollBack();
-                return array('success' => false, 'errors' => array('status' => 'This status change is not allowed.'));
-            }
-
-            $fields = array_intersect_key($fields, array_flip(self::$statusChangeFields));
-            $candidate = array_merge($project, $fields);
-            $candidate['budget_rule'] = $this->budgetRuleOf($candidate['project_type_id']);
-
-            $missing = $this->missingFieldsFor($candidate, $toStatus);
-            if (!empty($missing)) {
-                $pdo->rollBack();
-                return array('success' => false, 'errors' => $missing);
-            }
-
-            $sets = array('status = ?');
-            $values = array($toStatus);
-            foreach ($fields as $column => $value) {
-                $sets[] = $column . ' = ?';
-                $values[] = $value;
-            }
-            $values[] = $projectId;
-            $pdo->prepare('UPDATE projects SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($values);
-
-            $history = new ProjectStatusHistory();
-            $history->add($projectId, $from, $toStatus, $userId, $onBehalf, $comment);
-
-            $pdo->commit();
-            return array('success' => true, 'errors' => array());
+            return $result;
         } catch (Exception $e) {
             $pdo->rollBack();
             throw $e;
         }
+    }
+
+    // The steps of a status change. Must run inside a transaction (changeStatus() or declareProject()):
+    //   lock the row -> transition allowed? -> user allowed? -> required data -> update -> history -> failures / evaluation.
+    private function applyChange($projectId, $toStatus, $userId, array $data)
+    {
+        // FOR UPDATE: two simultaneous clicks cannot both change the same project.
+        $stmt = $this->db()->prepare('SELECT * FROM projects WHERE id = ? FOR UPDATE');
+        $stmt->execute(array($projectId));
+        $project = $stmt->fetch();
+        if ($project === false) {
+            return self::refusal('project', 'Project not found.');
+        }
+
+        $from = $project['status'];
+        if (!self::canMove($from, $toStatus)) {
+            return self::refusal('status', 'This status change is not allowed.');
+        }
+        if (!$this->canManage($project, $userId)) {
+            return self::refusal('permission', 'You cannot change the status of this project.');
+        }
+
+        // Only the whitelisted columns are kept; empty strings become NULL.
+        $fields = isset($data['fields']) ? array_intersect_key($data['fields'], array_flip(self::$statusChangeFields)) : array();
+        foreach ($fields as $column => $value) {
+            $fields[$column] = ($value === null || trim((string) $value) === '') ? null : trim((string) $value);
+        }
+        $candidate = array_merge($project, $fields);
+        $candidate['budget_rule'] = $this->budgetRuleOf($candidate['project_type_id']);
+
+        $errors = $this->dateErrors($candidate, $fields);
+        foreach ($this->missingFieldsFor($candidate, $toStatus) as $field => $label) {
+            if (!isset($errors[$field])) {
+                $errors[$field] = $label . ' is required.';
+            }
+        }
+
+        $comment = isset($data['comment']) ? trim((string) $data['comment']) : '';
+        if ($toStatus === 'abandoned' && $comment === '') {
+            $errors['comment'] = 'Please explain why the project is abandoned.';
+        } elseif (mb_strlen($comment) > 255) {
+            $errors['comment'] = 'The comment must not exceed 255 characters.';
+        }
+
+        $reasons = array();
+        if (in_array($toStatus, self::$failureStatuses, true)) {
+            $given = isset($data['failure_reasons']) ? $data['failure_reasons'] : array();
+            $reasonModel = new FailureReason();
+            $reasons = array_values(array_intersect($reasonModel->activeIds(), array_map('intval', $given)));
+            if (empty($reasons)) {
+                $errors['failure_reasons'] = 'Choose at least one reason.';
+            }
+        }
+
+        $evaluatorComment = isset($data['evaluator_comment']) ? trim((string) $data['evaluator_comment']) : '';
+        if (mb_strlen($evaluatorComment) > 5000) {
+            $errors['evaluator_comment'] = 'The evaluators\' comment must not exceed 5000 characters.';
+        }
+
+        if (!empty($errors)) {
+            return array('success' => false, 'errors' => $errors);
+        }
+
+        // Column names come from $statusChangeFields (our code); values are bound.
+        $sets = array('status = ?');
+        $values = array($toStatus);
+        foreach ($fields as $column => $value) {
+            $sets[] = $column . ' = ?';
+            $values[] = $value;
+        }
+        $values[] = $projectId;
+        $this->db()->prepare('UPDATE projects SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($values);
+
+        // The history row also tells the date that matters for this step.
+        $note = $comment;
+        if ($toStatus === 'submitted') {
+            $note = trim('Submitted on ' . formatDate($candidate['submission_date']) . '. ' . $comment);
+        } elseif ($toStatus === 'accepted' || $toStatus === 'refused') {
+            $note = trim('Funder\'s decision of ' . formatDate($candidate['decision_date']) . '. ' . $comment);
+        }
+        $history = new ProjectStatusHistory();
+        $history->add($projectId, $from, $toStatus, $userId, self::isOnBehalf($project, $userId), $note === '' ? null : mb_substr($note, 0, 255));
+
+        // stage_at_failure = the status the project had when it failed.
+        $failures = new ProjectFailure();
+        foreach ($reasons as $reasonId) {
+            $failures->add($projectId, $reasonId, $from, $comment === '' ? null : $comment, $userId);
+        }
+
+        if ($evaluatorComment !== '' && ($toStatus === 'accepted' || $toStatus === 'refused')) {
+            $evaluations = new ProjectEvaluation();
+            $evaluations->add($projectId, array(
+                'kind'          => 'comment',
+                'content'       => $evaluatorComment,
+                'source'        => 'Funder',
+                'received_date' => $candidate['decision_date'],
+            ), $userId);
+        }
+        return array('success' => true, 'errors' => array());
+    }
+
+    private static function refusal($field, $message)
+    {
+        return array('success' => false, 'errors' => array($field => $message));
+    }
+
+    // Who may change a project: its holder (a researcher), or the account of the project's institution.
+    // Read from the database, so it does not depend on what the browser sends.
+    public function canManage(array $project, $userId)
+    {
+        $stmt = $this->db()->prepare('SELECT u.institution_id, r.code FROM users u JOIN roles r ON r.id = u.role_id
+                                      WHERE u.id = ? AND u.account_status = \'active\'');
+        $stmt->execute(array($userId));
+        $user = $stmt->fetch();
+        if ($user === false) {
+            return false;
+        }
+        if ($user['code'] === 'porteur') {
+            return $project['holder_id'] !== null && (int) $project['holder_id'] === (int) $userId;
+        }
+        if ($user['code'] === 'institution') {
+            return (int) $user['institution_id'] === (int) $project['institution_id'];
+        }
+        return false;
+    }
+
+    // Values given with a status change: real dates, not in the future, decision not before submission,
+    // external reference not too long.
+    private function dateErrors(array $candidate, array $fields)
+    {
+        $errors = array();
+        $labels = array('submission_date' => 'submission date', 'decision_date' => 'decision date');
+        foreach ($labels as $field => $label) {
+            if (!isset($fields[$field])) {
+                continue;
+            }
+            if (!self::isDate($fields[$field])) {
+                $errors[$field] = 'Invalid ' . $label . ' (use YYYY-MM-DD).';
+            } elseif ($fields[$field] > date('Y-m-d')) {
+                $errors[$field] = 'The ' . $label . ' cannot be in the future.';
+            }
+        }
+        if (!isset($errors['decision_date']) && isset($fields['decision_date']) && !self::isBlank($candidate, 'submission_date')
+            && $fields['decision_date'] < $candidate['submission_date']) {
+            $errors['decision_date'] = 'The decision date cannot be before the submission date.';
+        }
+        if (isset($fields['external_reference']) && mb_strlen($fields['external_reference']) > 120) {
+            $errors['external_reference'] = 'The external reference must not exceed 120 characters.';
+        }
+        return $errors;
     }
 
     private function budgetRuleOf($projectTypeId)

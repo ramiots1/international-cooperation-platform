@@ -2,6 +2,8 @@
 require_once ROOT . '/core/View.php';
 require_once ROOT . '/app/views/layouts/WorkspaceLayout.php';
 require_once ROOT . '/core/Csrf.php';
+require_once ROOT . '/app/views/components/SupportNeedsFieldset.php';
+require_once ROOT . '/app/views/components/HolderFieldset.php';
 
 // Create or edit a draft / preparation. Also the base of DirectDeclarationView (same sections).
 class ProjectFormView extends View
@@ -24,6 +26,7 @@ class ProjectFormView extends View
                 <div class="flash flash-error" role="alert">The form contains errors. Please correct the highlighted fields.</div>
             <?php } ?>
             <?php $this->renderSections($data); ?>
+            <?php SupportNeedsFieldset::render($data['needTypes'], $data['selectedNeeds']); ?>
             <div class="actions">
                 <button type="submit" class="btn">Save</button>
                 <a class="btn btn-outline" href="<?php echo $this->e($data['cancelUrl']); ?>">Cancel</a>
@@ -67,6 +70,7 @@ class ProjectFormView extends View
                 <label>Institution</label>
                 <div class="readonly"><?php echo $this->e($data['institution']); ?></div>
             </div>
+            <?php HolderFieldset::render($data['holder'], $errors); ?>
             <div class="form-row <?php echo isset($errors['title']) ? 'has-error' : ''; ?>">
                 <label for="title">Title *</label>
                 <input type="text" id="title" name="title" maxlength="255" value="<?php echo $this->e($input['title']); ?>">

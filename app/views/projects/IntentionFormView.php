@@ -2,6 +2,8 @@
 require_once ROOT . '/core/View.php';
 require_once ROOT . '/app/views/layouts/WorkspaceLayout.php';
 require_once ROOT . '/core/Csrf.php';
+require_once ROOT . '/app/views/components/SupportNeedsFieldset.php';
+require_once ROOT . '/app/views/components/HolderFieldset.php';
 
 // Create or edit an intention: an idea, plus the help the holder would like.
 class IntentionFormView extends View
@@ -16,7 +18,7 @@ class IntentionFormView extends View
         ?>
         <h1><?php echo $this->e($data['title']); ?></h1>
         <p class="muted">An intention is an idea. Only the title and the type are required.
-           Your institution may contact you, outside the platform, if you ask for help.</p>
+           Your institution sees the help you ask for and may contact you outside the platform.</p>
 
         <form method="post" action="<?php echo $this->e($data['formUrl']); ?>" class="form-wide" novalidate>
             <?php echo Csrf::field(); ?>
@@ -28,6 +30,7 @@ class IntentionFormView extends View
                     <label>Institution</label>
                     <div class="readonly"><?php echo $this->e($data['institution']); ?></div>
                 </div>
+                <?php HolderFieldset::render($data['holder'], $errors); ?>
                 <div class="form-row <?php echo isset($errors['title']) ? 'has-error' : ''; ?>">
                     <label for="title">Title *</label>
                     <input type="text" id="title" name="title" maxlength="255" value="<?php echo $this->e($input['title']); ?>">
@@ -63,20 +66,7 @@ class IntentionFormView extends View
                 </div>
             </fieldset>
 
-            <fieldset>
-                <legend>Do you need help? (optional)</legend>
-                <?php foreach ($data['needTypes'] as $need) {
-                    $id = $need['id'];
-                    $ticked = isset($data['selectedNeeds'][$id]);
-                    ?>
-                    <div class="check-row">
-                        <input type="checkbox" id="need_<?php echo $this->e($id); ?>" name="need[<?php echo $this->e($id); ?>]" value="1" <?php echo $ticked ? 'checked' : ''; ?>>
-                        <label for="need_<?php echo $this->e($id); ?>"><?php echo $this->e($need['label']); ?></label>
-                        <input type="text" class="need-comment" name="need_comment[<?php echo $this->e($id); ?>]" maxlength="255"
-                               placeholder="Details (optional)" value="<?php echo $ticked ? $this->e($data['selectedNeeds'][$id]) : ''; ?>">
-                    </div>
-                <?php } ?>
-            </fieldset>
+            <?php SupportNeedsFieldset::render($data['needTypes'], $data['selectedNeeds']); ?>
 
             <div class="actions">
                 <button type="submit" class="btn">Save</button>
@@ -84,7 +74,7 @@ class IntentionFormView extends View
             </div>
         </form>
         <?php
-        $this->footer();
+        $this->footer(array('project-form'));
     }
 
     // Errors on fields that have no input in this form (holder, institution...).

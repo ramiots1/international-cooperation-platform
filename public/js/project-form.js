@@ -1,4 +1,5 @@
-// Project forms: conditional budget field + calls filtered by programme.
+// Project forms: conditional budget field, calls filtered by programme,
+// holder fields (institution accounts) and result fields (direct declaration).
 // The server applies the same rules again: this script is only for comfort.
 $(function () {
     var $type = $('#project_type_id');
@@ -48,8 +49,30 @@ $(function () {
         }
     });
 
+    // Institution form: the name/email fields are needed only when no researcher is chosen in the list.
+    var $holder = $('#holder_id');
+    function toggleHolderFields() {
+        $('.holder-free').toggle($holder.val() === '');
+    }
+
+    // Direct declaration: decision date and evaluators' comment for a result, reasons for a refusal.
+    var $final = $('#final_status');
+    function toggleResultFields() {
+        var status = $final.val();
+        $('.result-only').toggle(status === 'accepted' || status === 'refused');
+        $('.refusal-only').toggle(status === 'refused');
+    }
+
     $type.on('change', applyBudgetRule);
     $programme.on('change', filterCalls);
     applyBudgetRule();
     filterCalls();
+    if ($holder.length) {
+        $holder.on('change', toggleHolderFields);
+        toggleHolderFields();
+    }
+    if ($final.length) {
+        $final.on('change', toggleResultFields);
+        toggleResultFields();
+    }
 });

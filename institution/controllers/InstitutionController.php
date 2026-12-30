@@ -1,6 +1,7 @@
 <?php
 require_once ROOT . '/core/Controller.php';
 require_once ROOT . '/app/models/Project.php';
+require_once ROOT . '/app/models/ProjectSupportNeed.php';
 require_once ROOT . '/app/models/Institution.php';
 require_once ROOT . '/app/models/User.php';
 require_once ROOT . '/app/models/AuditLog.php';
@@ -9,6 +10,8 @@ require_once ROOT . '/institution/views/InstitutionHomeView.php';
 // Institution account (a university). SCOPE RULE: the institution always comes from the session
 // (the logged-in account's own institution), never from the URL or the form, so an institution
 // can neither read nor change another institution.
+// The project screens themselves (create, edit, update the status on behalf of the holder) are in
+// ProjectController, shared with the researchers; this controller holds the institution's own lists.
 class InstitutionController extends Controller
 {
     public function index()
@@ -23,15 +26,65 @@ class InstitutionController extends Controller
         }
 
         $users = new User();
+        $needs = new ProjectSupportNeed();
 
         $view = new InstitutionHomeView();
         $view->render(array(
-            'title'       => 'My institution',
-            'institution' => $institution,
-            'pending'     => $users->findPendingPorteurs($institution['id']),
-            'projects'    => $list,
-            'counts'      => $counts,
+            'title'          => 'My institution',
+            'institution'    => $institution,
+            'pending'        => $users->findPendingPorteurs($institution['id']),
+            'unacknowledged' => $projects->findUnacknowledged($institution['id']),
+            'needs'          => $needs->findOpenByInstitution($institution['id']),
+            'stalled'        => $projects->findStalled($institution['id']),
+            'awaitingResult' => $projects->findAwaitingResult($institution['id']),
+            'projects'       => $list,
+            'counts'         => $counts,
         ));
+    }
+
+    // POST: the institution has seen a project that a researcher declared in its name.
+    public function acknowledge()
+    {
+        $institution = $this->ownInstitution();
+        $projectId = $this->checkedPostId();
+
+        $projects = new Project();
+        if ($projects->acknowledge($projectId, $institution['id'])) {
+            $this->flash('success', 'Project acknowledged.');
+        } else {
+            $this->flash('error', 'This project is not in your list or was already acknowledged.');
+        }
+        $this->redirect('institution', 'index');
+    }
+
+    // POST: a support request has been dealt with (outside the platform).
+    public function handleNeed()
+    {
+        $institution = $this->ownInstitution();
+        $needId = $this->checkedPostId();
+
+        $needs = new ProjectSupportNeed();
+        if ($needs->markHandled($needId, Auth::id(), $institution['id'])) {
+            $this->flash('success', 'Support request marked as handled.');
+        } else {
+            $this->flash('error', 'This request is not in your list or was already handled.');
+        }
+        $this->redirect('institution', 'index');
+    }
+
+    // POST + valid CSRF token + numeric ?id=, otherwise back to the institution page.
+    private function checkedPostId()
+    {
+        $id = $this->request->get('id', '');
+        if (!$this->request->isPost() || !$this->csrfIsValid()) {
+            $this->flash('error', 'Your session has expired. Please try again.');
+            $this->redirect('institution', 'index');
+        }
+        if (!ctype_digit($id)) {
+            $this->flash('error', 'Invalid request.');
+            $this->redirect('institution', 'index');
+        }
+        return (int) $id;
     }
 
     // POST: does this institution approve new researcher accounts (1) or are they active at once (0)?

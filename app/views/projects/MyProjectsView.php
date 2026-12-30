@@ -43,7 +43,12 @@ class MyProjectsView extends View
                     <?php foreach ($data['projects'] as $project) { ?>
                         <tr>
                             <td><?php echo $this->e($project['reference']); ?></td>
-                            <td><a href="index.php?page=project&amp;action=show&amp;id=<?php echo $this->e($project['id']); ?>"><?php echo $this->e($project['title']); ?></a></td>
+                            <td>
+                                <a href="index.php?page=project&amp;action=show&amp;id=<?php echo $this->e($project['id']); ?>"><?php echo $this->e($project['title']); ?></a>
+                                <?php if ($project['origin'] === 'institution') { ?>
+                                    <br><span class="muted">Created by the institution</span>
+                                <?php } ?>
+                            </td>
                             <td><?php echo $this->e($project['type_name']); ?></td>
                             <td><?php StatusBadge::render($project['status']); ?></td>
                             <td><?php echo $this->e(formatDateTime($project['updated_at'])); ?></td>
@@ -67,7 +72,9 @@ class MyProjectsView extends View
         } elseif ($project['status'] === 'draft') {
             echo '<a href="index.php?page=project&amp;action=edit&amp;id=' . $id . '">Continue the draft</a>';
         } elseif ($project['status'] === 'preparation') {
-            echo '<a href="index.php?page=project&amp;action=edit&amp;id=' . $id . '">Complete the record</a>';
+            echo '<a href="index.php?page=project&amp;action=show&amp;id=' . $id . '">Declare the submission</a>';
+        } elseif ($project['status'] === 'submitted' || $project['status'] === 'evaluation') {
+            echo '<a href="index.php?page=project&amp;action=show&amp;id=' . $id . '">Update the status</a>';
         } else {
             echo '<a href="index.php?page=project&amp;action=show&amp;id=' . $id . '">View</a>';
         }

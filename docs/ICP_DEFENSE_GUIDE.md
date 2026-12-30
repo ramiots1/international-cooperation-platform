@@ -255,20 +255,51 @@ docs/                documentation
 
 **Manual tests (browser, two different browsers or a private window)**: register with `@gmail.com` (refused); register at USTHB → log in as `institution` → approve; log in as `gestionnaire` → Pending institutions → verify UAMB → log in as `uamb`; register a new institution from the login page.
 
+## 7c. Phase C — The complete project lifecycle
+
+**Goal:** every status of the professor's lifecycle, recorded by the holder or by the institution on its behalf, with a complete history. ICP never decides anything: it records what the funder communicated ("Record the communicated result", "(funder's decision)").
+
+**The transition table** (`Project::$transitions`, one array):
+
+| From | Allowed to |
+|---|---|
+| (new) | intention, draft (forms) · submitted / evaluation / accepted / refused (direct declaration) |
+| intention | draft (scope asked), abandoned |
+| draft | preparation, submitted, abandoned |
+| preparation | submitted, abandoned |
+| submitted | evaluation, accepted, refused |
+| evaluation | accepted, refused |
+| accepted, refused, abandoned | nothing (final) |
+
+**`Project::changeStatus($projectId, $toStatus, $userId, $data)`** — one transaction: lock the row (`FOR UPDATE`) → transition allowed? → user allowed (`canManage`: the holder, or the account of the project's institution)? → required data (`missingFieldsFor`, valid dates, failure reasons, comment) → `UPDATE` → one history row (`on_behalf = 1` if the author is not the holder) → `project_failures` rows (`stage_at_failure` = the old status) → evaluators' comment. Any error = rollback, nothing changes.
+
+**Data required by each change** (`missingFieldsFor` + `applyChange`): title/type/institution/holder always; scope from draft; programme, call, summary from preparation; submission date (not in the future) and the budget when the type requires it, from submitted; date of the funder's decision (not before the submission) for accepted/refused; at least one failure reason for refused and abandoned; a comment for abandoned.
+
+**Direct declaration after the fact** (`Project::declareProject`): insert as submitted + history NULL → submitted, then one `applyChange()` step to evaluation / accepted / refused — all in **one** transaction, so a refusal without reasons leaves nothing behind.
+
+**Edit lock**: content editable only in intention / draft / preparation, by the holder or the institution. Checked in the controller **and** in the `UPDATE` (`WHERE status IN (…)`).
+
+**Institution** (`institution&action=index`): projects declared in your name + **Acknowledge** (`acknowledge`, scoped `UPDATE`), support requests + **Mark as handled** (`handleNeed`), stalled projects, results not entered yet, all projects with links. It creates projects in its own name (`origin = 'institution'`), assigned to one of its active researchers or to a name + email. The assigned researcher sees the project in "My projects", marked "Created by the institution". In the timeline: "(by the institution, on behalf of the holder)".
+
+**New files**: `app/models/ProjectFailure.php`, `app/models/ProjectEvaluation.php`, `app/views/components/SupportNeedsFieldset.php`, `app/views/components/HolderFieldset.php`. Main changes: `Project.php`, `ProjectController.php` (shared by both roles; new actions `updateStatus`, `addEvaluation`), `ProjectShowView.php`, `DirectDeclarationView.php`, `InstitutionController.php`, `InstitutionHomeView.php`.
+
+**Test evidence** (throwaway database + `php -S` + curl): role matrix (holder and institution reach only their projects; admin and gestionnaire 403); crafted POSTs refused (draft → accepted/evaluation/refused, submitted → abandoned, refused → accepted, abandoned → draft/preparation, unknown status, no CSRF, another holder → 403, another institution → 403); draft → submitted → evaluation → refused with reasons and evaluators' comment; institution records "accepted" on behalf (`on_behalf = 1`); submitted → accepted directly; abandonment needs a reason and a comment, `stage_at_failure = intention`; institution creation for a researcher, for a name + email, refused for another institution's researcher; four direct declarations (refused, evaluation, accepted, and three invalid ones rolled back); support needs handled, re-requested, scoped; acknowledge scoped and one-time; the edit lock refuses GET and crafted POST; two simultaneous submissions write one history row; zero PHP notices.
+
+**Manual tests (browser)**: as `user` open P-2026-002 → Declare the submission → The project is under evaluation → Record the communicated result (refused, tick reasons) and check the history; as `institution` → New project → choose the researcher → log in as `user` and find it marked "Created by the institution"; as `institution` → Acknowledge, Mark as handled; as `user` → New intention → Record that the project is abandoned.
+
 ---
 
 ## 8. Honest status and limits
 
 | Done | Not done yet |
 |---|---|
-| Foundation, DB, auth, porteur workflow to preparation, landing/auth redesign, admin module, institution home, account and institution validation (Phase B) | Gestionnaire dashboard and national table (placeholder) |
+| Foundation, DB, auth, landing/auth redesign, admin module, account and institution validation (Phase B), complete lifecycle by holder or institution (Phase C) | Gestionnaire dashboard and national table (placeholder) |
 | Audit log on admin changes | Separate Admin/Ministry login pages (one shared login) |
-| Server-side authorization and CSRF everywhere | Declaring submission of an existing draft, evaluation decisions (accepted/refused + failure reasons), abandonment |
+| Server-side authorization and CSRF everywhere | Evaluation documents (Phase D) |
 | | Partners and documents on projects; "≥ 1 partner for an international submission" not enforced |
-| | Institution creating projects and assigning a researcher; "projects declared in your name" |
 | | Visual/responsive check in a real browser; carousel uses SVG placeholders |
 
-The next step is Phase C: the remaining project lifecycle (submitted → evaluation → accepted/refused/abandoned) and projects created by institutions.
+The next step is Phase D: documents and partners (then the "≥ 1 partner for an international submission" gate).
 
 ---
 
@@ -283,6 +314,8 @@ The next step is Phase C: the remaining project lifecycle (submitted → evaluat
 7. **Why transactions in `changeStatus`?** Status update and history row must succeed or fail together; `FOR UPDATE` avoids two simultaneous changes.
 8. **How does the Ajax admin stay safe?** Whitelist of entities and fields, server validation, CSRF on every POST, role check returning JSON 403, output built with `.text()`.
 9. **Why no e-mail verification?** The institution approves each new researcher inside ICP. It proves the person really belongs to the institution (an e-mail link only proves they own a mailbox), and it needs no SMTP server or external library.
+10. **Who decides that a project is accepted?** The funder. ICP only records the result that was communicated, with its date; the screens say "Record the communicated result" and "(funder's decision)".
+11. **Can a refused project be reopened?** No. Final statuses have no entry in the transition table, so `changeStatus` refuses any move, even from a crafted POST.
 
 ---
 

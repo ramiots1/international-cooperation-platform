@@ -25,7 +25,7 @@ class PendingInstitutionsView extends View
             <div class="table-wrap">
                 <table class="data-table">
                     <thead>
-                        <tr><th>Institution</th><th>Type</th><th>Wilaya / Region</th><th>Contact</th><th>Registered</th><th>Decision</th></tr>
+                        <tr><th>Institution</th><th>Type</th><th>Wilaya / Region</th><th>Contact</th><th>Registered</th><th>Action</th></tr>
                     </thead>
                     <tbody>
                     <?php foreach ($data['pending'] as $row) { ?>

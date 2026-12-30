@@ -8,15 +8,22 @@ require_once ROOT . '/app/models/SupportNeedType.php';
 require_once ROOT . '/app/models/ProjectSupportNeed.php';
 require_once ROOT . '/app/models/ProjectStatusHistory.php';
 require_once ROOT . '/app/models/ProjectPartner.php';
+require_once ROOT . '/app/models/ProjectFailure.php';
+require_once ROOT . '/app/models/ProjectEvaluation.php';
+require_once ROOT . '/app/models/FailureReason.php';
 require_once ROOT . '/app/models/Institution.php';
+require_once ROOT . '/app/models/User.php';
 require_once ROOT . '/app/views/projects/MyProjectsView.php';
 require_once ROOT . '/app/views/projects/ProjectShowView.php';
 require_once ROOT . '/app/views/projects/IntentionFormView.php';
 require_once ROOT . '/app/views/projects/ProjectFormView.php';
 require_once ROOT . '/app/views/projects/DirectDeclarationView.php';
 
-// Holder workspace. Every action starts with the same guards:
-// logged in -> role porteur -> the project belongs to this holder -> status allows it -> CSRF token (POST).
+// Project screens, shared by two roles:
+//   - the holder (porteur): only the projects they hold;
+//   - the institution: only the projects of its institution (it then acts on behalf of the holder).
+// Every action starts with the same guards:
+// logged in -> role porteur or institution -> the project is accessible to this account -> status allows it -> CSRF token (POST).
 class ProjectController extends Controller
 {
     // Fields read from the forms.
@@ -26,11 +33,29 @@ class ProjectController extends Controller
     private static $directFields    = array('title', 'project_type_id', 'scope', 'programme_id', 'call_id',
                                             'summary', 'estimated_budget', 'currency', 'submission_date',
                                             'external_reference');
+    private static $holderFields    = array('holder_id', 'holder_name', 'holder_email');
+    private static $resultFields    = array('final_status', 'decision_date', 'evaluator_comment');
+
+    // Statuses that the "Update the status" forms may ask for, with the message shown after success.
+    // The transition table in Project decides whether the change is allowed from the current status.
+    private static $statusMessages = array(
+        'preparation' => 'The project is now in preparation.',
+        'submitted'   => 'The submission is declared. The content of the project is now locked.',
+        'evaluation'  => 'Status updated: under evaluation.',
+        'accepted'    => 'Result recorded: accepted (funder\'s decision).',
+        'refused'     => 'Result recorded: refused (funder\'s decision).',
+        'abandoned'   => 'The project is recorded as abandoned.',
+    );
 
     // ------------------------------------------------------------------ list and detail
 
+    // "My projects" of the holder. The institution has its own list (institution/index).
     public function index()
     {
+        $this->requireLogin();
+        if (Auth::hasRole('institution')) {
+            $this->redirect('institution', 'index');
+        }
         $this->requireRole('porteur');
         $projects = new Project();
 
@@ -44,22 +69,31 @@ class ProjectController extends Controller
 
     public function show()
     {
-        $project = $this->ownedProject();
+        $project = $this->accessibleProject();
         $projects = new Project();
         $history = new ProjectStatusHistory();
         $needs = new ProjectSupportNeed();
         $partners = new ProjectPartner();
+        $failures = new ProjectFailure();
+        $evaluations = new ProjectEvaluation();
+        $reasons = new FailureReason();
         $programmes = new Programme();
 
         $view = new ProjectShowView();
         $view->render(array(
-            'title'      => $project['reference'] . ' - ' . $project['title'],
-            'project'    => $project,
-            'history'    => $history->findByProject($project['id']),
-            'needs'      => $needs->findByProject($project['id']),
-            'partners'   => $partners->findByProject($project['id']),
-            'readiness'  => $this->readiness($projects, $project),
-            'programmes' => $programmes->activeOrCurrent(),
+            'title'          => $project['reference'] . ' - ' . $project['title'],
+            'project'        => $project,
+            'isInstitution'  => Auth::hasRole('institution'),
+            'history'        => $history->findByProject($project['id']),
+            'needs'          => $needs->findByProject($project['id']),
+            'partners'       => $partners->findByProject($project['id']),
+            'failures'       => $failures->findByProject($project['id']),
+            'evaluations'    => $evaluations->findByProject($project['id']),
+            'failureReasons' => $reasons->allActive(),
+            'readiness'      => $this->readiness($projects, $project),
+            'submitMissing'  => $this->submitMissing($projects, $project),
+            'programmes'     => $programmes->activeOrCurrent(),
+            'backUrl'        => $this->homeUrl(),
         ));
     }
 
@@ -67,9 +101,10 @@ class ProjectController extends Controller
 
     public function createIntention()
     {
-        $this->requireRole('porteur');
+        $this->requireWorkspaceRole();
         $options = $this->formOptions(null);
         $raw = $this->emptyInput(self::$intentionFields);
+        $holder = $this->emptyInput(self::$holderFields);
         $selectedNeeds = array();
         $errors = array();
 
@@ -78,100 +113,124 @@ class ProjectController extends Controller
             $raw = $this->readFields(self::$intentionFields);
             $selectedNeeds = $this->readNeeds($options['needTypes']);
             $context = $this->newRecordContext();
+            $holder = $this->readFields(self::$holderFields);
+            $holderErrors = $this->applyHolder($holder, $context);
             $result = $this->prepare($raw, 'intention', $context, $options);
-            $errors = $result['errors'];
+            $errors = array_merge($result['errors'], $holderErrors);
 
             if (empty($errors)) {
-                $data = array_merge($result['data'], $context, array(
-                    'status'     => 'intention',
-                    'origin'     => 'porteur',
-                    'created_by' => Auth::id(),
-                ));
+                $data = array_merge($result['data'], $context, $this->originData('intention'));
                 $projects = new Project();
-                $id = $projects->createProject($data, null, $selectedNeeds);
+                $id = $projects->createProject($data, $this->creationComment(), $selectedNeeds);
                 $this->flash('success', 'Intention saved.');
                 $this->redirect('project', 'show', array('id' => $id));
             }
         }
 
         $view = new IntentionFormView();
-        $view->render($this->intentionViewData('New intention', 'createIntention', $raw, $errors, $options, $selectedNeeds, null));
+        $view->render($this->intentionViewData('New intention', 'createIntention', $raw, $holder, $errors, $options, $selectedNeeds, null));
     }
 
     public function createDraft()
     {
-        $this->requireRole('porteur');
+        $this->requireWorkspaceRole();
         $options = $this->formOptions(null);
         $raw = $this->emptyInput(self::$projectFields);
         $raw['currency'] = 'DZD';
+        $holder = $this->emptyInput(self::$holderFields);
+        $selectedNeeds = array();
         $errors = array();
 
         if ($this->request->isPost()) {
             $this->requireCsrf('project', 'index');
             $raw = $this->readFields(self::$projectFields);
+            $selectedNeeds = $this->readNeeds($options['needTypes']);
             $context = $this->newRecordContext();
+            $holder = $this->readFields(self::$holderFields);
+            $holderErrors = $this->applyHolder($holder, $context);
             $result = $this->prepare($raw, 'draft', $context, $options);
-            $errors = $result['errors'];
+            $errors = array_merge($result['errors'], $holderErrors);
 
             if (empty($errors)) {
-                $data = array_merge($result['data'], $context, array(
-                    'status'     => 'draft',
-                    'origin'     => 'porteur',
-                    'created_by' => Auth::id(),
-                ));
+                $data = array_merge($result['data'], $context, $this->originData('draft'));
                 $projects = new Project();
-                $id = $projects->createProject($data);
+                $id = $projects->createProject($data, $this->creationComment(), $selectedNeeds);
                 $this->flash('success', 'Draft saved. You can complete it later.');
                 $this->redirect('project', 'show', array('id' => $id));
             }
         }
 
         $view = new ProjectFormView();
-        $view->render($this->projectViewData('New project', 'createDraft', 'draft', $raw, $errors, $options, array()));
+        $data = $this->projectViewData('New project', 'createDraft', 'draft', $raw, $holder, $errors, $options, array());
+        $data['selectedNeeds'] = $selectedNeeds;
+        $view->render($data);
     }
 
-    // Direct declaration: a project already submitted outside the platform. Locked right after creation.
+    // Direct declaration: a project already submitted outside the platform, possibly long ago
+    // (already under evaluation, accepted or refused). Locked right after creation.
     public function declareDirect()
     {
-        $this->requireRole('porteur');
+        $this->requireWorkspaceRole();
         $options = $this->formOptions(null);
         $raw = $this->emptyInput(self::$directFields);
         $raw['currency'] = 'DZD';
+        $holder = $this->emptyInput(self::$holderFields);
+        $resultInput = $this->emptyInput(self::$resultFields);
+        $resultInput['final_status'] = 'submitted';
+        $selectedReasons = array();
         $errors = array();
 
         if ($this->request->isPost()) {
             $this->requireCsrf('project', 'index');
             $raw = $this->readFields(self::$directFields);
+            $resultInput = $this->readFields(self::$resultFields);
+            $selectedReasons = $this->readReasonIds();
             $context = $this->newRecordContext();
+            $holder = $this->readFields(self::$holderFields);
+            $holderErrors = $this->applyHolder($holder, $context);
             $result = $this->prepare($raw, 'submitted', $context, $options);
-            $errors = $result['errors'];
+            $errors = array_merge($result['errors'], $holderErrors);
 
             if (empty($errors)) {
-                $data = array_merge($result['data'], $context, array(
-                    'status'     => 'submitted',
-                    'origin'     => 'porteur',
-                    'created_by' => Auth::id(),
-                ));
+                $data = array_merge($result['data'], $context, $this->originData('submitted'));
+                $final = $resultInput['final_status'];
+                $hasResult = ($final === 'accepted' || $final === 'refused');
+                $comment = (Auth::hasRole('institution') ? 'Direct declaration by the institution' : 'Direct declaration')
+                         . ' (submitted on ' . formatDate($data['submission_date']) . ')';
+
                 $projects = new Project();
-                $id = $projects->createProject($data, 'Direct declaration');
-                $this->flash('success', 'Project declared as submitted. It is now locked.');
-                $this->redirect('project', 'show', array('id' => $id));
+                $outcome = $projects->declareProject($data, $final, array(
+                    'fields'            => $hasResult ? array('decision_date' => $resultInput['decision_date']) : array(),
+                    'failure_reasons'   => $selectedReasons,
+                    'evaluator_comment' => $hasResult ? $resultInput['evaluator_comment'] : '',
+                ), $comment);
+
+                if ($outcome['success']) {
+                    $this->flash('success', 'Project declared (' . statusLabel($final) . '). It is now locked.');
+                    $this->redirect('project', 'show', array('id' => $outcome['id']));
+                }
+                $errors = $outcome['errors'];
             }
         }
 
+        $reasons = new FailureReason();
         $view = new DirectDeclarationView();
-        $view->render($this->projectViewData('Declare an already submitted project', 'declareDirect', 'submitted', $raw, $errors, $options, array()));
+        $data = $this->projectViewData('Declare an already submitted project', 'declareDirect', 'submitted', $raw, $holder, $errors, $options, array());
+        $data['result'] = $resultInput;
+        $data['failureReasons'] = $reasons->allActive();
+        $data['selectedReasons'] = $selectedReasons;
+        $view->render($data);
     }
 
     // ------------------------------------------------------------------ edit
 
     public function edit()
     {
-        $project = $this->ownedProject();
+        $project = $this->accessibleProject();
 
-        // BR2, enforced on the server: a locked project cannot be edited, whatever the browser sends.
+        // Enforced on the server: from "submitted" on, the content cannot be edited, whatever the browser sends.
         if (!Project::isEditable($project['status'])) {
-            $this->flash('error', 'This project is locked and can no longer be edited.');
+            $this->flash('error', 'This project is locked and can no longer be edited. Only its status can be updated.');
             $this->redirect('project', 'show', array('id' => $project['id']));
         }
 
@@ -185,11 +244,7 @@ class ProjectController extends Controller
     private function editIntention(array $project)
     {
         $options = $this->formOptions($project);
-        $needs = new ProjectSupportNeed();
-        $selectedNeeds = array();
-        foreach ($needs->findByProject($project['id']) as $need) {
-            $selectedNeeds[$need['support_need_type_id']] = (string) $need['comment'];
-        }
+        $selectedNeeds = $this->storedNeeds($project['id']);
         $raw = $this->inputFromProject($project, self::$intentionFields);
         $errors = array();
 
@@ -209,25 +264,27 @@ class ProjectController extends Controller
         }
 
         $view = new IntentionFormView();
-        $view->render($this->intentionViewData('Edit the intention', 'edit', $raw, $errors, $options, $selectedNeeds, $project));
+        $view->render($this->intentionViewData('Edit the intention', 'edit', $raw, array(), $errors, $options, $selectedNeeds, $project));
     }
 
     private function editProject(array $project)
     {
         $options = $this->formOptions($project);
+        $selectedNeeds = $this->storedNeeds($project['id']);
         $raw = $this->inputFromProject($project, self::$projectFields);
         $errors = array();
 
         if ($this->request->isPost()) {
             $this->requireCsrf('project', 'show', $project['id']);
             $raw = $this->readFields(self::$projectFields);
+            $selectedNeeds = $this->readNeeds($options['needTypes']);
             // The record must keep every field its CURRENT status requires (e.g. a preparation keeps its call).
             $result = $this->prepare($raw, $project['status'], $project, $options);
             $errors = $result['errors'];
 
             if (empty($errors)) {
                 $projects = new Project();
-                $projects->updateEditable($project['id'], $result['data']);
+                $projects->updateEditable($project['id'], $result['data'], $selectedNeeds);
                 $this->flash('success', 'Project saved.');
                 $this->redirect('project', 'show', array('id' => $project['id']));
             }
@@ -235,15 +292,17 @@ class ProjectController extends Controller
 
         $readiness = $this->readiness(new Project(), $project);
         $view = new ProjectFormView();
-        $view->render($this->projectViewData('Edit the project', 'edit', $project['status'], $raw, $errors, $options, $readiness, $project));
+        $data = $this->projectViewData('Edit the project', 'edit', $project['status'], $raw, array(), $errors, $options, $readiness, $project);
+        $data['selectedNeeds'] = $selectedNeeds;
+        $view->render($data);
     }
 
     // ------------------------------------------------------------------ status changes
 
-    // intention -> draft: same row, new status, one new history row.
+    // intention -> draft: same row, new status, one new history row. The scope is asked at this moment.
     public function convert()
     {
-        $project = $this->ownedProject();
+        $project = $this->accessibleProject();
         $this->requirePost($project['id']);
         $this->requireCsrf('project', 'show', $project['id']);
 
@@ -257,21 +316,89 @@ class ProjectController extends Controller
         }
 
         $projects = new Project();
-        $outcome = $projects->changeStatus($project['id'], 'draft', Auth::id(), false, null, $result['data']);
+        $outcome = $projects->changeStatus($project['id'], 'draft', Auth::id(), array('fields' => $result['data']));
         $this->flashOutcome($outcome, 'The intention is now a draft.');
         $this->redirect('project', 'show', array('id' => $project['id']));
     }
 
-    // draft -> preparation, only when nothing is missing.
-    public function toPreparation()
+    // Every other status change: preparation, declaration of the submission, under evaluation,
+    // communicated result (accepted / refused), abandonment. Field "to_status" says which one.
+    // Project::changeStatus() checks the transition, the permission and the required data.
+    public function updateStatus()
     {
-        $project = $this->ownedProject();
+        $project = $this->accessibleProject();
         $this->requirePost($project['id']);
         $this->requireCsrf('project', 'show', $project['id']);
 
+        $to = $this->request->post('to_status', '');
+        if (!isset(self::$statusMessages[$to])) {
+            $this->flash('error', 'Invalid request.');
+            $this->redirect('project', 'show', array('id' => $project['id']));
+        }
+
+        // Only the fields that belong to this change are read.
+        $fields = array();
+        if ($to === 'submitted') {
+            $fields = $this->readFields(array('submission_date', 'external_reference'));
+        } elseif ($to === 'accepted' || $to === 'refused') {
+            $fields = $this->readFields(array('decision_date'));
+        }
+
         $projects = new Project();
-        $outcome = $projects->changeStatus($project['id'], 'preparation', Auth::id());
-        $this->flashOutcome($outcome, 'The project is now in preparation.');
+        $outcome = $projects->changeStatus($project['id'], $to, Auth::id(), array(
+            'fields'            => $fields,
+            'comment'           => trim($this->request->post('comment', '')),
+            'failure_reasons'   => $this->readReasonIds(),
+            'evaluator_comment' => trim($this->request->post('evaluator_comment', '')),
+        ));
+        $this->flashOutcome($outcome, self::$statusMessages[$to]);
+        $this->redirect('project', 'show', array('id' => $project['id']));
+    }
+
+    // Comment or recommendation of the evaluators, as communicated by the funder (from "submitted" on).
+    public function addEvaluation()
+    {
+        $project = $this->accessibleProject();
+        $this->requirePost($project['id']);
+        $this->requireCsrf('project', 'show', $project['id']);
+
+        if (!Project::isDeclared($project['status'])) {
+            $this->flash('error', 'Evaluators\' feedback can be recorded once the submission is declared.');
+            $this->redirect('project', 'show', array('id' => $project['id']));
+        }
+
+        $raw = $this->readFields(array('kind', 'content', 'source', 'received_date', 'score'));
+        $errors = array();
+        if (!in_array($raw['kind'], array('comment', 'recommendation'), true)) {
+            $errors[] = 'Choose comment or recommendation.';
+        }
+        if ($raw['content'] === '' || mb_strlen($raw['content']) > 5000) {
+            $errors[] = 'The text is required (5000 characters maximum).';
+        }
+        if (mb_strlen($raw['source']) > 100) {
+            $errors[] = 'The source must not exceed 100 characters.';
+        }
+        if ($raw['received_date'] !== '' && (!$this->isValidDate($raw['received_date']) || $raw['received_date'] > date('Y-m-d'))) {
+            $errors[] = 'Invalid date of reception (YYYY-MM-DD, not in the future).';
+        }
+        $score = str_replace(',', '.', $raw['score']);
+        if ($score !== '' && (!is_numeric($score) || (float) $score < 0 || (float) $score > 100)) {
+            $errors[] = 'The score must be a number between 0 and 100.';
+        }
+        if (!empty($errors)) {
+            $this->flash('error', implode(' ', $errors));
+            $this->redirect('project', 'show', array('id' => $project['id']));
+        }
+
+        $evaluations = new ProjectEvaluation();
+        $evaluations->add($project['id'], array(
+            'kind'          => $raw['kind'],
+            'content'       => $raw['content'],
+            'source'        => $raw['source'] === '' ? null : $raw['source'],
+            'received_date' => $raw['received_date'] === '' ? null : $raw['received_date'],
+            'score'         => $score === '' ? null : number_format((float) $score, 2, '.', ''),
+        ), Auth::id());
+        $this->flash('success', 'Evaluators\' feedback recorded.');
         $this->redirect('project', 'show', array('id' => $project['id']));
     }
 
@@ -280,21 +407,30 @@ class ProjectController extends Controller
         if ($outcome['success']) {
             $this->flash('success', $successMessage);
         } else {
-            $this->flash('error', 'Not possible: ' . implode(', ', $outcome['errors']) . '.');
+            $this->flash('error', 'Not possible: ' . implode(' ', $outcome['errors']));
         }
     }
 
     // ------------------------------------------------------------------ guards
 
-    // The project of the URL (?id=), only if it belongs to the logged-in holder. Otherwise 403.
-    private function ownedProject()
+    // Researchers and institution accounts use these screens; any other role gets 403.
+    private function requireWorkspaceRole()
     {
-        $this->requireRole('porteur');
+        $this->requireLogin();
+        if (!Auth::hasRole('porteur') && !Auth::hasRole('institution')) {
+            $this->deny();
+        }
+    }
+
+    // The project of the URL (?id=), only if this account may work on it. Otherwise 403.
+    private function accessibleProject()
+    {
+        $this->requireWorkspaceRole();
         $id = $this->request->get('id', '');
         $project = null;
         if (ctype_digit($id)) {
             $projects = new Project();
-            $project = $projects->findOwned((int) $id, Auth::id());
+            $project = $projects->findAccessible((int) $id, Auth::user());
         }
         if ($project === null) {
             $this->deny();
@@ -318,15 +454,82 @@ class ProjectController extends Controller
         }
     }
 
-    // Institution and holder always come from the session, never from the form.
+    // The institution always comes from the session, never from the form.
+    // A researcher is the holder of what they create; an institution names the holder (applyHolder()).
     private function newRecordContext()
     {
         $user = Auth::user();
         if ($user['institution_id'] === null) {
             $this->flash('error', 'Your account is not linked to any institution.');
-            $this->redirect('project', 'index');
+            $this->redirect('home', 'index');
         }
-        return array('institution_id' => $user['institution_id'], 'holder_id' => $user['id']);
+        return array(
+            'institution_id' => $user['institution_id'],
+            'holder_id'      => $user['role'] === 'porteur' ? $user['id'] : null,
+            'holder_name'    => null,
+            'holder_email'   => null,
+        );
+    }
+
+    // Institution only: the holder is one of its active researchers (list), or, for a researcher
+    // without an account, a name and an email. Returns the errors (field => message).
+    private function applyHolder(array $holder, array &$context)
+    {
+        if (!Auth::hasRole('institution')) {
+            return array(); // a researcher is always the holder of their own records
+        }
+        if ($holder['holder_id'] !== '') {
+            foreach ($this->holderOptions() as $researcher) {
+                if ((string) $researcher['id'] === $holder['holder_id']) {
+                    $context['holder_id'] = (int) $researcher['id'];
+                    return array();
+                }
+            }
+            return array('holder' => 'Choose a researcher of your institution.');
+        }
+        if ($holder['holder_name'] === '' || $holder['holder_email'] === '') {
+            return array('holder' => 'Choose a researcher, or enter the name and the email of the holder.');
+        }
+        $errors = array();
+        if (mb_strlen($holder['holder_name']) > 160) {
+            $errors['holder'] = 'The name must not exceed 160 characters.';
+        }
+        if (!filter_var($holder['holder_email'], FILTER_VALIDATE_EMAIL) || mb_strlen($holder['holder_email']) > 150) {
+            $errors['holder'] = 'Invalid email address of the holder.';
+        }
+        $context['holder_name'] = $holder['holder_name'];
+        $context['holder_email'] = $holder['holder_email'];
+        return $errors;
+    }
+
+    // Who records the project: origin, author, and whether the institution has already seen it.
+    private function originData($status)
+    {
+        $data = array('status' => $status, 'created_by' => Auth::id());
+        if (Auth::hasRole('institution')) {
+            $data['origin'] = 'institution';
+            $data['institution_acknowledged_at'] = date('Y-m-d H:i:s'); // it created it, so it knows it
+        } else {
+            $data['origin'] = 'porteur';
+        }
+        return $data;
+    }
+
+    private function creationComment()
+    {
+        return Auth::hasRole('institution') ? 'Created by the institution' : null;
+    }
+
+    private function holderOptions()
+    {
+        $users = new User();
+        return $users->findActivePorteurs(Auth::user()['institution_id']);
+    }
+
+    // Where "back" goes: the holder's list or the institution's page.
+    private function homeUrl()
+    {
+        return Auth::hasRole('institution') ? 'index.php?page=institution' : 'index.php?page=project';
     }
 
     // ------------------------------------------------------------------ reading and validating input
@@ -373,6 +576,29 @@ class ProjectController extends Controller
         return $needs;
     }
 
+    // The needs already saved, in the same shape as readNeeds().
+    private function storedNeeds($projectId)
+    {
+        $needs = new ProjectSupportNeed();
+        $selected = array();
+        foreach ($needs->findByProject($projectId) as $need) {
+            $selected[$need['support_need_type_id']] = (string) $need['comment'];
+        }
+        return $selected;
+    }
+
+    // Ids of the ticked failure reasons (checked against the database by the model).
+    private function readReasonIds()
+    {
+        $ids = array();
+        foreach ($this->request->postArray('failure_reasons') as $value) {
+            if (ctype_digit($value)) {
+                $ids[] = (int) $value;
+            }
+        }
+        return $ids;
+    }
+
     // Dropdown content. Inactive rows are hidden, except the ones the edited project already uses.
     private function formOptions($project)
     {
@@ -389,7 +615,7 @@ class ProjectController extends Controller
     }
 
     // Cleans the raw input and validates it. Returns array('data' => values to store, 'errors' => field => message).
-    // $context = institution_id / holder_id (new record) or the stored project (edit).
+    // $context = institution_id / holder (new record) or the stored project (edit).
     private function prepare(array $raw, $status, array $context, array $options)
     {
         $errors = array();
@@ -531,13 +757,23 @@ class ProjectController extends Controller
         return array('next' => $next, 'missing' => $missing);
     }
 
+    // What is still missing to declare the submission (draft and preparation only).
+    private function submitMissing(Project $projects, array $project)
+    {
+        if (!Project::canMove($project['status'], 'submitted')) {
+            return array();
+        }
+        $missing = $projects->missingFieldsFor($project, 'submitted');
+        unset($missing['submission_date']); // asked in the declaration form itself
+        return $missing;
+    }
+
     // ------------------------------------------------------------------ view data
 
-    private function intentionViewData($title, $action, array $raw, array $errors, array $options, array $selectedNeeds, $project)
+    private function intentionViewData($title, $action, array $raw, array $holder, array $errors, array $options, array $selectedNeeds, $project)
     {
-        $user = Auth::user();
         $institutions = new Institution();
-        $institution = $institutions->find($user['institution_id']);
+        $institution = $institutions->find(Auth::user()['institution_id']);
         return array(
             'title'         => $title,
             'formUrl'       => 'index.php?page=project&action=' . $action . ($project ? '&id=' . $project['id'] : ''),
@@ -548,27 +784,45 @@ class ProjectController extends Controller
             'needTypes'     => $options['needTypes'],
             'selectedNeeds' => $selectedNeeds,
             'institution'   => $institution['name'],
-            'cancelUrl'     => $project ? 'index.php?page=project&action=show&id=' . $project['id'] : 'index.php?page=project',
+            'holder'        => $this->holderViewData($holder, $project),
+            'cancelUrl'     => $project ? 'index.php?page=project&action=show&id=' . $project['id'] : $this->homeUrl(),
         );
     }
 
-    private function projectViewData($title, $action, $status, array $raw, array $errors, array $options, array $readiness, $project = null)
+    private function projectViewData($title, $action, $status, array $raw, array $holder, array $errors, array $options, array $readiness, $project = null)
     {
-        $user = Auth::user();
         $institutions = new Institution();
-        $institution = $institutions->find($user['institution_id']);
+        $institution = $institutions->find(Auth::user()['institution_id']);
         return array(
-            'title'       => $title,
-            'formUrl'     => 'index.php?page=project&action=' . $action . ($project ? '&id=' . $project['id'] : ''),
-            'status'      => $status,
-            'input'       => $raw,
-            'errors'      => $errors,
-            'types'       => $options['types'],
-            'programmes'  => $options['programmes'],
-            'calls'       => $options['calls'],
-            'institution' => $institution['name'],
-            'readiness'   => $readiness,
-            'cancelUrl'   => $project ? 'index.php?page=project&action=show&id=' . $project['id'] : 'index.php?page=project',
+            'title'         => $title,
+            'formUrl'       => 'index.php?page=project&action=' . $action . ($project ? '&id=' . $project['id'] : ''),
+            'status'        => $status,
+            'input'         => $raw,
+            'errors'        => $errors,
+            'types'         => $options['types'],
+            'programmes'    => $options['programmes'],
+            'calls'         => $options['calls'],
+            'needTypes'     => $options['needTypes'],
+            'selectedNeeds' => array(),
+            'institution'   => $institution['name'],
+            'holder'        => $this->holderViewData($holder, $project),
+            'readiness'     => $readiness,
+            'cancelUrl'     => $project ? 'index.php?page=project&action=show&id=' . $project['id'] : $this->homeUrl(),
         );
+    }
+
+    // What the form shows about the holder:
+    //   researcher -> nothing to choose (they are the holder);
+    //   institution creating -> the list of its researchers + name/email fields;
+    //   institution editing  -> the holder, read-only (the holder is not changed after creation).
+    private function holderViewData(array $holder, $project)
+    {
+        if (!Auth::hasRole('institution')) {
+            return null;
+        }
+        if ($project !== null) {
+            return array('label' => $project['holder_label']);
+        }
+        return array('options' => $this->holderOptions(), 'input' => $holder);
     }
 }

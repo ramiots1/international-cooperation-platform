@@ -61,6 +61,19 @@ class User extends Model
         return $stmt->fetchAll();
     }
 
+    // Active researchers of one institution: the holders an institution may assign a project to.
+    public function findActivePorteurs($institutionId)
+    {
+        $sql = 'SELECT u.id, u.first_name, u.last_name, u.email
+                FROM users u
+                JOIN roles r ON r.id = u.role_id
+                WHERE u.institution_id = ? AND u.account_status = \'active\' AND r.code = \'porteur\'
+                ORDER BY u.last_name, u.first_name';
+        $stmt = $this->db()->prepare($sql);
+        $stmt->execute(array($institutionId));
+        return $stmt->fetchAll();
+    }
+
     // Approve ('active') or reject ('rejected') a pending PORTEUR registration.
     // The WHERE clause is the security check: the account must be a pending porteur and,
     // when $institutionId is given, belong to that institution. Otherwise nothing changes.
