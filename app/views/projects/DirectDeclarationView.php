@@ -1,5 +1,6 @@
 <?php
 require_once ROOT . '/app/views/projects/ProjectFormView.php';
+require_once ROOT . '/app/views/components/PartnerFields.php';
 
 // A project already submitted outside the platform, possibly long ago. Same sections as the project form,
 // plus the submission and, when already known, the stage reached since (under evaluation, result communicated).
@@ -49,8 +50,18 @@ class DirectDeclarationView extends ProjectFormView
                 </div>
             </fieldset>
 
+            <fieldset class="<?php echo isset($errors['partners']) ? 'has-error' : ''; ?>">
+                <legend>7. Partners</legend>
+                <p class="muted">Required for an international project. Type a name: existing partners are suggested,
+                   so the same partner is never recorded twice. The partners cannot be changed after the declaration.</p>
+                <?php $this->fieldError('partners', $errors); ?>
+                <?php foreach ($data['partnerRows'] as $index => $row) {
+                    PartnerFields::render($index, $row, $data['countries']);
+                } ?>
+            </fieldset>
+
             <fieldset>
-                <legend>7. Where is the project now?</legend>
+                <legend>8. Where is the project now?</legend>
                 <div class="form-row <?php echo isset($errors['final_status']) || isset($errors['status']) ? 'has-error' : ''; ?>">
                     <label for="final_status">Current status *</label>
                     <select id="final_status" name="final_status">
@@ -88,7 +99,7 @@ class DirectDeclarationView extends ProjectFormView
             </div>
         </form>
         <?php
-        $this->footer(array('project-form'));
+        $this->footer(array('project-form', 'partners'));
     }
 
     private function renderReasonChecks(array $reasons, array $selected)

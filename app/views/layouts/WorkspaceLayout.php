@@ -24,6 +24,9 @@ class WorkspaceLayout extends Layout
             $menu['Dashboard'] = array('gestionnaire', 'dashboard');
             $menu['Pending institutions'] = array('gestionnaire', 'institutions');
         }
+        if ($role !== 'guest') {
+            $menu['Partners'] = array('partner', 'index');
+        }
         $menu['Public site'] = array('home', 'index');
         return $menu;
     }

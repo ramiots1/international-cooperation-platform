@@ -8,6 +8,15 @@ abstract class View
 {
     protected $layout = 'Layout';
 
+    // A page shared by several areas (e.g. the partner directory) can be drawn in the frame of the
+    // current user's area: the controller passes the layout class name.
+    public function __construct($layout = null)
+    {
+        if ($layout !== null) {
+            $this->layout = $layout;
+        }
+    }
+
     abstract public function render(array $data);
 
     // Every dynamic value printed in HTML must go through this.

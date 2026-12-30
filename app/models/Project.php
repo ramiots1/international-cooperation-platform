@@ -6,6 +6,8 @@ require_once ROOT . '/app/models/ProjectSupportNeed.php';
 require_once ROOT . '/app/models/ProjectFailure.php';
 require_once ROOT . '/app/models/ProjectEvaluation.php';
 require_once ROOT . '/app/models/FailureReason.php';
+require_once ROOT . '/app/models/ProjectPartner.php';
+require_once ROOT . '/app/models/Partner.php';
 
 class Project extends Model
 {
@@ -77,7 +79,7 @@ class Project extends Model
     // "Paths are free, gates are data": returns the fields still missing to reach $targetStatus,
     // as array(field => label). Works on an array so it can also check a form not yet saved.
     // $project must contain 'budget_rule' (from the project type) when the budget matters.
-    // Phase D will add: at least one partner for an international project (submitted and later).
+    // Partners: 'partner_count' if given (a form not saved yet), otherwise counted for the stored project.
     public function missingFieldsFor(array $project, $targetStatus)
     {
         $missing = array();
@@ -120,6 +122,10 @@ class Project extends Model
             if ($rule === 'required' && self::isBlank($project, 'estimated_budget')) {
                 $missing['estimated_budget'] = 'Estimated budget';
             }
+            // An international project needs at least one partner to declare its submission.
+            if (isset($project['scope']) && $project['scope'] === 'international' && $this->partnerCount($project) === 0) {
+                $missing['partners'] = 'At least one partner (international project)';
+            }
         }
         if ($targetStatus === 'accepted' || $targetStatus === 'refused') {
             if (self::isBlank($project, 'decision_date')) {
@@ -127,6 +133,36 @@ class Project extends Model
             }
         }
         return $missing;
+    }
+
+    private function partnerCount(array $project)
+    {
+        if (isset($project['partner_count'])) {
+            return (int) $project['partner_count'];
+        }
+        if (empty($project['id'])) {
+            return 0;
+        }
+        $links = new ProjectPartner();
+        return $links->countFor($project['id']);
+    }
+
+    // SQL condition that limits projects (alias p) to what $user may READ, as array(sql, params):
+    // researcher -> the projects they hold; institution -> its institution's projects;
+    // gestionnaire and admin -> all projects (national consultation). Any other case -> nothing.
+    // Used to read documents and the projects of a partner.
+    public static function readScope(array $user)
+    {
+        if ($user['role'] === 'porteur') {
+            return array(' AND p.holder_id = ?', array($user['id']));
+        }
+        if ($user['role'] === 'institution' && $user['institution_id'] !== null) {
+            return array(' AND p.institution_id = ?', array($user['institution_id']));
+        }
+        if ($user['role'] === 'gestionnaire' || $user['role'] === 'admin') {
+            return array('', array());
+        }
+        return array(' AND 1 = 0', array());
     }
 
     private static function isBlank(array $data, $field)
@@ -264,8 +300,10 @@ class Project extends Model
     // (already under evaluation, accepted or refused). One transaction, one history row per step:
     //   NULL -> submitted, then submitted -> evaluation | accepted | refused (through applyChange()).
     // $resultData = what applyChange() needs for the last step (decision date, failure reasons...).
+    // $partners = checked partner rows (see Partner::checkInput()): linked before the steps, so the
+    // "international project needs a partner" rule sees them.
     // Returns array('success' => bool, 'errors' => array, 'id' => new id or null).
-    public function declareProject(array $data, $finalStatus, array $resultData, $comment)
+    public function declareProject(array $data, $finalStatus, array $resultData, $comment, array $partners = array())
     {
         $steps = array(
             'submitted'  => array(),
@@ -284,6 +322,12 @@ class Project extends Model
             $id = $this->insertWithReference($data);
             $history = new ProjectStatusHistory();
             $history->add($id, null, 'submitted', $data['created_by'], self::isOnBehalf($data, $data['created_by']), $comment);
+
+            $partnerModel = new Partner();
+            $links = new ProjectPartner();
+            foreach ($partners as $row) {
+                $links->link($id, $partnerModel->idForRow($row, $data['created_by']), $row['role']);
+            }
 
             foreach ($steps[$finalStatus] as $step) {
                 $result = $this->applyChange($id, $step, $data['created_by'], $resultData);

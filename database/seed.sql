@@ -112,7 +112,7 @@ INSERT INTO support_need_types (id, code, label) VALUES
 INSERT INTO partners (id, name, name_normalized, country_id, city, parent_organisation, partner_type, website, created_by) VALUES
 (1, 'University of Granada',        'university of granada',        1, 'Granada',         NULL, 'university', 'https://www.ugr.es', 2),
 (2, 'Lund University',              'lund university',              2, 'Lund',            NULL, 'university', 'https://www.lunduniversity.lu.se', 7),
-(3, 'Paris-Saclay University',      'paris-saclay university',      3, 'Gif-sur-Yvette',  NULL, 'university', 'https://www.universite-paris-saclay.fr', 2),
+(3, 'Paris-Saclay University',      'paris saclay university',      3, 'Gif-sur-Yvette',  NULL, 'university', 'https://www.universite-paris-saclay.fr', 2),
 (4, 'University of Porto',          'university of porto',          4, 'Porto',           NULL, 'university', 'https://www.up.pt', 6),
 (5, 'University of Tunis El Manar', 'university of tunis el manar', 5, 'Tunis',           NULL, 'university', 'https://www.utm.rnu.tn', 5),
 (6, 'Laval University',             'laval university',             6, 'Quebec City',     NULL, 'university', 'https://www.ulaval.ca', 2);
@@ -200,10 +200,11 @@ INSERT INTO project_partners (project_id, partner_id, role) VALUES
 (7, 5, 'partner');
 
 -- Demo rows only: the files do not exist (document upload comes in a later phase).
+-- The three files exist in uploads/ (small demo PDFs, sizes in bytes below).
 INSERT INTO project_documents (project_id, doc_type, original_name, stored_name, mime_type, size_bytes, uploaded_by, uploaded_at) VALUES
-(3, 'proposal',         'olive_project_proposal_v1.pdf',  'a1f3c5e7b9d2486f0a1b2c3d4e5f6071.pdf', 'application/pdf', 482113, 5, '2026-11-20 10:00:00'),
-(5, 'proposal',         'microgrids_proposal.pdf',        'b2e4d6f8a0c3597e1b2c3d4e5f607182.pdf', 'application/pdf', 733201, 2, '2026-03-09 18:00:00'),
-(6, 'agreement_letter', 'porto_agreement_letter.pdf',     'c3f5e7a9b1d4608f2c3d4e5f60718293.pdf', 'application/pdf', 120554, 6, '2026-02-18 09:30:00');
+(3, 'proposal',         'olive_project_proposal_v1.pdf',  'a1f3c5e7b9d2486f0a1b2c3d4e5f6071.pdf', 'application/pdf', 624, 5, '2026-11-20 10:00:00'),
+(5, 'proposal',         'microgrids_proposal.pdf',        'b2e4d6f8a0c3597e1b2c3d4e5f607182.pdf', 'application/pdf', 614, 2, '2026-03-09 18:00:00'),
+(6, 'agreement_letter', 'porto_agreement_letter.pdf',     'c3f5e7a9b1d4608f2c3d4e5f60718293.pdf', 'application/pdf', 617, 6, '2026-02-18 09:30:00');
 
 INSERT INTO project_evaluations (project_id, kind, content, score, source, received_date, recorded_by) VALUES
 (7, 'comment',        'The consortium lacks Mediterranean anchoring and the work plan is not detailed enough.', 6.50, 'PRIMA panel', '2026-07-09', 5),

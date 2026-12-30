@@ -287,19 +287,39 @@ docs/                documentation
 
 **Manual tests (browser)**: as `user` open P-2026-002 → Declare the submission → The project is under evaluation → Record the communicated result (refused, tick reasons) and check the history; as `institution` → New project → choose the researcher → log in as `user` and find it marked "Created by the institution"; as `institution` → Acknowledge, Mark as handled; as `user` → New intention → Record that the project is abandoned.
 
+## 7d. Phase D — Documents and partners
+
+**Partners.** `Partner::normalize()` turns "  LUND   University. " into `lund university` (lower case, no accents, punctuation → space, single spaces). The table has `UNIQUE (name_normalized, country_id)`, so the same partner can exist only once per country. `findOrCreate()` looks the normalized name up first, inserts only if it is new, and if two people create it at the same moment the UNIQUE key refuses the second insert and the existing row is used.
+
+**Autocomplete** (`public/js/partners.js`): typing ≥ 2 letters calls `index.php?page=partner&action=search&q=…` (GET, JSON, any logged-in user); suggestions are built with `.text()` (no HTML injection). Picking one fills a hidden `partner_id`; otherwise the server finds or creates the partner from the typed name and country. The server re-checks everything (`Partner::checkInput`: name, active country, type, role, website starting with http(s)).
+
+**Linking** (`project&action=addPartner` / `removePartner`): holder or institution, only while the content is editable; role coordinator / partner / associate; a partner already in the project is refused. Removing deletes the link only.
+
+**Rule now enforced**: an international project needs at least one partner to be declared submitted (`missingFieldsFor` → "At least one partner"). The direct declaration form has three partner rows, linked inside the same transaction as the declaration (a refused declaration leaves no new partner behind).
+
+**Directory and partner page** (`page=partner`): filters name / country / continent / type (GET, each value checked against a whitelist or the database); counts per partner: projects, submitted (submitted or later), accepted, Algerian institutions. The partner page lists the institutions involved and the projects **the user may read** (`Project::readScope`: holder → own projects, institution → its projects, gestionnaire / admin → all).
+
+**Documents** (`page=document`): `upload` checks role + project access (`findAccessible`), CSRF, the type allowed at this stage (`ProjectDocument::typesAllowedFor`: everything while editable, evaluation reports from submitted on, nothing when abandoned), then `checkFile`: upload error, ≤ 10 MB, extension in the whitelist, MIME read from the content by `finfo` must match the extension. The file is moved to `uploads/<32 random hex>.<ext>`; the original name is kept only in the database. `download` finds the document **through its project's read scope**, re-checks the stored name's shape, then sends it with `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`. `archive` = `is_archived = 1`, never deleted.
+
+**New files**: `app/models/Partner.php`, `app/models/ProjectDocument.php`, `app/controllers/PartnerController.php`, `app/controllers/DocumentController.php`, `app/views/partners/PartnerDirectoryView.php`, `PartnerShowView.php`, `app/views/components/PartnerFields.php`, `public/js/partners.js`, `uploads/` (empty `index.html` + 3 demo PDFs for the seed).
+
+**Test evidence** (throwaway database + `php -S` + curl): "lund university " then "  LUND   University. " for Sweden → still 6 partners, the second is refused as already linked; same name in Canada → a new partner; "Université Paris–Saclay!" = "UNIVERSITE paris saclay"; invalid country / website `javascript:` / role / type / punctuation-only name / unknown id refused; link removal scoped to the project; locked project refused; other institution's project 403. Partner gate: international draft without partner cannot be submitted, with one it can; national needs none; direct declaration with a typed "lund university " + a new partner → 1 new partner only, history NULL → submitted → accepted. Documents: download matrix (researcher of another institution → **403**; gestionnaire / admin → 200; anonymous → login); bytes and headers checked; PDF and DOCX accepted; PHP code named `.pdf`, `.php`, 11 MB, no file, bad kind, no CSRF refused; proposal on a submitted project refused, evaluation report accepted; abandoned project refused; archive scoped and one-time; `uploads/` shows an empty page; a `<script>` partner name is escaped; zero PHP notices.
+
+**Manual tests (browser)**: as `user` open P-2026-002 → Partners → type "lund" → pick Lund University → Add; type "lund university " for Sweden without picking → "already in the project"; upload a PDF, download it, archive it. As `k.haddad` try `index.php?page=document&action=download&id=2` → access denied. Menu → Partners → filter Europe → Lund University.
+
 ---
 
 ## 8. Honest status and limits
 
 | Done | Not done yet |
 |---|---|
-| Foundation, DB, auth, landing/auth redesign, admin module, account and institution validation (Phase B), complete lifecycle by holder or institution (Phase C) | Gestionnaire dashboard and national table (placeholder) |
+| Foundation, DB, auth, landing/auth redesign, admin module, account and institution validation (Phase B), complete lifecycle by holder or institution (Phase C), documents and partners (Phase D) | Gestionnaire dashboard and national table (placeholder) |
 | Audit log on admin changes | Separate Admin/Ministry login pages (one shared login) |
-| Server-side authorization and CSRF everywhere | Evaluation documents (Phase D) |
-| | Partners and documents on projects; "≥ 1 partner for an international submission" not enforced |
+| Server-side authorization and CSRF everywhere | National table, project detail for gestionnaire/admin, archiving and real deletion (Phase E) |
+| | Files in `uploads/` are reachable by URL if their random name is known (no `.htaccess` allowed) |
 | | Visual/responsive check in a real browser; carousel uses SVG placeholders |
 
-The next step is Phase D: documents and partners (then the "≥ 1 partner for an international submission" gate).
+The next step is Phase E: national consultation, archiving and the admin's real deletion.
 
 ---
 
@@ -316,6 +336,8 @@ The next step is Phase D: documents and partners (then the "≥ 1 partner for an
 9. **Why no e-mail verification?** The institution approves each new researcher inside ICP. It proves the person really belongs to the institution (an e-mail link only proves they own a mailbox), and it needs no SMTP server or external library.
 10. **Who decides that a project is accepted?** The funder. ICP only records the result that was communicated, with its date; the screens say "Record the communicated result" and "(funder's decision)".
 11. **Can a refused project be reopened?** No. Final statuses have no entry in the transition table, so `changeStatus` refuses any move, even from a crafted POST.
+12. **How do you avoid duplicate partners?** `name_normalized` + `UNIQUE (name_normalized, country_id)`; the autocomplete proposes existing partners and `findOrCreate` reuses them.
+13. **Can someone download a file by guessing its URL?** Downloads go through `DocumentController`, which checks the project's read scope. The stored names are 32 random hex characters and `uploads/` has an empty `index.html`, so files cannot be listed or guessed.
 
 ---
 

@@ -11,6 +11,9 @@ require_once ROOT . '/app/models/ProjectPartner.php';
 require_once ROOT . '/app/models/ProjectFailure.php';
 require_once ROOT . '/app/models/ProjectEvaluation.php';
 require_once ROOT . '/app/models/FailureReason.php';
+require_once ROOT . '/app/models/Partner.php';
+require_once ROOT . '/app/models/Country.php';
+require_once ROOT . '/app/models/ProjectDocument.php';
 require_once ROOT . '/app/models/Institution.php';
 require_once ROOT . '/app/models/User.php';
 require_once ROOT . '/app/views/projects/MyProjectsView.php';
@@ -35,6 +38,14 @@ class ProjectController extends Controller
                                             'external_reference');
     private static $holderFields    = array('holder_id', 'holder_name', 'holder_email');
     private static $resultFields    = array('final_status', 'decision_date', 'evaluator_comment');
+
+    // Partner rows: form field => key of the row. Rows of the direct declaration form.
+    private static $partnerFields = array(
+        'partner_id' => 'partner_id', 'partner_name' => 'name', 'partner_country' => 'country_id',
+        'partner_city' => 'city', 'partner_type' => 'partner_type', 'partner_parent' => 'parent_organisation',
+        'partner_website' => 'website', 'partner_role' => 'role',
+    );
+    const DECLARATION_PARTNER_ROWS = 3;
 
     // Statuses that the "Update the status" forms may ask for, with the message shown after success.
     // The transition table in Project decides whether the change is allowed from the current status.
@@ -78,6 +89,7 @@ class ProjectController extends Controller
         $evaluations = new ProjectEvaluation();
         $reasons = new FailureReason();
         $programmes = new Programme();
+        $documents = new ProjectDocument();
 
         $view = new ProjectShowView();
         $view->render(array(
@@ -93,6 +105,9 @@ class ProjectController extends Controller
             'readiness'      => $this->readiness($projects, $project),
             'submitMissing'  => $this->submitMissing($projects, $project),
             'programmes'     => $programmes->activeOrCurrent(),
+            'documents'      => $documents->findByProject($project['id']),
+            'docTypes'       => ProjectDocument::typesAllowedFor($project['status']),
+            'countries'      => $this->countries(),
             'backUrl'        => $this->homeUrl(),
         ));
     }
@@ -178,6 +193,7 @@ class ProjectController extends Controller
         $resultInput = $this->emptyInput(self::$resultFields);
         $resultInput['final_status'] = 'submitted';
         $selectedReasons = array();
+        $partnerRows = array_fill(0, self::DECLARATION_PARTNER_ROWS, array());
         $errors = array();
 
         if ($this->request->isPost()) {
@@ -185,11 +201,14 @@ class ProjectController extends Controller
             $raw = $this->readFields(self::$directFields);
             $resultInput = $this->readFields(self::$resultFields);
             $selectedReasons = $this->readReasonIds();
+            $partners = $this->readPartnerRows(self::DECLARATION_PARTNER_ROWS);
+            $partnerRows = $partners['input'];
             $context = $this->newRecordContext();
+            $context['partner_count'] = count($partners['rows']);
             $holder = $this->readFields(self::$holderFields);
             $holderErrors = $this->applyHolder($holder, $context);
             $result = $this->prepare($raw, 'submitted', $context, $options);
-            $errors = array_merge($result['errors'], $holderErrors);
+            $errors = array_merge($result['errors'], $holderErrors, $partners['errors']);
 
             if (empty($errors)) {
                 $data = array_merge($result['data'], $context, $this->originData('submitted'));
@@ -203,7 +222,7 @@ class ProjectController extends Controller
                     'fields'            => $hasResult ? array('decision_date' => $resultInput['decision_date']) : array(),
                     'failure_reasons'   => $selectedReasons,
                     'evaluator_comment' => $hasResult ? $resultInput['evaluator_comment'] : '',
-                ), $comment);
+                ), $comment, $partners['rows']);
 
                 if ($outcome['success']) {
                     $this->flash('success', 'Project declared (' . statusLabel($final) . '). It is now locked.');
@@ -219,6 +238,8 @@ class ProjectController extends Controller
         $data['result'] = $resultInput;
         $data['failureReasons'] = $reasons->allActive();
         $data['selectedReasons'] = $selectedReasons;
+        $data['partnerRows'] = $partnerRows;
+        $data['countries'] = $this->countries();
         $view->render($data);
     }
 
@@ -400,6 +421,91 @@ class ProjectController extends Controller
         ), Auth::id());
         $this->flash('success', 'Evaluators\' feedback recorded.');
         $this->redirect('project', 'show', array('id' => $project['id']));
+    }
+
+    // ------------------------------------------------------------------ partners
+
+    // Links a partner (picked in the suggestions, or found / created from the typed name and country).
+    // Partners are part of the content: only while the project can be edited.
+    public function addPartner()
+    {
+        $project = $this->accessibleProject();
+        $this->requirePost($project['id']);
+        $this->requireCsrf('project', 'show', $project['id']);
+        $this->requireEditable($project);
+
+        $partners = $this->readPartnerRows(1);
+        if (empty($partners['rows'])) {
+            $message = empty($partners['errors']) ? 'Enter the partner\'s name and country.' : implode(' ', $partners['errors']);
+            $this->flash('error', $message);
+            $this->redirect('project', 'show', array('id' => $project['id']));
+        }
+        $row = $partners['rows'][0];
+        $partnerModel = new Partner();
+        $links = new ProjectPartner();
+        $linked = $links->link($project['id'], $partnerModel->idForRow($row, Auth::id()), $row['role']);
+        $this->flash($linked ? 'success' : 'error', $linked ? 'Partner added to the project.' : 'This partner is already in the project.');
+        $this->redirect('project', 'show', array('id' => $project['id']));
+    }
+
+    // Removes the link only; the partner stays in the directory.
+    public function removePartner()
+    {
+        $project = $this->accessibleProject();
+        $this->requirePost($project['id']);
+        $this->requireCsrf('project', 'show', $project['id']);
+        $this->requireEditable($project);
+
+        $linkId = $this->request->post('link_id', '');
+        $links = new ProjectPartner();
+        $removed = ctype_digit($linkId) && $links->unlink((int) $linkId, $project['id']);
+        $this->flash($removed ? 'success' : 'error', $removed ? 'Partner removed from the project.' : 'This partner is not in the project.');
+        $this->redirect('project', 'show', array('id' => $project['id']));
+    }
+
+    // Reads up to $count partner rows. Empty rows are skipped.
+    // Returns array('rows' => checked rows, 'input' => what was typed (to show the form again), 'errors' => array).
+    private function readPartnerRows($count)
+    {
+        $columns = array();
+        foreach (self::$partnerFields as $field => $key) {
+            $columns[$key] = $this->request->postArray($field);
+        }
+        $countryIds = array_map('intval', array_column($this->countries(), 'id'));
+        $partnerModel = new Partner();
+
+        $result = array('rows' => array(), 'input' => array(), 'errors' => array());
+        for ($i = 0; $i < $count; $i++) {
+            $row = array();
+            foreach ($columns as $key => $values) {
+                $row[$key] = isset($values[$i]) ? trim($values[$i]) : '';
+            }
+            $result['input'][$i] = $row;
+            if ($row['partner_id'] === '' && $row['name'] === '') {
+                continue; // empty row
+            }
+            $rowErrors = $partnerModel->checkInput($row, $countryIds);
+            if (empty($rowErrors)) {
+                $result['rows'][] = $row;
+            } else {
+                $result['errors']['partners'] = 'Partner ' . ($i + 1) . ': ' . implode(' ', $rowErrors);
+            }
+        }
+        return $result;
+    }
+
+    private function countries()
+    {
+        $countries = new Country();
+        return $countries->activeOrCurrent();
+    }
+
+    private function requireEditable(array $project)
+    {
+        if (!Project::isEditable($project['status'])) {
+            $this->flash('error', 'This project is locked: its partners can no longer be changed.');
+            $this->redirect('project', 'show', array('id' => $project['id']));
+        }
     }
 
     private function flashOutcome(array $outcome, $successMessage)

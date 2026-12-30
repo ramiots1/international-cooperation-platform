@@ -13,6 +13,7 @@ class AdminLayout extends WorkspaceLayout
             'Dashboard'      => array('admin', 'dashboard'),
             'Users'          => array('admin', 'users'),
             'Reference data' => array('admin', 'reference'),
+            'Partners'       => array('partner', 'index'),
             'Public site'    => array('home', 'index'),
         );
     }

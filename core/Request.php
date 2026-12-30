@@ -19,7 +19,20 @@ class Request
         if (!isset($_POST[$key]) || !is_array($_POST[$key])) {
             return array();
         }
-        return array_filter($_POST[$key], 'is_string');
+        // Same rule as post(): only strings, and only valid UTF-8 (anything else is treated as missing).
+        return array_filter($_POST[$key], function ($value) {
+            return is_string($value) && mb_check_encoding($value, 'UTF-8');
+        });
+    }
+
+    // One uploaded file (<input type="file" name="...">), or null when nothing was sent.
+    // Only a single file per field is accepted (no name[] arrays).
+    public function file($key)
+    {
+        if (!isset($_FILES[$key]) || !is_array($_FILES[$key]) || is_array($_FILES[$key]['name'])) {
+            return null;
+        }
+        return $_FILES[$key];
     }
 
     public function isPost()

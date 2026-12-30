@@ -3,6 +3,8 @@ require_once ROOT . '/core/View.php';
 require_once ROOT . '/app/views/layouts/WorkspaceLayout.php';
 require_once ROOT . '/core/Csrf.php';
 require_once ROOT . '/app/views/components/StatusBadge.php';
+require_once ROOT . '/app/views/components/PartnerFields.php';
+require_once ROOT . '/app/models/ProjectDocument.php';
 
 // Detail of a project, for its holder or for its institution. The forms shown depend on the status,
 // following the transition table of Project; the server checks everything again on every request.
@@ -32,16 +34,8 @@ class ProjectShowView extends View
         <?php $this->renderDetails($p); ?>
         <?php $this->renderNeeds($data['needs']); ?>
 
-        <?php if (!empty($data['partners'])) { ?>
-            <div class="panel">
-                <h2>Partners</h2>
-                <ul>
-                    <?php foreach ($data['partners'] as $partner) { ?>
-                        <li><?php echo $this->e($partner['name'] . ' (' . $partner['city'] . ', ' . $partner['country'] . ')'); ?></li>
-                    <?php } ?>
-                </ul>
-            </div>
-        <?php } ?>
+        <?php $this->renderPartners($data); ?>
+        <?php $this->renderDocuments($data); ?>
 
         <?php $this->renderFailures($p, $data['failures']); ?>
         <?php $this->renderEvaluations($data['evaluations']); ?>
@@ -49,7 +43,7 @@ class ProjectShowView extends View
 
         <p><a href="<?php echo $this->e($data['backUrl']); ?>">&larr; Back</a></p>
         <?php
-        $this->footer();
+        $this->footer(array('partners'));
     }
 
     // accepted / refused are the funder's decisions, never ICP's.
@@ -311,6 +305,137 @@ class ProjectShowView extends View
                 <button type="submit" class="btn btn-secondary">Save the feedback</button>
             </form>
         </details>
+        <?php
+    }
+
+    // ------------------------------------------------------------------ partners and documents
+
+    // Partners can be added and removed while the content can be edited.
+    private function renderPartners(array $data)
+    {
+        $p = $data['project'];
+        $editable = Project::isEditable($p['status']);
+        ?>
+        <div class="panel">
+            <h2>Partners</h2>
+            <?php if (empty($data['partners'])) { ?>
+                <p class="muted">No partner yet.<?php echo $p['scope'] === 'international' ? ' An international project needs at least one partner to declare its submission.' : ''; ?></p>
+            <?php } else { ?>
+                <ul>
+                    <?php foreach ($data['partners'] as $partner) { ?>
+                        <li>
+                            <a href="index.php?page=partner&amp;action=show&amp;id=<?php echo $this->e($partner['partner_id']); ?>"><?php echo $this->e($partner['name']); ?></a>
+                            <span class="muted">(<?php echo $this->e(($partner['city'] === null ? '' : $partner['city'] . ', ') . $partner['country']); ?>)
+                                - <?php echo $this->e(ProjectPartner::$roles[$partner['role']]); ?></span>
+                            <?php if ($editable) { ?>
+                                <form method="post" class="inline" action="index.php?page=project&amp;action=removePartner&amp;id=<?php echo $this->e($p['id']); ?>">
+                                    <?php echo Csrf::field(); ?>
+                                    <input type="hidden" name="link_id" value="<?php echo $this->e($partner['id']); ?>">
+                                    <button type="submit" class="btn btn-small btn-outline">Remove</button>
+                                </form>
+                            <?php } ?>
+                        </li>
+                    <?php } ?>
+                </ul>
+            <?php } ?>
+            <?php if ($editable) { ?>
+                <details>
+                    <summary><strong>Add a partner</strong></summary>
+                    <form method="post" action="index.php?page=project&amp;action=addPartner&amp;id=<?php echo $this->e($p['id']); ?>" class="form-wide">
+                        <?php echo Csrf::field(); ?>
+                        <?php PartnerFields::render(0, array(), $data['countries']); ?>
+                        <button type="submit" class="btn btn-secondary">Add the partner</button>
+                    </form>
+                </details>
+            <?php } ?>
+        </div>
+        <?php
+    }
+
+    private function renderDocuments(array $data)
+    {
+        $p = $data['project'];
+        $active = array();
+        $archived = array();
+        foreach ($data['documents'] as $document) {
+            if ($document['is_archived']) {
+                $archived[] = $document;
+            } else {
+                $active[] = $document;
+            }
+        }
+        ?>
+        <div class="panel">
+            <h2>Documents</h2>
+            <?php if (empty($active)) { ?>
+                <p class="muted">No document.</p>
+            <?php } else { ?>
+                <?php $this->documentTable($active, $p, $data['docTypes'], true); ?>
+            <?php } ?>
+            <?php if (!empty($archived)) { ?>
+                <details>
+                    <summary>Archived documents (<?php echo count($archived); ?>)</summary>
+                    <?php $this->documentTable($archived, $p, array(), false); ?>
+                </details>
+            <?php } ?>
+
+            <?php if (!empty($data['docTypes'])) { ?>
+                <h3>Add a document</h3>
+                <p class="muted">PDF, DOCX, XLSX or ODT, 10 MB maximum.
+                    <?php echo Project::isEditable($p['status']) ? '' : 'Since the submission was declared, only evaluation reports can be added.'; ?></p>
+                <form method="post" enctype="multipart/form-data" class="inline-form"
+                      action="index.php?page=document&amp;action=upload&amp;id=<?php echo $this->e($p['id']); ?>">
+                    <?php echo Csrf::field(); ?>
+                    <input type="hidden" name="MAX_FILE_SIZE" value="<?php echo ProjectDocument::MAX_BYTES; ?>">
+                    <div class="form-row">
+                        <label for="doc_type">Kind</label>
+                        <select id="doc_type" name="doc_type">
+                            <?php foreach ($data['docTypes'] as $type) { ?>
+                                <option value="<?php echo $this->e($type); ?>"><?php echo $this->e(ProjectDocument::$types[$type]); ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label for="document">File</label>
+                        <input type="file" id="document" name="document" accept=".pdf,.docx,.xlsx,.odt" required>
+                    </div>
+                    <button type="submit" class="btn btn-secondary">Upload</button>
+                </form>
+            <?php } ?>
+        </div>
+        <?php
+    }
+
+    // $archivableTypes = kinds of document that may be archived now (empty = no button).
+    private function documentTable(array $documents, array $p, array $archivableTypes, $showArchive)
+    {
+        ?>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>File</th><th>Kind</th><th>Size</th><th>Added</th><?php echo $showArchive ? '<th></th>' : ''; ?></tr></thead>
+                <tbody>
+                <?php foreach ($documents as $document) { ?>
+                    <tr>
+                        <td><a href="index.php?page=document&amp;action=download&amp;id=<?php echo $this->e($document['id']); ?>"><?php echo $this->e($document['original_name']); ?></a></td>
+                        <td><?php echo $this->e(ProjectDocument::$types[$document['doc_type']]); ?></td>
+                        <td><?php echo $this->e(number_format($document['size_bytes'] / 1024, 0) . ' KB'); ?></td>
+                        <td><?php echo $this->e(formatDate($document['uploaded_at']) . ' - ' . $document['first_name'] . ' ' . $document['last_name']); ?></td>
+                        <?php if ($showArchive) { ?>
+                            <td>
+                                <?php if (in_array($document['doc_type'], $archivableTypes, true)) { ?>
+                                    <form method="post" action="index.php?page=document&amp;action=archive&amp;id=<?php echo $this->e($p['id']); ?>">
+                                        <?php echo Csrf::field(); ?>
+                                        <input type="hidden" name="document_id" value="<?php echo $this->e($document['id']); ?>">
+                                        <button type="submit" class="btn btn-small btn-outline">Archive</button>
+                                    </form>
+                                <?php } ?>
+                            </td>
+                        <?php } ?>
+                    </tr>
+                <?php } ?>
+                </tbody>
+            </table>
+        </div>
         <?php
     }
 

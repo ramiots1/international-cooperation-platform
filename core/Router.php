@@ -8,6 +8,8 @@ class Router
         'home'     => array('app', 'HomeController'),
         'auth'     => array('app', 'AuthController'),
         'project'  => array('app', 'ProjectController'),
+        'document' => array('app', 'DocumentController'),
+        'partner'  => array('app', 'PartnerController'),
         'institution'  => array('institution', 'InstitutionController'),
         'admin'    => array('admin', 'AdminController'),
         'gestionnaire' => array('gestionnaire', 'GestionnaireController'),
