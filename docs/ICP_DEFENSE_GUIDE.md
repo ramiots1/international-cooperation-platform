@@ -339,17 +339,49 @@ docs/                documentation
 **Manual tests (browser)**: as `gestionnaire` → National table → type "lund", then choose Status = Submitted (the table changes without reloading, the URL changes) → open P-2026-004 → Archive this project → it disappears from the list; choose "Archived projects" → it is there → Restore. As `admin` → Projects → Archived projects → P-2026-009 → Delete permanently → type a wrong reference (refused), then `P-2026-009` → deleted. As `institution` → Search projects → only USTHB projects.
 
 ---
+## 7f. Phase F — Dashboard and analysis
+
+**Page** `index.php?page=stats` (`StatisticsController` → `Statistics` model → `StatisticsView` + `ChartView`). The gestionnaire and the admin see national figures; the institution sees the same page limited to **its own institution** (id forced from the session, institution and region filters not even read). Filters: year from / to (call year, else creation year), institution, region, programme, type; a plain GET form, values checked against the database or a range.
+
+**`Statistics` model** (read-only, all the aggregate SQL). One private `where($filters)` builds the condition (columns written in the code, values bound with `?`); every public method adds its own joins. Each figure is labelled:
+- **snapshot** = the current `projects.status`;
+- **flow** = read in `project_status_history`.
+Archived projects are included (archiving hides, it does not erase).
+
+| KPI | How it is computed |
+|---|---|
+| Intentions now / ever | `status = 'intention'` / projects with a history row `to_status = 'intention'` |
+| Drafts and in preparation | `status IN (draft, preparation)` |
+| Not submitted | abandoned whose abandonment row has `from_status` draft / preparation + stalled drafts (call closed) |
+| Intentions not realised | abandoned from intention + stalled intentions |
+| Submitted / awaiting / accepted / refused | `status IN (...)` |
+| Intention → submission | among projects whose **first** history row is an intention, the share now submitted or later (direct declarations start at "submitted", so they are out of both sides) |
+| Acceptance rate | accepted / (accepted + refused); "—" when nothing was decided yet |
+
+Charts: **pipeline** (funnel, flow: projects that reached at least each stage, from the highest stage in their history), **pie of current statuses**, **line of submissions per year** (year of the submission date), **bars** for programme / institution / region / type / year / origin and partners per Algerian region. Tables: partners per country, most active partners and institutions, failure causes ranked and split by stage (idea not realised / not submitted / refused), programme × cause and institution × cause, support needs by type and institution (still open), latest evaluator recommendations.
+
+**`ChartView`** draws SVG by hand: a bar is a `<rect>` whose width is value / max × 360 px; a pie slice is an SVG arc path computed with `cos` / `sin` (a single 100 % slice is a `<circle>`, an arc cannot draw a full turn); the line is a `<polyline>`; the funnel is centred bars. Colours are CSS classes, so the status colours are the badges' colours. Every label goes through `e()`.
+
+**Bug found by the hand count**: in the programme × cause table, `GROUP BY label` grouped by the column `failure_reasons.label` instead of my alias (MySQL prefers a column name to an alias in GROUP BY). The alias is now `dim`.
+
+**Counts checked by hand on the seed (11 projects, 1 archived)**: statuses 1 intention, 1 draft, 1 preparation, 1 submitted, 1 evaluation, 2 accepted, 2 refused, 2 abandoned. Intentions now / ever 1 / 6 (P1, P2, P5, P7, P9, P11). Drafts + preparation 2. Not submitted 2 (P8 abandoned as draft + P2 stalled: KA171 2026 call closed). Not realised 1 (P9). Submitted 6, awaiting 2. Intention → submission 3 / 6 = 50 % (P5, P7, P11). Acceptance 2 / 4 = 50 %. Pipeline 11 → 9 → 7 → 6 → 2. Submissions per year 2025: 2, 2026: 4. By programme PRIMA 4, KA171 3, CBHE / Tassili / PRFU / none 1. By region Centre 5, East / South / West 2. Origin porteur 9, institution 2. Partners per region Centre 3, South 2, East 1, West 1. Tunis El Manar 3 projects, Lund 2 (1 accepted), Granada 2. Causes: missing partners 2 (1 idea not realised, 1 refused); budget, deadline, evaluation criteria, scientific quality 1 each. Support: partner search 2, budget estimate 1, proposal writing 1. Recommendations: P-2026-007, then P-2024-011. **USTHB only**: 3 projects, intentions 0 / 2, not submitted 1, submitted 2, acceptance 100 %, pipeline 3 → 3 → 2 → 2 → 1. **2025 only**: P-2025-010 and P-2024-011. **PRIMA + research + East**: P-2026-003 and P-2026-007. Every figure matched.
+
+**Other tests**: gestionnaire / admin / institution 200, researcher 403, anonymous → login; the institution stays on its 3 projects with `institution_id=3&region_id=2` in the URL and sees no institution / region comparison; invalid filter values ignored; `<script>` in a programme acronym and `<b>` in a partner name escaped; Phase E lists unchanged by default (8 rows, the 2025 projects appear with "Show the closed calls of previous years"); zero PHP notices.
+
+**Manual tests (browser)**: as `gestionnaire` → Statistics → check the tiles, the funnel and the pie; choose Programme = PRIMA → Apply (URL keeps the filter); Year from 2025 to 2025. As `institution` → Statistics → only USTHB figures; type `&institution_id=3` in the URL → nothing changes. As `admin` → Dashboard → "Open the full dashboard and analysis".
+
+---
 ## 8. Honest status and limits
 
 | Done | Not done yet |
 |---|---|
-| Foundation, DB, auth, landing/auth redesign, admin module, account and institution validation (Phase B), complete lifecycle by holder or institution (Phase C), documents and partners (Phase D), national table with Ajax filters, archiving and the admin's real deletion (Phase E) | Statistics with SVG charts (Phase F) |
+| Foundation, DB, auth, landing/auth redesign, admin module, account and institution validation (Phase B), complete lifecycle by holder or institution (Phase C), documents and partners (Phase D), national table with Ajax filters, archiving and the admin's real deletion (Phase E), dashboard and analysis with SVG charts (Phase F) | Map of partners (Phase G) |
 | Audit log on admin changes | Separate Admin/Ministry login pages (one shared login) |
-| Server-side authorization and CSRF everywhere | Map of partners (Phase G); site contents, blocked domains and audit log screens (Phase H) |
+| Server-side authorization and CSRF everywhere | Site contents, blocked domains and audit log screens (Phase H) |
 | | Files in `uploads/` are reachable by URL if their random name is known (no `.htaccess` allowed) |
 | | Visual/responsive check in a real browser; carousel uses SVG placeholders |
 
-The next step is Phase F: the dashboard and the statistics.
+The next step is Phase G: the partner map.
 
 ---
 
@@ -372,6 +404,9 @@ The next step is Phase F: the dashboard and the statistics.
 15. **Why do archived projects still count in the statistics?** Archiving hides a project from the working lists; it does not erase its history. The statistics count every project row, and archived ones are rows.
 16. **How is the national search protected against SQL injection?** Values are bound with `?`. Column names come from a fixed array in the model, never from the request; every filter is checked against a whitelist or the database first.
 17. **What if JavaScript is off?** The filter form is a normal GET form and the pager has real links, so the table works without Ajax.
+18. **Snapshot or flow, what is the difference?** A snapshot counts projects by their status now (`projects.status`). A flow counts what happened, read in the status history: for example "ever an intention" or the pipeline.
+19. **Why are there no chart libraries?** Chart.js was not approved, so `ChartView` draws SVG by hand: a bar is a rectangle, a pie slice is an arc computed with sine and cosine.
+20. **Can an institution see another institution's figures?** No. For the institution the controller takes `institution_id` from the session and ignores the institution and region filters in the URL.
 
 ---
 

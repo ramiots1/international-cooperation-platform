@@ -11,6 +11,7 @@ class Router
         'document' => array('app', 'DocumentController'),
         'partner'  => array('app', 'PartnerController'),
         'consult'  => array('app', 'ConsultationController'),
+        'stats'    => array('app', 'StatisticsController'),
         'institution'  => array('institution', 'InstitutionController'),
         'admin'    => array('admin', 'AdminController'),
         'gestionnaire' => array('gestionnaire', 'GestionnaireController'),

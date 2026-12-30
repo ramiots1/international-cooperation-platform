@@ -52,6 +52,14 @@ Short log: date · decision · reason · source.
 | 2026-12-30 | Archive / restore by the gestionnaire and the admin, recorded in `audit_log`; an archived project is hidden from the holder and the institution (lists, page, documents) but still counted in the statistics | Brief Phase E | Full prompt |
 | 2026-12-30 | Real deletion: admin only, archived project only, reference retyped, one transaction (dependent rows then project), JSON snapshot in `audit_log`, files removed after the commit; partners are kept | Brief Phase E, Q1 | Full prompt |
 | 2026-12-30 | Deleting reference rows and unused accounts is left for Phase H (admin completeness) | Keep Phase E focused | Student to confirm (proposed by Claude) |
-| 2026-12-30 | Open point: `removePartner` (Phase D) deletes a `project_partners` row although only the admin may delete; kept unchanged until the student decides | Brief: every DELETE goes through admin actions | **Student to decide** |
+| 2026-12-30 | "Remove partner" (Phase D) is kept: it deletes only the link, as a correction while the project is still editable; the partner stays (option a) | The brief's "only the admin deletes" applies to records, not to correcting a link | Student |
+| 2026-12-30 | Dashboard (`page=stats`) for the gestionnaire, the admin and the institution (forced to its own `institution_id`); the porteur has none | Brief §2.8 + Phase F | Full prompt |
+| 2026-12-30 | Every figure is labelled snapshot (current status) or flow (status history); archived projects included; filters period / institution / region / programme / type, GET form | Brief §2.8 | Full prompt |
+| 2026-12-30 | Stage of an abandonment = `from_status` of its history row; stalled = intention / draft / preparation whose call has closed | Brief §2.8 ("abandoned with stage …") | Student to confirm (proposed by Claude) |
+| 2026-12-30 | Pipeline = projects that reached AT LEAST each stage (a direct declaration counts as having passed the earlier stages, so the funnel only goes down) | Brief: funnel intention → … → accepted | Student to confirm (proposed by Claude) |
+| 2026-12-30 | Submissions per year = year of `projects.submission_date` (also filled for direct declarations entered after the fact) | The history date of a late declaration is not the submission date | Student to confirm (proposed by Claude) |
+| 2026-12-30 | "Partners per region" = distinct foreign partners per **Algerian** region (continents come with the map in Phase G) | Region = the regions table used everywhere else | Student to confirm (proposed by Claude) |
+| 2026-12-30 | Charts drawn in SVG by `ChartView` (bars, pie, line, funnel); no Chart.js (Q7) | Constraint | Full prompt |
+| 2026-12-30 | Seed: two 2025 projects (P-2025-010 accepted, declared after the fact; P-2024-011 refused, full lifecycle) and two 2025 calls, so the yearly figures have more than one year and the "closed calls of previous years" option has something to show | Demo data | Student to confirm (proposed by Claude) |
 
 Pending decisions (see `docs/GAP_REPORT.md` §6): Q1–Q4, Q6–Q8.

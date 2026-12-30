@@ -32,8 +32,14 @@ class GestionnaireHomeView extends View
             <a class="btn btn-secondary" href="index.php?page=consult">Open the national table</a>
         </div>
 
+        <div class="panel">
+            <h2>Dashboard and analysis</h2>
+            <p class="muted">KPIs, pipeline, distributions, partners, failure causes, support needs and evaluator recommendations, with filters.</p>
+            <a class="btn btn-secondary" href="index.php?page=stats">Open the dashboard</a>
+        </div>
+
         <div class="placeholder-panel">
-            <p class="muted">The dashboard, failure analysis and partner map come in the next phases.</p>
+            <p class="muted">The partner map comes in the next phase.</p>
         </div>
         <?php
         $this->footer();

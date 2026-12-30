@@ -81,7 +81,9 @@ INSERT INTO calls (id, programme_id, title, year, open_date, close_date, result_
 (5, 5, 'Horizon Europe - 2027 call',   2027, '2026-12-10', '2027-04-15', '2027-10-01'),
 (6, 6, 'PRFU - 2026 call',             2026, '2026-01-10', '2026-03-31', '2026-06-15'),
 (7, 3, 'PHC Tassili - 2026 call',      2026, '2025-12-01', '2026-03-20', '2026-09-30'),
-(8, 4, 'PRIMA - 2026 call',            2026, '2025-11-10', '2026-02-20', '2026-07-15');
+(8, 4, 'PRIMA - 2026 call',            2026, '2025-11-10', '2026-02-20', '2026-07-15'),
+(9, 1, 'Erasmus+ KA171 - 2025 call',   2025, '2024-11-15', '2025-02-26', '2025-06-30'),
+(10, 4, 'PRIMA - 2025 call',           2025, '2024-11-10', '2025-02-20', '2025-07-15');
 
 INSERT INTO countries (id, iso2, name_fr, name_en, continent, lat, lng) VALUES
 (1, 'ES', 'Espagne',   'Spain',    'Europe',        40.463667, -3.749220),
@@ -149,7 +151,14 @@ INSERT INTO projects (id, reference, title, summary, project_type_id, scope, ins
    2, 'national', 4, 6, 6, 6, 'abandoned', NULL, NULL, NULL, NULL, NULL, 'institution', '2026-02-10 15:00:00', 9, '2026-02-10 15:00:00'),
 (9, 'P-2026-009', 'Joint master in data science',
    'Idea of a joint master''s degree with a foreign university. No partner found so far.',
-   4, NULL, 2, 7, NULL, NULL, 'abandoned', NULL, NULL, NULL, NULL, NULL, 'porteur', '2026-03-02 09:00:00', 7, '2026-03-01 11:00:00');
+   4, NULL, 2, 7, NULL, NULL, 'abandoned', NULL, NULL, NULL, NULL, NULL, 'porteur', '2026-03-02 09:00:00', 7, '2026-03-01 11:00:00'),
+-- Declared after the fact (the professor's point: some researchers only tell once the project is over).
+(10, 'P-2025-010', 'Doctoral mobility USTHB-Lund 2025',
+   'Erasmus+ mobility of doctoral students with Lund University, declared after the result was known.',
+   3, 'international', 1, 2, 1, 9, 'accepted', NULL, NULL, '2025-02-20', 'KA171-2025-USTHB-LUND', '2025-06-25', 'porteur', '2025-09-16 09:00:00', 2, '2025-09-15 10:00:00'),
+(11, 'P-2024-011', 'Date palm genomics consortium',
+   'Genomic selection of drought-tolerant date palm varieties with Mediterranean partners.',
+   1, 'international', 5, 8, 4, 10, 'refused', 250000.00, 'EUR', '2025-02-18', 'PRIMA-2025-S1-087', '2025-07-12', 'porteur', '2024-12-02 09:00:00', 8, '2024-12-01 09:30:00');
 
 -- P-2026-009 is archived by the gestionnaire (logical deletion): out of the lists, still in the statistics,
 -- and the only project the admin may really delete in the demo.
@@ -181,13 +190,22 @@ INSERT INTO project_status_history (project_id, from_status, to_status, changed_
 (8, NULL,          'draft',       9, 1, 'Created by the institution', '2026-02-10 15:00:00'),
 (8, 'draft',       'abandoned',   6, 0, 'Deadline passed', '2026-04-05 10:30:00'),
 (9, NULL,          'intention',   7, 0, NULL, '2026-03-01 11:00:00'),
-(9, 'intention',   'abandoned',   7, 0, 'No partner found', '2026-06-12 09:00:00');
+(9, 'intention',   'abandoned',   7, 0, 'No partner found', '2026-06-12 09:00:00'),
+(10, NULL,         'submitted',   2, 0, 'Direct declaration', '2025-09-15 10:00:00'),
+(10, 'submitted',  'accepted',    2, 0, 'Result communicated on 25 Jun 2025', '2025-09-15 10:00:00'),
+(11, NULL,         'intention',   8, 0, NULL, '2024-12-01 09:30:00'),
+(11, 'intention',  'draft',       8, 0, NULL, '2024-12-15 10:00:00'),
+(11, 'draft',      'preparation', 8, 0, NULL, '2025-01-10 14:00:00'),
+(11, 'preparation','submitted',   8, 0, NULL, '2025-02-18 16:00:00'),
+(11, 'submitted',  'refused',     8, 0, 'Result communicated on 12 Jul 2025', '2025-07-12 11:00:00');
 
 INSERT INTO project_failures (project_id, failure_reason_id, stage_at_failure, comment, recorded_by, recorded_at) VALUES
 (7, 2, 'evaluation',  'Only one partner from outside Algeria.',        5, '2026-07-10 12:00:00'),
 (7, 4, 'evaluation',  'Budget insufficiently justified.',              5, '2026-07-10 12:00:00'),
 (8, 3, 'draft',       'The PRFU call deadline has passed.',            6, '2026-04-05 10:30:00'),
-(9, 2, 'intention',   'No foreign partner identified.',                7, '2026-06-12 09:00:00');
+(9, 2, 'intention',   'No foreign partner identified.',                7, '2026-06-12 09:00:00'),
+(11, 6, 'submitted',  'Impact section below the threshold.',          8, '2025-07-12 11:00:00'),
+(11, 5, 'submitted',  'Field validation plan judged too weak.',       8, '2025-07-12 11:00:00');
 
 INSERT INTO project_support_needs (project_id, support_need_type_id, comment, requested_at) VALUES
 (1, 1, 'I am looking for a European university in agronomy.', '2026-11-20 10:15:00'),
@@ -201,7 +219,10 @@ INSERT INTO project_partners (project_id, partner_id, role) VALUES
 (4, 2, 'coordinator'),
 (5, 3, 'partner'),
 (6, 4, 'coordinator'),
-(7, 5, 'partner');
+(7, 5, 'partner'),
+(10, 2, 'coordinator'),
+(11, 5, 'partner'),
+(11, 1, 'coordinator');
 
 -- Demo rows only: the files do not exist (document upload comes in a later phase).
 -- The three files exist in uploads/ (small demo PDFs, sizes in bytes below).
@@ -213,7 +234,8 @@ INSERT INTO project_documents (project_id, doc_type, original_name, stored_name,
 INSERT INTO project_evaluations (project_id, kind, content, score, source, received_date, recorded_by) VALUES
 (7, 'comment',        'The consortium lacks Mediterranean anchoring and the work plan is not detailed enough.', 6.50, 'PRIMA panel', '2026-07-09', 5),
 (7, 'recommendation', 'Widen the consortium to at least three countries and detail the budget by work package.', NULL, 'PRIMA panel', '2026-07-09', 5),
-(6, 'comment',        'Well-constructed proposal with a solid inter-institutional agreement.', 8.80, 'Erasmus+ agency', '2026-06-27', 6);
+(6, 'comment',        'Well-constructed proposal with a solid inter-institutional agreement.', 8.80, 'Erasmus+ agency', '2026-06-27', 6),
+(11, 'recommendation', 'Add an industrial partner and a field validation work package before resubmitting.', NULL, 'PRIMA panel', '2025-07-10', 8);
 
 -- ---------------------------------------------------------------- site content (landing page)
 -- Carousel images are placeholders: replace the files in public/img/carousel/ (or the image_path values).

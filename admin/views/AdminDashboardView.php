@@ -41,6 +41,8 @@ class AdminDashboardView extends View
             <?php } ?>
         </div>
 
+        <p><a class="btn btn-secondary" href="index.php?page=stats">Open the full dashboard and analysis</a></p>
+
         <h2>Reference data</h2>
         <div class="actions">
             <?php foreach ($data['entities'] as $key => $label) { ?>

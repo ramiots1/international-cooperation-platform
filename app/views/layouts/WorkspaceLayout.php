@@ -19,11 +19,13 @@ class WorkspaceLayout extends Layout
         } elseif ($role === 'institution') {
             $menu['My institution'] = array('institution', 'index');
             $menu['Search projects'] = array('consult', 'index');
+            $menu['Statistics'] = array('stats', 'index');
         } elseif ($role === 'admin') {
             $menu['Dashboard'] = array('admin', 'dashboard');
         } elseif ($role === 'gestionnaire') {
             $menu['Dashboard'] = array('gestionnaire', 'dashboard');
             $menu['National table'] = array('consult', 'index');
+            $menu['Statistics'] = array('stats', 'index');
             $menu['Pending institutions'] = array('gestionnaire', 'institutions');
         }
         if ($role !== 'guest') {

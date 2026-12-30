@@ -15,7 +15,7 @@ class GestionnaireController extends Controller
         $this->redirect('gestionnaire', 'dashboard');
     }
 
-    // Home page. The national dashboard (KPIs, charts) comes in Phase F.
+    // Home page: shortcuts to the national table, the dashboard (StatisticsController) and pending institutions.
     public function dashboard()
     {
         $this->requireRole('gestionnaire');
