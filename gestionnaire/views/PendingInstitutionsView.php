@@ -30,21 +30,21 @@ class PendingInstitutionsView extends View
                     <tbody>
                     <?php foreach ($data['pending'] as $row) { ?>
                         <tr>
-                            <td><strong><?php echo $this->e($row['acronym']); ?></strong><br><?php echo $this->e($row['name']); ?></td>
-                            <td><?php echo $this->e(self::$typeLabels[$row['type']]); ?></td>
-                            <td><?php echo $this->e(($row['wilaya'] === null ? '-' : $row['wilaya']) . ' / ' . $row['region_name']); ?></td>
+                            <td><strong><?= $this->e($row['acronym']) ?></strong><br><?= $this->e($row['name']) ?></td>
+                            <td><?= $this->e(self::$typeLabels[$row['type']]) ?></td>
+                            <td><?= $this->e(($row['wilaya'] === null ? '-' : $row['wilaya']) . ' / ' . $row['region_name']) ?></td>
                             <td>
                                 <?php if ($row['username'] === null) { ?>
                                     <span class="muted">No contact account</span>
                                 <?php } else { ?>
-                                    <?php echo $this->e($row['first_name'] . ' ' . $row['last_name']); ?><br>
-                                    <span class="muted"><?php echo $this->e($row['email']); ?></span>
+                                    <?= $this->e($row['first_name'] . ' ' . $row['last_name']) ?><br>
+                                    <span class="muted"><?= $this->e($row['email']) ?></span>
                                 <?php } ?>
                             </td>
-                            <td><?php echo $this->e($row['created_at'] === null ? '-' : formatDateTime($row['created_at'])); ?></td>
+                            <td><?= $this->e($row['created_at'] === null ? '-' : formatDateTime($row['created_at'])) ?></td>
                             <td>
-                                <form method="post" class="inline-form" action="index.php?page=gestionnaire&amp;action=decideInstitution&amp;id=<?php echo $this->e($row['id']); ?>">
-                                    <?php echo Csrf::field(); ?>
+                                <form method="post" class="inline-form" action="index.php?page=gestionnaire&amp;action=decideInstitution&amp;id=<?= $this->e($row['id']) ?>">
+                                    <?= Csrf::field() ?>
                                     <button type="submit" name="decision" value="verify" class="btn btn-small">Verify</button>
                                     <button type="submit" name="decision" value="reject" class="btn btn-small btn-outline">Reject</button>
                                 </form>

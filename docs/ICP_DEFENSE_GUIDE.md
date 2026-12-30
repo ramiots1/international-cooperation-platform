@@ -447,6 +447,16 @@ The file gets a random name in `public/img/carousel/uploads/`. The old image is 
 - Site contents → replace slide 1 with a JPG → see the landing page.
 - Audit log → filter "delete user".
 
+### Views as templates (after Phase H)
+
+The professor considers `echo` outdated, so every view and layout was rewritten in template style:
+- a value is printed with `<?= $this->e($x) ?>` (the short echo tag, always available since PHP 5.4);
+- loops and conditions stay in `<?php foreach (...) { ?> ... <?php } ?>`;
+- no HTML is built inside a PHP string any more (`StatusBadge`, `ChartView`, the statistics tables, the audit pager, the institution's project links, `fieldError`...);
+- `ChartView` first computes the numbers (positions, widths, the pie arcs in `pieSlices()`), then prints one SVG template.
+
+Check: 50 pages for 5 roles were saved before and after. With CSRF tokens and the whitespace between tags removed, all 50 are identical; the form-error and long-JSON cases were checked separately. Zero PHP notices.
+
 ---
 ## 8. Honest status and limits
 
@@ -488,6 +498,7 @@ All phases are done. Before the demo: fresh import, rehearse `docs/DEMO.md`, ask
 22. **How is the map protected against injected HTML?** The server returns JSON; `map.js` writes every value with `.text()` or `textContent` and only uses URLs built by the server.
 23. **How do you know a reference row is "unused" before deleting it?** I let the database decide: every reference is a foreign key with ON DELETE RESTRICT, so the DELETE fails if anything points to the row. The code catches that error and proposes deactivation instead. No list of tables to maintain by hand.
 24. **Why not accept SVG for the carousel?** An SVG file is XML that can contain `<script>`. Only JPG, PNG and WEBP are accepted, checked by extension and by content.
+25. **Why `<?= ?>` and not `echo`?** The view is an HTML file with holes: the markup stays readable as HTML, and each hole prints one escaped value. Building HTML in PHP strings mixes quotes from two languages and makes it easy to forget `e()`.
 
 ---
 

@@ -46,31 +46,31 @@ class WorkspaceLayout extends Layout
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?php echo e($title . ' - ' . APP_NAME); ?></title>
+    <title><?= e($title . ' - ' . APP_NAME) ?></title>
     <?php foreach (self::stylesheets($extraStyles) as $style) { ?>
-    <link rel="stylesheet" href="public/css/<?php echo $style; ?>.css">
+    <link rel="stylesheet" href="public/css/<?= $style ?>.css">
     <?php } ?>
 </head>
-<body class="theme-<?php echo e(static::$theme); ?>">
+<body class="theme-<?= e(static::$theme) ?>">
 <header class="ws-header">
     <div class="container ws-header-inner">
         <a class="brand" href="index.php?page=home" aria-label="ICP home">
             <span class="brand-mark">ICP</span>
-            <span class="area-label"><?php echo e(static::$areaLabel); ?></span>
+            <span class="area-label"><?= e(static::$areaLabel) ?></span>
         </a>
         <input type="checkbox" id="nav-toggle" class="nav-toggle">
         <label for="nav-toggle" class="nav-burger" aria-label="Open the menu"><span></span><span></span><span></span></label>
         <nav class="ws-nav" aria-label="Main navigation">
             <ul>
                 <?php foreach (static::menu($role) as $label => $target) { ?>
-                <li><a href="index.php?page=<?php echo e($target[0]); ?>&amp;action=<?php echo e($target[1]); ?>"><?php echo e($label); ?></a></li>
+                <li><a href="index.php?page=<?= e($target[0]) ?>&amp;action=<?= e($target[1]) ?>"><?= e($label) ?></a></li>
                 <?php } ?>
             </ul>
             <?php if ($user !== null) { ?>
             <div class="ws-user">
-                <span><?php echo e($user['name']); ?></span>
+                <span><?= e($user['name']) ?></span>
                 <form method="post" action="index.php?page=auth&amp;action=logout">
-                    <?php echo Csrf::field(); ?>
+                    <?= Csrf::field() ?>
                     <button type="submit" class="btn btn-small btn-gold">Log out</button>
                 </form>
             </div>
@@ -88,12 +88,12 @@ class WorkspaceLayout extends Layout
         ?>
 </main>
 <footer class="ws-footer">
-    <div class="container"><p>&copy; <?php echo date('Y'); ?> ICP</p></div>
+    <div class="container"><p>&copy; <?= date('Y') ?> ICP</p></div>
 </footer>
 <?php if (!empty($scripts)) { ?>
 <script src="public/js/vendor/jquery.min.js"></script>
 <?php foreach ($scripts as $script) { ?>
-<script src="public/js/<?php echo $script; ?>.js"></script>
+<script src="public/js/<?= $script ?>.js"></script>
 <?php } } ?>
 </body>
 </html>

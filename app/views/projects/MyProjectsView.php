@@ -24,9 +24,9 @@ class MyProjectsView extends View
 
         <div class="tiles">
             <?php foreach (self::$statuses as $status) { ?>
-                <div class="tile tile-<?php echo $this->e($status); ?>">
-                    <span class="count"><?php echo isset($data['counts'][$status]) ? (int) $data['counts'][$status] : 0; ?></span>
-                    <span class="label"><?php echo $this->e(statusLabel($status)); ?></span>
+                <div class="tile tile-<?= $this->e($status) ?>">
+                    <span class="count"><?= isset($data['counts'][$status]) ? (int) $data['counts'][$status] : 0 ?></span>
+                    <span class="label"><?= $this->e(statusLabel($status)) ?></span>
                 </div>
             <?php } ?>
         </div>
@@ -42,16 +42,16 @@ class MyProjectsView extends View
                     <tbody>
                     <?php foreach ($data['projects'] as $project) { ?>
                         <tr>
-                            <td><?php echo $this->e($project['reference']); ?></td>
+                            <td><?= $this->e($project['reference']) ?></td>
                             <td>
-                                <a href="index.php?page=project&amp;action=show&amp;id=<?php echo $this->e($project['id']); ?>"><?php echo $this->e($project['title']); ?></a>
+                                <a href="index.php?page=project&amp;action=show&amp;id=<?= $this->e($project['id']) ?>"><?= $this->e($project['title']) ?></a>
                                 <?php if ($project['origin'] === 'institution') { ?>
                                     <br><span class="muted">Created by the institution</span>
                                 <?php } ?>
                             </td>
-                            <td><?php echo $this->e($project['type_name']); ?></td>
+                            <td><?= $this->e($project['type_name']) ?></td>
                             <td><?php StatusBadge::render($project['status']); ?></td>
-                            <td><?php echo $this->e(formatDateTime($project['updated_at'])); ?></td>
+                            <td><?= $this->e(formatDateTime($project['updated_at'])) ?></td>
                             <td><?php $this->nextAction($project); ?></td>
                         </tr>
                     <?php } ?>
@@ -63,20 +63,19 @@ class MyProjectsView extends View
         $this->footer();
     }
 
-    // The next possible action for the holder, according to the status.
+    // The next possible action for the holder, according to the status: array(action, label).
+    private static $nextActions = array(
+        'intention'   => array('show', 'Convert to a draft'),
+        'draft'       => array('edit', 'Continue the draft'),
+        'preparation' => array('show', 'Declare the submission'),
+        'submitted'   => array('show', 'Update the status'),
+        'evaluation'  => array('show', 'Update the status'),
+    );
+
     private function nextAction(array $project)
     {
-        $id = $this->e($project['id']);
-        if ($project['status'] === 'intention') {
-            echo '<a href="index.php?page=project&amp;action=show&amp;id=' . $id . '">Convert to a draft</a>';
-        } elseif ($project['status'] === 'draft') {
-            echo '<a href="index.php?page=project&amp;action=edit&amp;id=' . $id . '">Continue the draft</a>';
-        } elseif ($project['status'] === 'preparation') {
-            echo '<a href="index.php?page=project&amp;action=show&amp;id=' . $id . '">Declare the submission</a>';
-        } elseif ($project['status'] === 'submitted' || $project['status'] === 'evaluation') {
-            echo '<a href="index.php?page=project&amp;action=show&amp;id=' . $id . '">Update the status</a>';
-        } else {
-            echo '<a href="index.php?page=project&amp;action=show&amp;id=' . $id . '">View</a>';
-        }
+        $status = $project['status'];
+        list($action, $label) = isset(self::$nextActions[$status]) ? self::$nextActions[$status] : array('show', 'View');
+        ?><a href="index.php?page=project&amp;action=<?= $this->e($action) ?>&amp;id=<?= $this->e($project['id']) ?>"><?= $this->e($label) ?></a><?php
     }
 }

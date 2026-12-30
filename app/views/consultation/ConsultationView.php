@@ -16,7 +16,7 @@ class ConsultationView extends View
         $this->header($data['title'], array('dashboard', 'tables', 'forms'));
         ?>
         <div class="page-head">
-            <h1><?php echo $this->e($data['title']); ?></h1>
+            <h1><?= $this->e($data['title']) ?></h1>
         </div>
         <p class="muted">Projects of open calls come first. Projects of calls closed in earlier years are shown only on request.</p>
 
@@ -24,7 +24,7 @@ class ConsultationView extends View
             <input type="hidden" name="page" value="consult">
             <div class="form-row filter-wide">
                 <label for="q">Search (title, institution, holder, programme)</label>
-                <input type="search" id="q" name="q" maxlength="100" value="<?php echo $this->e($f['q']); ?>">
+                <input type="search" id="q" name="q" maxlength="100" value="<?= $this->e($f['q']) ?>">
             </div>
             <?php $this->select('type_id', 'Type', $o['types'], 'name', $f['type_id']); ?>
             <div class="form-row">
@@ -32,7 +32,7 @@ class ConsultationView extends View
                 <select id="status" name="status">
                     <option value="">All</option>
                     <?php foreach ($o['statuses'] as $status) { ?>
-                        <option value="<?php echo $this->e($status); ?>" <?php echo $f['status'] === $status ? 'selected' : ''; ?>><?php echo $this->e(statusLabel($status)); ?></option>
+                        <option value="<?= $this->e($status) ?>" <?= $f['status'] === $status ? 'selected' : '' ?>><?= $this->e(statusLabel($status)) ?></option>
                     <?php } ?>
                 </select>
             </div>
@@ -41,7 +41,7 @@ class ConsultationView extends View
                 <select id="result" name="result">
                     <option value="">All</option>
                     <?php foreach ($o['results'] as $value => $label) { ?>
-                        <option value="<?php echo $this->e($value); ?>" <?php echo $f['result'] === $value ? 'selected' : ''; ?>><?php echo $this->e($label); ?></option>
+                        <option value="<?= $this->e($value) ?>" <?= $f['result'] === $value ? 'selected' : '' ?>><?= $this->e($label) ?></option>
                     <?php } ?>
                 </select>
             </div>
@@ -52,19 +52,19 @@ class ConsultationView extends View
             <?php } ?>
             <div class="form-row">
                 <label for="year_from">Year from</label>
-                <input type="number" id="year_from" name="year_from" min="2000" max="2100" value="<?php echo $this->e($f['year_from']); ?>">
+                <input type="number" id="year_from" name="year_from" min="2000" max="2100" value="<?= $this->e($f['year_from']) ?>">
             </div>
             <div class="form-row">
                 <label for="year_to">Year to</label>
-                <input type="number" id="year_to" name="year_to" min="2000" max="2100" value="<?php echo $this->e($f['year_to']); ?>">
+                <input type="number" id="year_to" name="year_to" min="2000" max="2100" value="<?= $this->e($f['year_to']) ?>">
             </div>
             <div class="check-row filter-wide">
-                <input type="checkbox" id="show_closed" name="show_closed" value="1" <?php echo $f['show_closed'] ? 'checked' : ''; ?>>
+                <input type="checkbox" id="show_closed" name="show_closed" value="1" <?= $f['show_closed'] ? 'checked' : '' ?>>
                 <label for="show_closed">Show the closed calls of previous years</label>
             </div>
             <?php if ($data['isNational']) { ?>
                 <div class="check-row filter-wide">
-                    <input type="checkbox" id="archived" name="archived" value="1" <?php echo $f['archived'] ? 'checked' : ''; ?>>
+                    <input type="checkbox" id="archived" name="archived" value="1" <?= $f['archived'] ? 'checked' : '' ?>>
                     <label for="archived">Show the archived projects instead</label>
                 </div>
             <?php } ?>
@@ -74,7 +74,7 @@ class ConsultationView extends View
             </div>
         </form>
 
-        <p class="muted" id="consult-total"><?php echo (int) $data['total']; ?> project(s)</p>
+        <p class="muted" id="consult-total"><?= (int) $data['total'] ?> project(s)</p>
         <div class="table-wrap">
             <table class="data-table">
                 <thead>
@@ -83,21 +83,21 @@ class ConsultationView extends View
                 <tbody id="consult-rows">
                 <?php foreach ($data['rows'] as $row) { ?>
                     <tr>
-                        <td><?php echo $this->e($row['reference']); ?></td>
-                        <td><a href="<?php echo $this->e($row['url']); ?>"><?php echo $this->e($row['title']); ?></a></td>
-                        <td><?php echo $this->e($row['institution']); ?></td>
-                        <td><?php echo $this->e($row['holder']); ?></td>
-                        <td><?php echo $this->e($row['type']); ?></td>
-                        <td><?php echo $this->e($row['programme']); ?></td>
-                        <td><?php echo $this->e($row['call']); ?></td>
-                        <td><?php echo (int) $row['year']; ?></td>
+                        <td><?= $this->e($row['reference']) ?></td>
+                        <td><a href="<?= $this->e($row['url']) ?>"><?= $this->e($row['title']) ?></a></td>
+                        <td><?= $this->e($row['institution']) ?></td>
+                        <td><?= $this->e($row['holder']) ?></td>
+                        <td><?= $this->e($row['type']) ?></td>
+                        <td><?= $this->e($row['programme']) ?></td>
+                        <td><?= $this->e($row['call']) ?></td>
+                        <td><?= (int) $row['year'] ?></td>
                         <td><?php StatusBadge::render($row['status']); ?></td>
                     </tr>
                 <?php } ?>
                 </tbody>
             </table>
         </div>
-        <p id="consult-empty" class="panel" <?php echo empty($data['rows']) ? '' : 'hidden'; ?>>No project matches these filters.</p>
+        <p id="consult-empty" class="panel" <?= empty($data['rows']) ? '' : 'hidden' ?>>No project matches these filters.</p>
         <?php $this->pager($data); ?>
         <?php
         $this->footer(array('consultation'));
@@ -107,11 +107,11 @@ class ConsultationView extends View
     {
         ?>
         <div class="form-row">
-            <label for="<?php echo $this->e($name); ?>"><?php echo $this->e($label); ?></label>
-            <select id="<?php echo $this->e($name); ?>" name="<?php echo $this->e($name); ?>">
+            <label for="<?= $this->e($name) ?>"><?= $this->e($label) ?></label>
+            <select id="<?= $this->e($name) ?>" name="<?= $this->e($name) ?>">
                 <option value="">All</option>
                 <?php foreach ($rows as $row) { ?>
-                    <option value="<?php echo $this->e($row['id']); ?>" <?php echo $selected === (int) $row['id'] ? 'selected' : ''; ?>><?php echo $this->e($row[$column]); ?></option>
+                    <option value="<?= $this->e($row['id']) ?>" <?= $selected === (int) $row['id'] ? 'selected' : '' ?>><?= $this->e($row[$column]) ?></option>
                 <?php } ?>
             </select>
         </div>
@@ -125,8 +125,8 @@ class ConsultationView extends View
         ?>
         <nav class="pager" id="consult-pager" aria-label="Pages">
             <?php for ($i = 1; $i <= $pages; $i++) { ?>
-                <a href="index.php?<?php echo $this->e($data['query'] . '&p=' . $i); ?>" data-page="<?php echo $i; ?>"
-                   class="<?php echo $i === $data['page'] ? 'current' : ''; ?>"><?php echo $i; ?></a>
+                <a href="index.php?<?= $this->e($data['query'] . '&p=' . $i) ?>" data-page="<?= $i ?>"
+                   class="<?= $i === $data['page'] ? 'current' : '' ?>"><?= $i ?></a>
             <?php } ?>
         </nav>
         <?php

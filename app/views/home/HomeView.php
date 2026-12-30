@@ -15,17 +15,17 @@ class HomeView extends View
                     <p>A national platform dedicated to monitoring international cooperation and research projects across Algerian higher education institutions.</p>
                     <div class="hero-actions">
                         <a class="btn btn-gold" href="#about">Explore the Platform</a>
-                        <a class="btn btn-outline" href="<?php echo $this->e($workspace); ?>">Access Your Workspace</a>
+                        <a class="btn btn-outline" href="<?= $this->e($workspace) ?>">Access Your Workspace</a>
                     </div>
                 </div>
                 <div class="hero-media">
                     <div class="carousel" role="region" aria-label="Platform highlights">
                         <?php foreach ($data['slides'] as $slide) { ?>
                         <figure class="slide">
-                            <img src="<?php echo $this->e($slide['image_path']); ?>" alt="">
+                            <img src="<?= $this->e($slide['image_path']) ?>" alt="">
                             <figcaption>
-                                <strong><?php echo $this->e($slide['title']); ?></strong>
-                                <span><?php echo $this->e($slide['body']); ?></span>
+                                <strong><?= $this->e($slide['title']) ?></strong>
+                                <span><?= $this->e($slide['body']) ?></span>
                             </figcaption>
                         </figure>
                         <?php } ?>
@@ -38,8 +38,8 @@ class HomeView extends View
             <div class="container">
                 <div class="section-head">
                     <span class="eyebrow">About ICP</span>
-                    <h2><?php echo $this->e($data['intro']['title']); ?></h2>
-                    <p><?php echo $this->e($data['intro']['body']); ?></p>
+                    <h2><?= $this->e($data['intro']['title']) ?></h2>
+                    <p><?= $this->e($data['intro']['body']) ?></p>
                 </div>
                 <ul class="highlights">
                     <li class="highlight"><span class="num">01</span><h3>Centralized Project Information</h3><p>One shared record for ideas, drafts, submissions and outcomes.</p></li>
@@ -94,7 +94,7 @@ class HomeView extends View
             <div class="container">
                 <h2>Turn Research Intentions into Measurable Progress.</h2>
                 <p>Join a connected national ecosystem for international research and cooperation.</p>
-                <a class="btn btn-gold" href="<?php echo $this->e($workspace); ?>">Access the Platform</a>
+                <a class="btn btn-gold" href="<?= $this->e($workspace) ?>">Access the Platform</a>
             </div>
         </section>
         <?php

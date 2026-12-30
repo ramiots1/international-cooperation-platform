@@ -22,14 +22,14 @@ class PartnerDirectoryView extends View
             <input type="hidden" name="page" value="partner">
             <div class="form-row">
                 <label for="q">Name</label>
-                <input type="text" id="q" name="q" maxlength="100" value="<?php echo $this->e($filters['q']); ?>">
+                <input type="text" id="q" name="q" maxlength="100" value="<?= $this->e($filters['q']) ?>">
             </div>
             <div class="form-row">
                 <label for="country_id">Country</label>
                 <select id="country_id" name="country_id">
                     <option value="">All</option>
                     <?php foreach ($data['countries'] as $country) { ?>
-                        <option value="<?php echo $this->e($country['id']); ?>" <?php echo $filters['country_id'] === (int) $country['id'] ? 'selected' : ''; ?>><?php echo $this->e($country['name_en']); ?></option>
+                        <option value="<?= $this->e($country['id']) ?>" <?= $filters['country_id'] === (int) $country['id'] ? 'selected' : '' ?>><?= $this->e($country['name_en']) ?></option>
                     <?php } ?>
                 </select>
             </div>
@@ -38,7 +38,7 @@ class PartnerDirectoryView extends View
                 <select id="continent" name="continent">
                     <option value="">All</option>
                     <?php foreach ($data['continents'] as $continent) { ?>
-                        <option value="<?php echo $this->e($continent); ?>" <?php echo $filters['continent'] === $continent ? 'selected' : ''; ?>><?php echo $this->e($continent); ?></option>
+                        <option value="<?= $this->e($continent) ?>" <?= $filters['continent'] === $continent ? 'selected' : '' ?>><?= $this->e($continent) ?></option>
                     <?php } ?>
                 </select>
             </div>
@@ -47,7 +47,7 @@ class PartnerDirectoryView extends View
                 <select id="partner_type" name="partner_type">
                     <option value="">All</option>
                     <?php foreach ($data['types'] as $value => $label) { ?>
-                        <option value="<?php echo $this->e($value); ?>" <?php echo $filters['partner_type'] === $value ? 'selected' : ''; ?>><?php echo $this->e($label); ?></option>
+                        <option value="<?= $this->e($value) ?>" <?= $filters['partner_type'] === $value ? 'selected' : '' ?>><?= $this->e($label) ?></option>
                     <?php } ?>
                 </select>
             </div>
@@ -56,7 +56,7 @@ class PartnerDirectoryView extends View
                 <select id="programme_id" name="programme_id">
                     <option value="">All</option>
                     <?php foreach ($data['programmes'] as $programme) { ?>
-                        <option value="<?php echo $this->e($programme['id']); ?>" <?php echo $filters['programme_id'] === (int) $programme['id'] ? 'selected' : ''; ?>><?php echo $this->e($programme['acronym']); ?></option>
+                        <option value="<?= $this->e($programme['id']) ?>" <?= $filters['programme_id'] === (int) $programme['id'] ? 'selected' : '' ?>><?= $this->e($programme['acronym']) ?></option>
                     <?php } ?>
                 </select>
             </div>
@@ -65,17 +65,17 @@ class PartnerDirectoryView extends View
                 <select id="institution_id" name="institution_id">
                     <option value="">All</option>
                     <?php foreach ($data['institutions'] as $institution) { ?>
-                        <option value="<?php echo $this->e($institution['id']); ?>" <?php echo $filters['institution_id'] === (int) $institution['id'] ? 'selected' : ''; ?>><?php echo $this->e($institution['acronym']); ?></option>
+                        <option value="<?= $this->e($institution['id']) ?>" <?= $filters['institution_id'] === (int) $institution['id'] ? 'selected' : '' ?>><?= $this->e($institution['acronym']) ?></option>
                     <?php } ?>
                 </select>
             </div>
             <div class="form-row">
                 <label for="year_from">Year from</label>
-                <input type="number" id="year_from" name="year_from" min="2000" max="2100" value="<?php echo $this->e($filters['year_from']); ?>">
+                <input type="number" id="year_from" name="year_from" min="2000" max="2100" value="<?= $this->e($filters['year_from']) ?>">
             </div>
             <div class="form-row">
                 <label for="year_to">Year to</label>
-                <input type="number" id="year_to" name="year_to" min="2000" max="2100" value="<?php echo $this->e($filters['year_to']); ?>">
+                <input type="number" id="year_to" name="year_to" min="2000" max="2100" value="<?= $this->e($filters['year_to']) ?>">
             </div>
             <button type="submit" class="btn btn-secondary">Filter</button>
             <a class="btn btn-outline" href="index.php?page=partner">Reset</a>
@@ -92,20 +92,20 @@ class PartnerDirectoryView extends View
                     <tbody>
                     <?php foreach ($data['partners'] as $partner) { ?>
                         <tr>
-                            <td><a href="index.php?page=partner&amp;action=show&amp;id=<?php echo $this->e($partner['id']); ?>"><?php echo $this->e($partner['name']); ?></a></td>
-                            <td><?php echo $this->e($partner['country']); ?></td>
-                            <td><?php echo $this->e($partner['city'] === null ? '-' : $partner['city']); ?></td>
-                            <td><?php echo $this->e($data['types'][$partner['partner_type']]); ?></td>
-                            <td><?php echo (int) $partner['projects_total']; ?></td>
-                            <td><?php echo (int) $partner['projects_submitted']; ?></td>
-                            <td><?php echo (int) $partner['projects_accepted']; ?></td>
-                            <td><?php echo (int) $partner['institutions_total']; ?></td>
+                            <td><a href="index.php?page=partner&amp;action=show&amp;id=<?= $this->e($partner['id']) ?>"><?= $this->e($partner['name']) ?></a></td>
+                            <td><?= $this->e($partner['country']) ?></td>
+                            <td><?= $this->e($partner['city'] === null ? '-' : $partner['city']) ?></td>
+                            <td><?= $this->e($data['types'][$partner['partner_type']]) ?></td>
+                            <td><?= (int) $partner['projects_total'] ?></td>
+                            <td><?= (int) $partner['projects_submitted'] ?></td>
+                            <td><?= (int) $partner['projects_accepted'] ?></td>
+                            <td><?= (int) $partner['institutions_total'] ?></td>
                         </tr>
                     <?php } ?>
                     </tbody>
                 </table>
             </div>
-            <p class="muted"><?php echo count($data['partners']); ?> partner(s). "Submitted" counts the projects declared submitted or later.</p>
+            <p class="muted"><?= count($data['partners']) ?> partner(s). "Submitted" counts the projects declared submitted or later.</p>
         <?php } ?>
         <?php
         $this->footer();

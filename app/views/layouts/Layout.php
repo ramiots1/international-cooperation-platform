@@ -32,9 +32,9 @@ class Layout
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?php echo e($title . ' - ' . APP_NAME); ?></title>
+    <title><?= e($title . ' - ' . APP_NAME) ?></title>
     <?php foreach (self::stylesheets($extraStyles) as $style) { ?>
-    <link rel="stylesheet" href="public/css/<?php echo $style; ?>.css">
+    <link rel="stylesheet" href="public/css/<?= $style ?>.css">
     <?php } ?>
 </head>
 <body>
@@ -49,15 +49,15 @@ class Layout
         <nav class="main-nav" aria-label="Main navigation">
             <ul class="nav-links">
                 <?php foreach (self::$links as $label => $anchor) { ?>
-                <li><a href="index.php?page=home#<?php echo e($anchor); ?>"><?php echo e($label); ?></a></li>
+                <li><a href="index.php?page=home#<?= e($anchor) ?>"><?= e($label) ?></a></li>
                 <?php } ?>
             </ul>
             <div class="nav-actions">
                 <?php if (Auth::check()) {
                     $home = Auth::homeFor(Auth::user()['role']); ?>
-                    <a class="btn btn-small btn-outline" href="index.php?page=<?php echo e($home[0]); ?>&amp;action=<?php echo e($home[1]); ?>">My workspace</a>
+                    <a class="btn btn-small btn-outline" href="index.php?page=<?= e($home[0]) ?>&amp;action=<?= e($home[1]) ?>">My workspace</a>
                     <form method="post" action="index.php?page=auth&amp;action=logout">
-                        <?php echo Csrf::field(); ?>
+                        <?= Csrf::field() ?>
                         <button type="submit" class="btn btn-small btn-gold">Log out</button>
                     </form>
                 <?php } else { ?>
@@ -87,7 +87,7 @@ class Layout
             <h3>Quick navigation</h3>
             <ul>
                 <?php foreach (self::$links as $label => $anchor) { ?>
-                <li><a href="index.php?page=home#<?php echo e($anchor); ?>"><?php echo e($label); ?></a></li>
+                <li><a href="index.php?page=home#<?= e($anchor) ?>"><?= e($label) ?></a></li>
                 <?php } ?>
             </ul>
         </div>
@@ -100,13 +100,13 @@ class Layout
         </div>
     </div>
     <div class="container footer-bottom">
-        <p>&copy; <?php echo date('Y'); ?> ICP. All rights reserved.</p>
+        <p>&copy; <?= date('Y') ?> ICP. All rights reserved.</p>
     </div>
 </footer>
 <?php if (!empty($scripts)) { ?>
 <script src="public/js/vendor/jquery.min.js"></script>
 <?php foreach ($scripts as $script) { ?>
-<script src="public/js/<?php echo $script; ?>.js"></script>
+<script src="public/js/<?= $script ?>.js"></script>
 <?php } } ?>
 </body>
 </html>

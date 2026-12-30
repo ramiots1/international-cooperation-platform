@@ -15,16 +15,16 @@ class ReferenceView extends View
         <h1>Reference data</h1>
         <ul class="ref-tabs">
             <?php foreach ($data['entities'] as $key => $label) { ?>
-                <li><a class="<?php echo $key === $data['entity'] ? 'active' : ''; ?>"
-                       href="index.php?page=admin&amp;action=reference&amp;entity=<?php echo $this->e($key); ?>"><?php echo $this->e($label); ?></a></li>
+                <li><a class="<?= $key === $data['entity'] ? 'active' : '' ?>"
+                       href="index.php?page=admin&amp;action=reference&amp;entity=<?= $this->e($key) ?>"><?= $this->e($label) ?></a></li>
             <?php } ?>
         </ul>
 
-        <div id="reference-app" data-entity="<?php echo $this->e($data['entity']); ?>" data-csrf="<?php echo $this->e($data['csrf']); ?>">
+        <div id="reference-app" data-entity="<?= $this->e($data['entity']) ?>" data-csrf="<?= $this->e($data['csrf']) ?>">
             <div id="ref-message" class="flash" role="alert" style="display:none"></div>
 
             <div class="page-head">
-                <h2 id="ref-title"><?php echo $this->e($data['title']); ?></h2>
+                <h2 id="ref-title"><?= $this->e($data['title']) ?></h2>
                 <button type="button" id="ref-add" class="btn btn-secondary">Add a record</button>
             </div>
 

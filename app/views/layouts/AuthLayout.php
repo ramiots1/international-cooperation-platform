@@ -14,9 +14,9 @@ class AuthLayout
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?php echo e($title . ' - ' . APP_NAME); ?></title>
+    <title><?= e($title . ' - ' . APP_NAME) ?></title>
     <?php foreach ($styles as $style) { ?>
-    <link rel="stylesheet" href="public/css/<?php echo $style; ?>.css">
+    <link rel="stylesheet" href="public/css/<?= $style ?>.css">
     <?php } ?>
 </head>
 <body class="auth-body">
@@ -48,7 +48,7 @@ class AuthLayout
 </div>
 <script src="public/js/vendor/jquery.min.js"></script>
 <?php foreach ($scripts as $script) { ?>
-<script src="public/js/<?php echo $script; ?>.js"></script>
+<script src="public/js/<?= $script ?>.js"></script>
 <?php } ?>
 </body>
 </html>

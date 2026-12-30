@@ -11,7 +11,7 @@ class FlashMessage
         $message = $_SESSION['flash']['message'];
         unset($_SESSION['flash']);
         ?>
-        <div class="flash flash-<?php echo $type; ?>" role="alert"><?php echo e($message); ?></div>
+        <div class="flash flash-<?= $type ?>" role="alert"><?= e($message) ?></div>
         <?php
     }
 }

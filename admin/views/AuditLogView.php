@@ -15,7 +15,7 @@ class AuditLogView extends View
         $this->header($data['title'], array('dashboard', 'tables', 'forms'));
         ?>
         <div class="page-head">
-            <h1><?php echo $this->e($data['title']); ?></h1>
+            <h1><?= $this->e($data['title']) ?></h1>
         </div>
         <p class="muted">Every sensitive action is recorded here and can never be changed: account validations, institution verifications, actions on behalf of a researcher, reference data, archiving and real deletions.</p>
 
@@ -28,7 +28,7 @@ class AuditLogView extends View
                 <select id="user_id" name="user_id">
                     <option value="">Anyone</option>
                     <?php foreach ($o['authors'] as $author) { ?>
-                        <option value="<?php echo $this->e($author['id']); ?>" <?php echo $f['user_id'] === (int) $author['id'] ? 'selected' : ''; ?>><?php echo $this->e($author['username']); ?></option>
+                        <option value="<?= $this->e($author['id']) ?>" <?= $f['user_id'] === (int) $author['id'] ? 'selected' : '' ?>><?= $this->e($author['username']) ?></option>
                     <?php } ?>
                 </select>
             </div>
@@ -38,20 +38,20 @@ class AuditLogView extends View
             </div>
         </form>
 
-        <p class="muted"><?php echo (int) $data['total']; ?> entr<?php echo $data['total'] === 1 ? 'y' : 'ies'; ?></p>
+        <p class="muted"><?= (int) $data['total'] ?> entr<?= $data['total'] === 1 ? 'y' : 'ies' ?></p>
         <div class="table-wrap">
             <table class="data-table audit-table">
                 <thead><tr><th>Date</th><th>By</th><th>Action</th><th>Data</th><th>Before</th><th>After</th><th>IP</th></tr></thead>
                 <tbody>
                 <?php foreach ($data['rows'] as $row) { ?>
                     <tr>
-                        <td><?php echo $this->e(formatDateTime($row['created_at'])); ?></td>
-                        <td><?php echo $this->e($row['username']); ?></td>
-                        <td><?php echo $this->e(str_replace('_', ' ', $row['action'])); ?></td>
-                        <td><?php echo $this->e($row['entity'] . ($row['entity_id'] !== null ? ' #' . $row['entity_id'] : '')); ?></td>
+                        <td><?= $this->e(formatDateTime($row['created_at'])) ?></td>
+                        <td><?= $this->e($row['username']) ?></td>
+                        <td><?= $this->e(str_replace('_', ' ', $row['action'])) ?></td>
+                        <td><?= $this->e($row['entity'] . ($row['entity_id'] !== null ? ' #' . $row['entity_id'] : '')) ?></td>
                         <td><?php $this->values($row['old_values']); ?></td>
                         <td><?php $this->values($row['new_values']); ?></td>
-                        <td><?php echo $this->e($row['ip']); ?></td>
+                        <td><?= $this->e($row['ip']) ?></td>
                     </tr>
                 <?php } ?>
                 <?php if (empty($data['rows'])) { ?>
@@ -69,11 +69,11 @@ class AuditLogView extends View
     {
         ?>
         <div class="form-row">
-            <label for="<?php echo $this->e($name); ?>"><?php echo $this->e($label); ?></label>
-            <select id="<?php echo $this->e($name); ?>" name="<?php echo $this->e($name); ?>">
+            <label for="<?= $this->e($name) ?>"><?= $this->e($label) ?></label>
+            <select id="<?= $this->e($name) ?>" name="<?= $this->e($name) ?>">
                 <option value="">All</option>
                 <?php foreach ($values as $value) { ?>
-                    <option value="<?php echo $this->e($value); ?>" <?php echo $selected === $value ? 'selected' : ''; ?>><?php echo $this->e(str_replace('_', ' ', $value)); ?></option>
+                    <option value="<?= $this->e($value) ?>" <?= $selected === $value ? 'selected' : '' ?>><?= $this->e(str_replace('_', ' ', $value)) ?></option>
                 <?php } ?>
             </select>
         </div>
@@ -84,11 +84,16 @@ class AuditLogView extends View
     private function values($json)
     {
         if ($json === null || $json === '') {
-            echo '<span class="muted">-</span>';
+            ?><span class="muted">-</span><?php
         } elseif (mb_strlen($json) <= 120) {
-            echo '<code>' . $this->e($json) . '</code>';
+            ?><code><?= $this->e($json) ?></code><?php
         } else {
-            echo '<details><summary>' . $this->e(mb_substr($json, 0, 60)) . '…</summary><code class="audit-json">' . $this->e($json) . '</code></details>';
+            ?>
+            <details>
+                <summary><?= $this->e(mb_substr($json, 0, 60)) ?>…</summary>
+                <code class="audit-json"><?= $this->e($json) ?></code>
+            </details>
+            <?php
         }
     }
 
@@ -108,11 +113,13 @@ class AuditLogView extends View
         if ($data['filters']['user_id'] !== null) {
             $params['user_id'] = $data['filters']['user_id'];
         }
-        echo '<nav class="pager" aria-label="Pages">';
-        for ($i = 1; $i <= $pages; $i++) {
-            $params['p'] = $i;
-            echo '<a href="index.php?' . $this->e(http_build_query($params)) . '"' . ($i === $data['page'] ? ' class="current"' : '') . '>' . $i . '</a>';
-        }
-        echo '</nav>';
+        ?>
+        <nav class="pager" aria-label="Pages">
+            <?php for ($i = 1; $i <= $pages; $i++) { ?>
+                <?php $params['p'] = $i; ?>
+                <a href="index.php?<?= $this->e(http_build_query($params)) ?>"<?= $i === $data['page'] ? ' class="current"' : '' ?>><?= $i ?></a>
+            <?php } ?>
+        </nav>
+        <?php
     }
 }

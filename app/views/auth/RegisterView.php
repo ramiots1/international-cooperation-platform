@@ -17,22 +17,22 @@ class RegisterView extends View
         <p class="auth-lead">Join the national platform for international research and cooperation.</p>
 
         <?php if (isset($errors['general'])) { ?>
-            <div class="flash flash-error" role="alert"><?php echo $this->e($errors['general']); ?></div>
+            <div class="flash flash-error" role="alert"><?= $this->e($errors['general']) ?></div>
         <?php } ?>
 
         <form method="post" action="index.php?page=auth&amp;action=register" class="auth-form" novalidate>
-            <?php echo Csrf::field(); ?>
+            <?= Csrf::field() ?>
             <?php $this->textRow('full_name', 'Full Name', 'text', 'Your first and last name', $old, $errors, 'name'); ?>
             <?php $this->textRow('email', 'Institutional Email', 'email', 'name@institution.dz (no gmail, yahoo...)', $old, $errors, 'email'); ?>
             <?php $this->textRow('username', 'Username', 'text', 'Lowercase letters, digits, . _ -', $old, $errors, 'username'); ?>
-            <div class="form-row <?php echo isset($errors['institution_id']) ? 'has-error' : ''; ?>">
+            <div class="form-row <?= isset($errors['institution_id']) ? 'has-error' : '' ?>">
                 <label for="institution_id">Institution</label>
                 <select id="institution_id" name="institution_id">
                     <option value="">Select your institution</option>
                     <?php foreach ($data['institutions'] as $institution) { ?>
-                        <option value="<?php echo $this->e($institution['id']); ?>"
-                            <?php echo (string) $old['institution_id'] === (string) $institution['id'] ? 'selected' : ''; ?>>
-                            <?php echo $this->e($institution['acronym'] . ' - ' . $institution['name']); ?>
+                        <option value="<?= $this->e($institution['id']) ?>"
+                            <?= (string) $old['institution_id'] === (string) $institution['id'] ? 'selected' : '' ?>>
+                            <?= $this->e($institution['acronym'] . ' - ' . $institution['name']) ?>
                         </option>
                     <?php } ?>
                 </select>
@@ -55,11 +55,11 @@ class RegisterView extends View
     protected function textRow($name, $label, $type, $placeholder, array $old, array $errors, $autocomplete)
     {
         ?>
-        <div class="form-row <?php echo isset($errors[$name]) ? 'has-error' : ''; ?>">
-            <label for="<?php echo $this->e($name); ?>"><?php echo $this->e($label); ?></label>
-            <input type="<?php echo $this->e($type); ?>" id="<?php echo $this->e($name); ?>" name="<?php echo $this->e($name); ?>"
-                   placeholder="<?php echo $this->e($placeholder); ?>" autocomplete="<?php echo $this->e($autocomplete); ?>"
-                   value="<?php echo $this->e(isset($old[$name]) ? $old[$name] : ''); ?>">
+        <div class="form-row <?= isset($errors[$name]) ? 'has-error' : '' ?>">
+            <label for="<?= $this->e($name) ?>"><?= $this->e($label) ?></label>
+            <input type="<?= $this->e($type) ?>" id="<?= $this->e($name) ?>" name="<?= $this->e($name) ?>"
+                   placeholder="<?= $this->e($placeholder) ?>" autocomplete="<?= $this->e($autocomplete) ?>"
+                   value="<?= $this->e(isset($old[$name]) ? $old[$name] : '') ?>">
             <?php $this->fieldError($name, $errors); ?>
         </div>
         <?php
@@ -69,12 +69,12 @@ class RegisterView extends View
     protected function passwordRow($name, $label, $placeholder, array $errors)
     {
         ?>
-        <div class="form-row <?php echo isset($errors[$name]) ? 'has-error' : ''; ?>">
-            <label for="<?php echo $this->e($name); ?>"><?php echo $this->e($label); ?></label>
+        <div class="form-row <?= isset($errors[$name]) ? 'has-error' : '' ?>">
+            <label for="<?= $this->e($name) ?>"><?= $this->e($label) ?></label>
             <div class="password-field">
-                <input type="password" id="<?php echo $this->e($name); ?>" name="<?php echo $this->e($name); ?>"
-                       placeholder="<?php echo $this->e($placeholder); ?>" autocomplete="new-password">
-                <button type="button" class="toggle-password" data-target="<?php echo $this->e($name); ?>" aria-pressed="false">Show</button>
+                <input type="password" id="<?= $this->e($name) ?>" name="<?= $this->e($name) ?>"
+                       placeholder="<?= $this->e($placeholder) ?>" autocomplete="new-password">
+                <button type="button" class="toggle-password" data-target="<?= $this->e($name) ?>" aria-pressed="false">Show</button>
             </div>
             <?php $this->fieldError($name, $errors); ?>
         </div>

@@ -29,7 +29,7 @@ abstract class View
     protected function fieldError($name, array $errors)
     {
         if (isset($errors[$name])) {
-            echo '<span class="field-error">' . $this->e($errors[$name]) . '</span>';
+            ?><span class="field-error"><?= $this->e($errors[$name]) ?></span><?php
         }
     }
 

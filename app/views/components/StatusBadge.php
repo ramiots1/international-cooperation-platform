@@ -6,6 +6,6 @@ class StatusBadge
 {
     public static function render($status)
     {
-        echo '<span class="badge badge-' . e($status) . '">' . e(statusLabel($status)) . '</span>';
+        ?><span class="badge badge-<?= e($status) ?>"><?= e(statusLabel($status)) ?></span><?php
     }
 }

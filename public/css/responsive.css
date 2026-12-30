@@ -32,6 +32,12 @@
     .auth-brand { padding: var(--space-4); gap: var(--space-4); }
     .auth-brand h2 { font-size: 1.4rem; }
     .auth-brand-foot { display: none; }
+
+    /* Dashboard charts and map: one column, the side panel goes under the map */
+    .chart-grid { grid-template-columns: 1fr; }
+    .map-layout { grid-template-columns: 1fr; }
+    .map { height: 380px; }
+    .map-panel { max-height: none; }
 }
 
 /* Phone */
@@ -43,4 +49,8 @@
     .footer-grid { grid-template-columns: 1fr; gap: var(--space-4); }
     .page-head { flex-direction: column; align-items: flex-start; }
     .tiles { grid-template-columns: repeat(2, 1fr); }
+    .kpi-tiles { grid-template-columns: 1fr 1fr; }
+    .content-grid, .filter-grid { grid-template-columns: 1fr; }
+    .continent-bar .btn { flex: 1 1 45%; }
+    .audit-json { max-width: 100%; }
 }

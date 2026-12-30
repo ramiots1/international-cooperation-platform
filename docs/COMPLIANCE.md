@@ -108,6 +108,7 @@ Accounts: `admin/admin`, `user/user` (researcher, USTHB), `institution/instituti
 | The institution publishes and assigns a researcher; publishes if the researcher does not | Institution: New project / Declare…, on behalf (history + audit log) | ✅ |
 | Gestionnaire: logical deletion (archiving); client: real deletion | Archive / Restore; admin-only Delete permanently | ⚠️ Q1: "client" = admin |
 | No mailing system | No mail code at all; validation inside the platform | ✅ |
+| `echo` is outdated | Every view and layout is an HTML template with `<?= ... ?>`; no `echo` and no HTML built in strings | ✅ |
 
 ## Innovation (the 1 point)
 - **Readiness checklist**: before each status change the app lists exactly the missing fields (`missingFieldsFor`).

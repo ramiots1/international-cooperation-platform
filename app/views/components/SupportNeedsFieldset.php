@@ -15,10 +15,10 @@ class SupportNeedsFieldset
                 $ticked = isset($selected[$id]);
                 ?>
                 <div class="check-row">
-                    <input type="checkbox" id="need_<?php echo e($id); ?>" name="need[<?php echo e($id); ?>]" value="1" <?php echo $ticked ? 'checked' : ''; ?>>
-                    <label for="need_<?php echo e($id); ?>"><?php echo e($need['label']); ?></label>
-                    <input type="text" class="need-comment" name="need_comment[<?php echo e($id); ?>]" maxlength="255"
-                           placeholder="Details (optional)" value="<?php echo $ticked ? e($selected[$id]) : ''; ?>">
+                    <input type="checkbox" id="need_<?= e($id) ?>" name="need[<?= e($id) ?>]" value="1" <?= $ticked ? 'checked' : '' ?>>
+                    <label for="need_<?= e($id) ?>"><?= e($need['label']) ?></label>
+                    <input type="text" class="need-comment" name="need_comment[<?= e($id) ?>]" maxlength="255"
+                           placeholder="Details (optional)" value="<?= $ticked ? e($selected[$id]) : '' ?>">
                 </div>
             <?php } ?>
         </fieldset>

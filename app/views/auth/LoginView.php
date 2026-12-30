@@ -15,15 +15,15 @@ class LoginView extends View
         <p class="auth-lead">Sign in to access your ICP workspace and continue following your projects.</p>
 
         <?php if ($data['error'] !== '') { ?>
-            <div class="flash flash-error" role="alert"><?php echo $this->e($data['error']); ?></div>
+            <div class="flash flash-error" role="alert"><?= $this->e($data['error']) ?></div>
         <?php } ?>
 
         <form method="post" action="index.php?page=auth&amp;action=login" class="auth-form" novalidate>
-            <?php echo Csrf::field(); ?>
+            <?= Csrf::field() ?>
             <div class="form-row">
                 <label for="login">Username or Email</label>
                 <input type="text" id="login" name="login" placeholder="Enter your username or email"
-                       value="<?php echo $this->e($data['login']); ?>" autocomplete="username" autofocus>
+                       value="<?= $this->e($data['login']) ?>" autocomplete="username" autofocus>
             </div>
             <div class="form-row">
                 <label for="password">Password</label>

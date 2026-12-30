@@ -23,20 +23,20 @@ class AdminDashboardView extends View
         </div>
 
         <div class="tiles">
-            <div class="tile"><span class="count"><?php echo (int) $stats['users']['total']; ?></span>
-                <span class="label">Users (<?php echo (int) $stats['users']['active']; ?> active)</span></div>
-            <div class="tile"><span class="count"><?php echo (int) $stats['institutions']['total']; ?></span>
-                <span class="label">Institutions (<?php echo (int) $stats['institutions']['active']; ?> active)</span></div>
-            <div class="tile"><span class="count"><?php echo (int) $totalProjects; ?></span>
+            <div class="tile"><span class="count"><?= (int) $stats['users']['total'] ?></span>
+                <span class="label">Users (<?= (int) $stats['users']['active'] ?> active)</span></div>
+            <div class="tile"><span class="count"><?= (int) $stats['institutions']['total'] ?></span>
+                <span class="label">Institutions (<?= (int) $stats['institutions']['active'] ?> active)</span></div>
+            <div class="tile"><span class="count"><?= (int) $totalProjects ?></span>
                 <span class="label">Projects and intentions</span></div>
         </div>
 
         <h2>Projects by status</h2>
         <div class="tiles">
             <?php foreach (self::$statuses as $status) { ?>
-                <div class="tile tile-<?php echo $this->e($status); ?>">
-                    <span class="count"><?php echo isset($stats['byStatus'][$status]) ? (int) $stats['byStatus'][$status] : 0; ?></span>
-                    <span class="label"><?php echo $this->e(statusLabel($status)); ?></span>
+                <div class="tile tile-<?= $this->e($status) ?>">
+                    <span class="count"><?= isset($stats['byStatus'][$status]) ? (int) $stats['byStatus'][$status] : 0 ?></span>
+                    <span class="label"><?= $this->e(statusLabel($status)) ?></span>
                 </div>
             <?php } ?>
         </div>
@@ -46,7 +46,7 @@ class AdminDashboardView extends View
         <h2>Reference data</h2>
         <div class="actions">
             <?php foreach ($data['entities'] as $key => $label) { ?>
-                <a class="btn btn-small btn-outline" href="index.php?page=admin&amp;action=reference&amp;entity=<?php echo $this->e($key); ?>"><?php echo $this->e($label); ?></a>
+                <a class="btn btn-small btn-outline" href="index.php?page=admin&amp;action=reference&amp;entity=<?= $this->e($key) ?>"><?= $this->e($label) ?></a>
             <?php } ?>
         </div>
         <?php

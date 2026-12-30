@@ -15,52 +15,52 @@ class PartnerFields
             return isset($input[$field]) ? e($input[$field]) : '';
         };
         ?>
-        <div class="partner-row" data-index="<?php echo $i; ?>">
-            <input type="hidden" class="partner-id" name="partner_id[<?php echo $i; ?>]" value="<?php echo $v('partner_id'); ?>">
+        <div class="partner-row" data-index="<?= $i ?>">
+            <input type="hidden" class="partner-id" name="partner_id[<?= $i ?>]" value="<?= $v('partner_id') ?>">
             <div class="form-row partner-name-row">
-                <label for="partner_name_<?php echo $i; ?>">Partner name</label>
-                <input type="text" id="partner_name_<?php echo $i; ?>" class="partner-name" name="partner_name[<?php echo $i; ?>]"
-                       maxlength="190" autocomplete="off" value="<?php echo $v('name'); ?>" placeholder="Start typing, e.g. Lund">
+                <label for="partner_name_<?= $i ?>">Partner name</label>
+                <input type="text" id="partner_name_<?= $i ?>" class="partner-name" name="partner_name[<?= $i ?>]"
+                       maxlength="190" autocomplete="off" value="<?= $v('name') ?>" placeholder="Start typing, e.g. Lund">
                 <ul class="partner-suggestions" hidden></ul>
-                <span class="hint partner-picked" <?php echo $v('partner_id') === '' ? 'hidden' : ''; ?>>Existing partner selected.</span>
+                <span class="hint partner-picked" <?= $v('partner_id') === '' ? 'hidden' : '' ?>>Existing partner selected.</span>
             </div>
             <div class="form-row">
-                <label for="partner_country_<?php echo $i; ?>">Country</label>
-                <select id="partner_country_<?php echo $i; ?>" class="partner-country" name="partner_country[<?php echo $i; ?>]">
+                <label for="partner_country_<?= $i ?>">Country</label>
+                <select id="partner_country_<?= $i ?>" class="partner-country" name="partner_country[<?= $i ?>]">
                     <option value="">-- Select --</option>
                     <?php foreach ($countries as $country) { ?>
-                        <option value="<?php echo e($country['id']); ?>" <?php echo $v('country_id') === (string) $country['id'] ? 'selected' : ''; ?>><?php echo e($country['name_en']); ?></option>
+                        <option value="<?= e($country['id']) ?>" <?= $v('country_id') === (string) $country['id'] ? 'selected' : '' ?>><?= e($country['name_en']) ?></option>
                     <?php } ?>
                 </select>
             </div>
             <div class="form-row">
-                <label for="partner_role_<?php echo $i; ?>">Role in the project</label>
-                <select id="partner_role_<?php echo $i; ?>" name="partner_role[<?php echo $i; ?>]">
+                <label for="partner_role_<?= $i ?>">Role in the project</label>
+                <select id="partner_role_<?= $i ?>" name="partner_role[<?= $i ?>]">
                     <?php foreach (ProjectPartner::$roles as $value => $label) { ?>
-                        <option value="<?php echo e($value); ?>" <?php echo $v('role') === $value || ($v('role') === '' && $value === 'partner') ? 'selected' : ''; ?>><?php echo e($label); ?></option>
+                        <option value="<?= e($value) ?>" <?= $v('role') === $value || ($v('role') === '' && $value === 'partner') ? 'selected' : '' ?>><?= e($label) ?></option>
                     <?php } ?>
                 </select>
             </div>
             <div class="partner-new">
                 <div class="form-row">
-                    <label for="partner_city_<?php echo $i; ?>">City (new partner)</label>
-                    <input type="text" id="partner_city_<?php echo $i; ?>" name="partner_city[<?php echo $i; ?>]" maxlength="100" value="<?php echo $v('city'); ?>">
+                    <label for="partner_city_<?= $i ?>">City (new partner)</label>
+                    <input type="text" id="partner_city_<?= $i ?>" name="partner_city[<?= $i ?>]" maxlength="100" value="<?= $v('city') ?>">
                 </div>
                 <div class="form-row">
-                    <label for="partner_type_<?php echo $i; ?>">Type (new partner)</label>
-                    <select id="partner_type_<?php echo $i; ?>" name="partner_type[<?php echo $i; ?>]">
+                    <label for="partner_type_<?= $i ?>">Type (new partner)</label>
+                    <select id="partner_type_<?= $i ?>" name="partner_type[<?= $i ?>]">
                         <?php foreach (Partner::$types as $value => $label) { ?>
-                            <option value="<?php echo e($value); ?>" <?php echo $v('partner_type') === $value ? 'selected' : ''; ?>><?php echo e($label); ?></option>
+                            <option value="<?= e($value) ?>" <?= $v('partner_type') === $value ? 'selected' : '' ?>><?= e($label) ?></option>
                         <?php } ?>
                     </select>
                 </div>
                 <div class="form-row">
-                    <label for="partner_parent_<?php echo $i; ?>">Parent organisation (optional)</label>
-                    <input type="text" id="partner_parent_<?php echo $i; ?>" name="partner_parent[<?php echo $i; ?>]" maxlength="190" value="<?php echo $v('parent_organisation'); ?>">
+                    <label for="partner_parent_<?= $i ?>">Parent organisation (optional)</label>
+                    <input type="text" id="partner_parent_<?= $i ?>" name="partner_parent[<?= $i ?>]" maxlength="190" value="<?= $v('parent_organisation') ?>">
                 </div>
                 <div class="form-row">
-                    <label for="partner_website_<?php echo $i; ?>">Website (optional)</label>
-                    <input type="url" id="partner_website_<?php echo $i; ?>" name="partner_website[<?php echo $i; ?>]" maxlength="255" value="<?php echo $v('website'); ?>" placeholder="https://">
+                    <label for="partner_website_<?= $i ?>">Website (optional)</label>
+                    <input type="url" id="partner_website_<?= $i ?>" name="partner_website[<?= $i ?>]" maxlength="255" value="<?= $v('website') ?>" placeholder="https://">
                 </div>
             </div>
         </div>

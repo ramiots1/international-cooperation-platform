@@ -73,5 +73,6 @@ Short log: date · decision · reason · source.
 | 2026-12-30 | On-behalf status changes (the institution acting for its researcher) are also written to the audit log, in the same transaction as the history row | Brief §2.9 lists on-behalf actions on the audit screen | Student to confirm (proposed by Claude) |
 | 2026-12-30 | Partner directory gets the programme, institution and period filters (PDF §6 "filter partners by country, programme, institution and period"); with a project filter, only partners with matching projects are listed and their counts cover those projects | PDF §6 | PDF |
 | 2026-12-30 | Site contents and audit log live in two small admin controllers (`ContentController`, `AuditController`, pages `content` and `audit`) so that `AdminController` does not keep growing | Readability | Student (proposed by Claude) |
+| 2026-12-30 | Views are HTML templates: values are printed with the short echo tag `<?= ... ?>`, loops and conditions with `<?php ... ?>`; no view builds HTML in a PHP string or uses `echo`. Charts compute their coordinates in PHP first, then print them in an SVG template | Professor: `echo` is outdated | Professor |
 
 Pending decisions (see `docs/GAP_REPORT.md` §6): Q1–Q4, Q6–Q8.

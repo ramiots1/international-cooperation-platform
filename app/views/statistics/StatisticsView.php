@@ -15,7 +15,7 @@ class StatisticsView extends View
         $this->header($data['title'], array('dashboard', 'tables', 'forms'));
         ?>
         <div class="page-head">
-            <h1><?php echo $this->e($data['title']); ?></h1>
+            <h1><?= $this->e($data['title']) ?></h1>
         </div>
         <p class="muted">
             <span class="kind kind-snapshot">snapshot</span> = the status of the projects now.
@@ -25,7 +25,7 @@ class StatisticsView extends View
 
         <?php $this->filterForm($data); ?>
 
-        <h2 class="section-title">Overview (<?php echo (int) $k['total']; ?> projects<?php echo $k['archived'] > 0 ? ', ' . (int) $k['archived'] . ' archived' : ''; ?>)</h2>
+        <h2 class="section-title">Overview (<?= (int) $k['total'] ?> projects<?= $k['archived'] > 0 ? ', ' . (int) $k['archived'] . ' archived' : '' ?>)</h2>
         <div class="tiles kpi-tiles">
             <?php
             $this->tile($k['intentions_now'] . ' / ' . $k['intentions_ever'], 'Intentions (now / ever)', 'flow', 'intention',
@@ -155,11 +155,11 @@ class StatisticsView extends View
             <input type="hidden" name="page" value="stats">
             <div class="form-row">
                 <label for="year_from">Year from</label>
-                <input type="number" id="year_from" name="year_from" min="2000" max="2100" value="<?php echo $this->e($f['year_from']); ?>">
+                <input type="number" id="year_from" name="year_from" min="2000" max="2100" value="<?= $this->e($f['year_from']) ?>">
             </div>
             <div class="form-row">
                 <label for="year_to">Year to</label>
-                <input type="number" id="year_to" name="year_to" min="2000" max="2100" value="<?php echo $this->e($f['year_to']); ?>">
+                <input type="number" id="year_to" name="year_to" min="2000" max="2100" value="<?= $this->e($f['year_to']) ?>">
             </div>
             <?php if ($data['isNational']) { ?>
                 <?php $this->select('institution_id', 'Institution', $o['institutions'], 'acronym', $f['institution_id']); ?>
@@ -179,11 +179,11 @@ class StatisticsView extends View
     {
         ?>
         <div class="form-row">
-            <label for="<?php echo $this->e($name); ?>"><?php echo $this->e($label); ?></label>
-            <select id="<?php echo $this->e($name); ?>" name="<?php echo $this->e($name); ?>">
+            <label for="<?= $this->e($name) ?>"><?= $this->e($label) ?></label>
+            <select id="<?= $this->e($name) ?>" name="<?= $this->e($name) ?>">
                 <option value="">All</option>
                 <?php foreach ($rows as $row) { ?>
-                    <option value="<?php echo $this->e($row['id']); ?>" <?php echo $selected === (int) $row['id'] ? 'selected' : ''; ?>><?php echo $this->e($row[$column]); ?></option>
+                    <option value="<?= $this->e($row['id']) ?>" <?= $selected === (int) $row['id'] ? 'selected' : '' ?>><?= $this->e($row[$column]) ?></option>
                 <?php } ?>
             </select>
         </div>
@@ -194,11 +194,11 @@ class StatisticsView extends View
     private function tile($value, $label, $kind, $status, $help = '')
     {
         ?>
-        <div class="tile tile-<?php echo $this->e($status); ?>">
-            <span class="count"><?php echo $this->e($value); ?></span>
-            <span class="label"><?php echo $this->e($label); ?></span>
-            <span class="kind kind-<?php echo $this->e($kind); ?>"><?php echo $this->e($kind); ?></span>
-            <?php if ($help !== '') { ?><small class="tile-help"><?php echo $this->e($help); ?></small><?php } ?>
+        <div class="tile tile-<?= $this->e($status) ?>">
+            <span class="count"><?= $this->e($value) ?></span>
+            <span class="label"><?= $this->e($label) ?></span>
+            <span class="kind kind-<?= $this->e($kind) ?>"><?= $this->e($kind) ?></span>
+            <?php if ($help !== '') { ?><small class="tile-help"><?= $this->e($help) ?></small><?php } ?>
         </div>
         <?php
     }
@@ -210,81 +210,107 @@ class StatisticsView extends View
 
     private function barPanel($title, array $values)
     {
-        echo '<section class="panel"><h2>' . $this->e($title) . '</h2>';
-        ChartView::bars($title, $values);
-        echo '</section>';
+        ?>
+        <section class="panel">
+            <h2><?= $this->e($title) ?></h2>
+            <?php ChartView::bars($title, $values); ?>
+        </section>
+        <?php
     }
 
     // A simple table: $headers, $rows (arrays), $columns = keys to print in order.
     private function table(array $headers, array $rows, array $columns)
     {
         if (empty($rows)) {
-            echo '<p class="muted">No data for these filters.</p>';
+            ?><p class="muted">No data for these filters.</p><?php
             return;
         }
-        echo '<div class="table-wrap"><table class="data-table"><thead><tr>';
-        foreach ($headers as $header) {
-            echo '<th>' . $this->e($header) . '</th>';
-        }
-        echo '</tr></thead><tbody>';
-        foreach ($rows as $row) {
-            echo '<tr>';
-            foreach ($columns as $column) {
-                echo '<td>' . $this->e($row[$column]) . '</td>';
-            }
-            echo '</tr>';
-        }
-        echo '</tbody></table></div>';
+        ?>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <?php foreach ($headers as $header) { ?>
+                            <th><?= $this->e($header) ?></th>
+                        <?php } ?>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($rows as $row) { ?>
+                        <tr>
+                            <?php foreach ($columns as $column) { ?>
+                                <td><?= $this->e($row[$column]) ?></td>
+                            <?php } ?>
+                        </tr>
+                    <?php } ?>
+                </tbody>
+            </table>
+        </div>
+        <?php
     }
 
     // Cross table built by Statistics::failuresBy(): one row per label, one column per cause.
     private function crossTable($firstHeader, array $table)
     {
         if (empty($table['rows'])) {
-            echo '<p class="muted">No failure recorded for these filters.</p>';
+            ?><p class="muted">No failure recorded for these filters.</p><?php
             return;
         }
-        echo '<div class="table-wrap"><table class="data-table cross-table"><thead><tr><th>' . $this->e($firstHeader) . '</th>';
-        foreach ($table['columns'] as $cause) {
-            echo '<th>' . $this->e($cause) . '</th>';
-        }
-        echo '</tr></thead><tbody>';
-        foreach ($table['rows'] as $label => $counts) {
-            echo '<tr><th scope="row">' . $this->e($label) . '</th>';
-            foreach ($table['columns'] as $cause) {
-                echo '<td>' . (isset($counts[$cause]) ? (int) $counts[$cause] : '') . '</td>';
-            }
-            echo '</tr>';
-        }
-        echo '</tbody></table></div>';
+        ?>
+        <div class="table-wrap">
+            <table class="data-table cross-table">
+                <thead>
+                    <tr>
+                        <th><?= $this->e($firstHeader) ?></th>
+                        <?php foreach ($table['columns'] as $cause) { ?>
+                            <th><?= $this->e($cause) ?></th>
+                        <?php } ?>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($table['rows'] as $label => $counts) { ?>
+                        <tr>
+                            <th scope="row"><?= $this->e($label) ?></th>
+                            <?php foreach ($table['columns'] as $cause) { ?>
+                                <td><?= isset($counts[$cause]) ? (int) $counts[$cause] : '' ?></td>
+                            <?php } ?>
+                        </tr>
+                    <?php } ?>
+                </tbody>
+            </table>
+        </div>
+        <?php
     }
 
     private function recommendations(array $rows, $isNational)
     {
         if (empty($rows)) {
-            echo '<p class="muted">No recommendation recorded for these filters.</p>';
+            ?><p class="muted">No recommendation recorded for these filters.</p><?php
             return;
         }
-        echo '<ul class="recommendations">';
-        foreach ($rows as $row) {
-            // The gestionnaire / admin open the read-only consultation page; the institution its own
-            // project page, which an archived project no longer has.
-            if ($isNational) {
-                $url = 'index.php?page=consult&action=show&id=' . (int) $row['project_id'];
-            } elseif ((int) $row['is_archived'] === 0) {
-                $url = 'index.php?page=project&action=show&id=' . (int) $row['project_id'];
-            } else {
-                $url = null;
-            }
-            echo '<li><blockquote>' . $this->e($row['content']) . '</blockquote><small class="muted">';
-            if ($url !== null) {
-                echo '<a href="' . $this->e($url) . '">' . $this->e($row['reference']) . '</a>';
-            } else {
-                echo $this->e($row['reference']);
-            }
-            echo ' · ' . $this->e($row['title']) . ' · ' . $this->e($row['source']) . ' · ' . $this->e(formatDate($row['received_date']));
-            echo '</small></li>';
+        ?>
+        <ul class="recommendations">
+            <?php foreach ($rows as $row) { ?>
+                <?php $url = $this->recommendationUrl($row, $isNational); ?>
+                <li>
+                    <blockquote><?= $this->e($row['content']) ?></blockquote>
+                    <small class="muted"><?php if ($url !== null) { ?><a href="<?= $this->e($url) ?>"><?= $this->e($row['reference']) ?></a><?php } else { ?><?= $this->e($row['reference']) ?><?php } ?> · <?= $this->e($row['title']) ?> · <?= $this->e($row['source']) ?> · <?= $this->e(formatDate($row['received_date'])) ?></small>
+                </li>
+            <?php } ?>
+        </ul>
+        <?php
+    }
+
+    // The gestionnaire / admin open the read-only consultation page; the institution its own
+    // project page, which an archived project no longer has (null: no link).
+    private function recommendationUrl(array $row, $isNational)
+    {
+        if ($isNational) {
+            return 'index.php?page=consult&action=show&id=' . (int) $row['project_id'];
         }
-        echo '</ul>';
+        if ((int) $row['is_archived'] === 0) {
+            return 'index.php?page=project&action=show&id=' . (int) $row['project_id'];
+        }
+        return null;
     }
 }

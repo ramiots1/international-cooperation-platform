@@ -15,21 +15,21 @@ class PartnerShowView extends View
         $this->header($data['title'], array('dashboard', 'tables'));
         ?>
         <div class="page-head">
-            <h1><?php echo $this->e($p['name']); ?></h1>
+            <h1><?= $this->e($p['name']) ?></h1>
         </div>
-        <p class="muted"><?php echo $this->e($data['types'][$p['partner_type']] . ' · ' . ($p['city'] === null ? '' : $p['city'] . ', ') . $p['country'] . ' (' . $p['continent'] . ')'); ?></p>
+        <p class="muted"><?= $this->e($data['types'][$p['partner_type']] . ' · ' . ($p['city'] === null ? '' : $p['city'] . ', ') . $p['country'] . ' (' . $p['continent'] . ')') ?></p>
 
         <div class="tiles">
-            <div class="tile"><span class="count"><?php echo (int) $p['projects_total']; ?></span><span class="label">Projects</span></div>
-            <div class="tile tile-submitted"><span class="count"><?php echo (int) $p['projects_submitted']; ?></span><span class="label">Submitted</span></div>
-            <div class="tile tile-accepted"><span class="count"><?php echo (int) $p['projects_accepted']; ?></span><span class="label">Accepted</span></div>
-            <div class="tile"><span class="count"><?php echo (int) $p['institutions_total']; ?></span><span class="label">Algerian institutions</span></div>
+            <div class="tile"><span class="count"><?= (int) $p['projects_total'] ?></span><span class="label">Projects</span></div>
+            <div class="tile tile-submitted"><span class="count"><?= (int) $p['projects_submitted'] ?></span><span class="label">Submitted</span></div>
+            <div class="tile tile-accepted"><span class="count"><?= (int) $p['projects_accepted'] ?></span><span class="label">Accepted</span></div>
+            <div class="tile"><span class="count"><?= (int) $p['institutions_total'] ?></span><span class="label">Algerian institutions</span></div>
         </div>
 
         <table class="detail-table">
-            <tr><th>Parent organisation</th><td><?php echo $this->e($p['parent_organisation'] === null ? '-' : $p['parent_organisation']); ?></td></tr>
-            <tr><th>Website</th><td><?php if ($p['website'] === null) { echo '-'; } else { ?>
-                <a href="<?php echo $this->e($p['website']); ?>" rel="noopener noreferrer" target="_blank"><?php echo $this->e($p['website']); ?></a><?php } ?></td></tr>
+            <tr><th>Parent organisation</th><td><?= $this->e($p['parent_organisation'] === null ? '-' : $p['parent_organisation']) ?></td></tr>
+            <tr><th>Website</th><td><?php if ($p['website'] === null) { ?>-<?php } else { ?>
+                <a href="<?= $this->e($p['website']) ?>" rel="noopener noreferrer" target="_blank"><?= $this->e($p['website']) ?></a><?php } ?></td></tr>
         </table>
 
         <div class="panel">
@@ -39,8 +39,8 @@ class PartnerShowView extends View
             <?php } else { ?>
                 <ul>
                     <?php foreach ($data['institutions'] as $institution) { ?>
-                        <li><?php echo $this->e($institution['name'] . ' (' . $institution['acronym'] . ')'); ?>
-                            <span class="muted">- <?php echo (int) $institution['shared_projects']; ?> project(s)</span></li>
+                        <li><?= $this->e($institution['name'] . ' (' . $institution['acronym'] . ')') ?>
+                            <span class="muted">- <?= (int) $institution['shared_projects'] ?> project(s)</span></li>
                     <?php } ?>
                 </ul>
             <?php } ?>
@@ -57,10 +57,10 @@ class PartnerShowView extends View
                         <tbody>
                         <?php foreach ($data['projects'] as $project) { ?>
                             <tr>
-                                <td><?php echo $this->e($project['reference']); ?></td>
-                                <td><a href="index.php?page=<?php echo $this->e($data['projectPage']); ?>&amp;action=show&amp;id=<?php echo $this->e($project['id']); ?>"><?php echo $this->e($project['title']); ?></a></td>
-                                <td><?php echo $this->e($project['institution_acronym']); ?></td>
-                                <td><?php echo $this->e(ProjectPartner::$roles[$project['role']]); ?></td>
+                                <td><?= $this->e($project['reference']) ?></td>
+                                <td><a href="index.php?page=<?= $this->e($data['projectPage']) ?>&amp;action=show&amp;id=<?= $this->e($project['id']) ?>"><?= $this->e($project['title']) ?></a></td>
+                                <td><?= $this->e($project['institution_acronym']) ?></td>
+                                <td><?= $this->e(ProjectPartner::$roles[$project['role']]) ?></td>
                                 <td><?php StatusBadge::render($project['status']); ?></td>
                             </tr>
                         <?php } ?>

@@ -26,7 +26,7 @@ class MapView extends View
         $this->header($data['title'], array('vendor/leaflet', 'dashboard', 'forms', 'tables'));
         ?>
         <div class="page-head">
-            <h1><?php echo $this->e($data['title']); ?></h1>
+            <h1><?= $this->e($data['title']) ?></h1>
         </div>
         <p class="muted">One circle per country with partners, sized by the number of shared projects. Click a country to see its partners, the Algerian institutions involved and the shared projects.</p>
 
@@ -38,17 +38,17 @@ class MapView extends View
                 <label for="result">Projects</label>
                 <select id="result" name="result">
                     <?php foreach ($o['results'] as $value => $label) { ?>
-                        <option value="<?php echo $this->e($value); ?>" <?php echo $f['result'] === $value ? 'selected' : ''; ?>><?php echo $this->e($label); ?></option>
+                        <option value="<?= $this->e($value) ?>" <?= $f['result'] === $value ? 'selected' : '' ?>><?= $this->e($label) ?></option>
                     <?php } ?>
                 </select>
             </div>
             <div class="form-row">
                 <label for="year_from">Year from</label>
-                <input type="number" id="year_from" name="year_from" min="2000" max="2100" value="<?php echo $this->e($f['year_from']); ?>">
+                <input type="number" id="year_from" name="year_from" min="2000" max="2100" value="<?= $this->e($f['year_from']) ?>">
             </div>
             <div class="form-row">
                 <label for="year_to">Year to</label>
-                <input type="number" id="year_to" name="year_to" min="2000" max="2100" value="<?php echo $this->e($f['year_to']); ?>">
+                <input type="number" id="year_to" name="year_to" min="2000" max="2100" value="<?= $this->e($f['year_to']) ?>">
             </div>
             <div class="actions filter-wide">
                 <button type="submit" class="btn btn-secondary">Apply</button>
@@ -58,7 +58,7 @@ class MapView extends View
 
         <div class="continent-bar" role="group" aria-label="Zoom to a continent">
             <?php foreach (self::$continents as $code => $label) { ?>
-                <button type="button" class="btn btn-small btn-outline" data-continent="<?php echo $this->e($code); ?>"><?php echo $this->e($label); ?></button>
+                <button type="button" class="btn btn-small btn-outline" data-continent="<?= $this->e($code) ?>"><?= $this->e($label) ?></button>
             <?php } ?>
         </div>
 
@@ -88,11 +88,11 @@ class MapView extends View
     {
         ?>
         <div class="form-row">
-            <label for="<?php echo $this->e($name); ?>"><?php echo $this->e($label); ?></label>
-            <select id="<?php echo $this->e($name); ?>" name="<?php echo $this->e($name); ?>">
+            <label for="<?= $this->e($name) ?>"><?= $this->e($label) ?></label>
+            <select id="<?= $this->e($name) ?>" name="<?= $this->e($name) ?>">
                 <option value="">All</option>
                 <?php foreach ($rows as $row) { ?>
-                    <option value="<?php echo $this->e($row['id']); ?>" <?php echo $selected === (int) $row['id'] ? 'selected' : ''; ?>><?php echo $this->e($row[$column]); ?></option>
+                    <option value="<?= $this->e($row['id']) ?>" <?= $selected === (int) $row['id'] ? 'selected' : '' ?>><?= $this->e($row[$column]) ?></option>
                 <?php } ?>
             </select>
         </div>

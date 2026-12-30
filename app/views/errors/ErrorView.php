@@ -12,9 +12,9 @@ class ErrorView extends View
         $this->header($data['title']);
         ?>
         <section class="error-page">
-            <p class="error-code"><?php echo $this->e($data['code']); ?></p>
-            <h1><?php echo $this->e($data['title']); ?></h1>
-            <p><?php echo $this->e($data['message']); ?></p>
+            <p class="error-code"><?= $this->e($data['code']) ?></p>
+            <h1><?= $this->e($data['title']) ?></h1>
+            <p><?= $this->e($data['message']) ?></p>
             <a class="btn" href="index.php?page=home">Back to the home page</a>
         </section>
         <?php

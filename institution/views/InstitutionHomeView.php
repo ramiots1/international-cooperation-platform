@@ -24,7 +24,7 @@ class InstitutionHomeView extends View
         $this->header($data['title'], array('dashboard', 'tables', 'forms'));
         ?>
         <div class="page-head">
-            <h1><?php echo $this->e($institution['name']); ?></h1>
+            <h1><?= $this->e($institution['name']) ?></h1>
             <div class="actions">
                 <a class="btn" href="index.php?page=project&amp;action=createIntention">New intention</a>
                 <a class="btn btn-secondary" href="index.php?page=project&amp;action=createDraft">New project</a>
@@ -45,9 +45,9 @@ class InstitutionHomeView extends View
 
         <div class="tiles">
             <?php foreach (self::$statuses as $status) { ?>
-                <div class="tile tile-<?php echo $this->e($status); ?>">
-                    <span class="count"><?php echo isset($data['counts'][$status]) ? (int) $data['counts'][$status] : 0; ?></span>
-                    <span class="label"><?php echo $this->e(statusLabel($status)); ?></span>
+                <div class="tile tile-<?= $this->e($status) ?>">
+                    <span class="count"><?= isset($data['counts'][$status]) ? (int) $data['counts'][$status] : 0 ?></span>
+                    <span class="label"><?= $this->e(statusLabel($status)) ?></span>
                 </div>
             <?php } ?>
         </div>
@@ -61,8 +61,7 @@ class InstitutionHomeView extends View
 
     private function projectLink(array $project)
     {
-        return '<a href="index.php?page=project&amp;action=show&amp;id=' . $this->e($project['id']) . '">'
-             . $this->e($project['title']) . '</a>';
+        ?><a href="index.php?page=project&amp;action=show&amp;id=<?= $this->e($project['id']) ?>"><?= $this->e($project['title']) ?></a><?php
     }
 
     // Projects recorded by researchers in the name of the institution, not yet seen by it.
@@ -81,14 +80,14 @@ class InstitutionHomeView extends View
                         <tbody>
                         <?php foreach ($projects as $project) { ?>
                             <tr>
-                                <td><?php echo $this->e($project['reference']); ?></td>
-                                <td><?php echo $this->projectLink($project); ?></td>
-                                <td><?php echo $this->e($project['holder_label']); ?></td>
+                                <td><?= $this->e($project['reference']) ?></td>
+                                <td><?php $this->projectLink($project); ?></td>
+                                <td><?= $this->e($project['holder_label']) ?></td>
                                 <td><?php StatusBadge::render($project['status']); ?></td>
-                                <td><?php echo $this->e(formatDateTime($project['created_at'])); ?></td>
+                                <td><?= $this->e(formatDateTime($project['created_at'])) ?></td>
                                 <td>
-                                    <form method="post" action="index.php?page=institution&amp;action=acknowledge&amp;id=<?php echo $this->e($project['id']); ?>">
-                                        <?php echo Csrf::field(); ?>
+                                    <form method="post" action="index.php?page=institution&amp;action=acknowledge&amp;id=<?= $this->e($project['id']) ?>">
+                                        <?= Csrf::field() ?>
                                         <button type="submit" class="btn btn-small">Acknowledge</button>
                                     </form>
                                 </td>
@@ -117,15 +116,15 @@ class InstitutionHomeView extends View
                         <tbody>
                         <?php foreach ($needs as $need) { ?>
                             <tr>
-                                <td><?php echo $this->e($need['label']); ?></td>
-                                <td><?php echo $this->projectLink(array('id' => $need['project_id'], 'title' => $need['title'])); ?>
+                                <td><?= $this->e($need['label']) ?></td>
+                                <td><?php $this->projectLink(array('id' => $need['project_id'], 'title' => $need['title'])); ?>
                                     <?php StatusBadge::render($need['status']); ?></td>
-                                <td><?php echo $this->e($need['holder_label']); ?></td>
-                                <td><?php echo $this->e($need['comment'] === null ? '-' : $need['comment']); ?></td>
-                                <td><?php echo $this->e(formatDate($need['requested_at'])); ?></td>
+                                <td><?= $this->e($need['holder_label']) ?></td>
+                                <td><?= $this->e($need['comment'] === null ? '-' : $need['comment']) ?></td>
+                                <td><?= $this->e(formatDate($need['requested_at'])) ?></td>
                                 <td>
-                                    <form method="post" action="index.php?page=institution&amp;action=handleNeed&amp;id=<?php echo $this->e($need['id']); ?>">
-                                        <?php echo Csrf::field(); ?>
+                                    <form method="post" action="index.php?page=institution&amp;action=handleNeed&amp;id=<?= $this->e($need['id']) ?>">
+                                        <?= Csrf::field() ?>
                                         <button type="submit" class="btn btn-small">Mark as handled</button>
                                     </form>
                                 </td>
@@ -144,23 +143,23 @@ class InstitutionHomeView extends View
     {
         ?>
         <div class="panel">
-            <h2><?php echo $this->e($title); ?></h2>
-            <p class="muted"><?php echo $this->e($explanation); ?></p>
+            <h2><?= $this->e($title) ?></h2>
+            <p class="muted"><?= $this->e($explanation) ?></p>
             <?php if (empty($projects)) { ?>
                 <p class="muted">None.</p>
             <?php } else { ?>
                 <div class="table-wrap">
                     <table class="data-table">
-                        <thead><tr><th>Reference</th><th>Title</th><th>Holder</th><th>Status</th><th>Call</th><th><?php echo $this->e($dateLabel); ?></th></tr></thead>
+                        <thead><tr><th>Reference</th><th>Title</th><th>Holder</th><th>Status</th><th>Call</th><th><?= $this->e($dateLabel) ?></th></tr></thead>
                         <tbody>
                         <?php foreach ($projects as $project) { ?>
                             <tr>
-                                <td><?php echo $this->e($project['reference']); ?></td>
-                                <td><?php echo $this->projectLink($project); ?></td>
-                                <td><?php echo $this->e($project['holder_label']); ?></td>
+                                <td><?= $this->e($project['reference']) ?></td>
+                                <td><?php $this->projectLink($project); ?></td>
+                                <td><?= $this->e($project['holder_label']) ?></td>
                                 <td><?php StatusBadge::render($project['status']); ?></td>
-                                <td><?php echo $this->e($project['call_title']); ?></td>
-                                <td><?php echo $this->e(formatDate($project[$dateField])); ?></td>
+                                <td><?= $this->e($project['call_title']) ?></td>
+                                <td><?= $this->e(formatDate($project[$dateField])) ?></td>
                             </tr>
                         <?php } ?>
                         </tbody>
@@ -186,13 +185,13 @@ class InstitutionHomeView extends View
                     <tbody>
                     <?php foreach ($projects as $project) { ?>
                         <tr>
-                            <td><?php echo $this->e($project['reference']); ?></td>
-                            <td><?php echo $this->projectLink($project); ?>
+                            <td><?= $this->e($project['reference']) ?></td>
+                            <td><?php $this->projectLink($project); ?>
                                 <?php if ($project['origin'] === 'institution') { ?><br><span class="muted">Created by the institution</span><?php } ?></td>
-                            <td><?php echo $this->e($project['holder_label']); ?></td>
-                            <td><?php echo $this->e($project['type_name']); ?></td>
+                            <td><?= $this->e($project['holder_label']) ?></td>
+                            <td><?= $this->e($project['type_name']) ?></td>
                             <td><?php StatusBadge::render($project['status']); ?></td>
-                            <td><?php echo $this->e(formatDateTime($project['updated_at'])); ?></td>
+                            <td><?= $this->e(formatDateTime($project['updated_at'])) ?></td>
                         </tr>
                     <?php } ?>
                     </tbody>
@@ -218,13 +217,13 @@ class InstitutionHomeView extends View
                         <tbody>
                         <?php foreach ($pending as $user) { ?>
                             <tr>
-                                <td><?php echo $this->e($user['first_name'] . ' ' . $user['last_name']); ?></td>
-                                <td><?php echo $this->e($user['username']); ?></td>
-                                <td><?php echo $this->e($user['email']); ?></td>
-                                <td><?php echo $this->e(formatDateTime($user['created_at'])); ?></td>
+                                <td><?= $this->e($user['first_name'] . ' ' . $user['last_name']) ?></td>
+                                <td><?= $this->e($user['username']) ?></td>
+                                <td><?= $this->e($user['email']) ?></td>
+                                <td><?= $this->e(formatDateTime($user['created_at'])) ?></td>
                                 <td>
-                                    <form method="post" class="inline-form" action="index.php?page=institution&amp;action=decideRegistration&amp;id=<?php echo $this->e($user['id']); ?>">
-                                        <?php echo Csrf::field(); ?>
+                                    <form method="post" class="inline-form" action="index.php?page=institution&amp;action=decideRegistration&amp;id=<?= $this->e($user['id']) ?>">
+                                        <?= Csrf::field() ?>
                                         <button type="submit" name="decision" value="approve" class="btn btn-small">Approve</button>
                                         <button type="submit" name="decision" value="reject" class="btn btn-small btn-outline">Reject</button>
                                     </form>
@@ -245,13 +244,13 @@ class InstitutionHomeView extends View
         <div class="panel">
             <h2>Validation of new researcher accounts</h2>
             <form method="post" action="index.php?page=institution&amp;action=saveSettings" class="form-wide">
-                <?php echo Csrf::field(); ?>
+                <?= Csrf::field() ?>
                 <?php foreach (self::$validationOptions as $value => $option) { ?>
                     <div class="check-row">
-                        <input type="radio" id="validation_<?php echo $this->e($value); ?>" name="requires_account_validation" value="<?php echo $this->e($value); ?>"
-                            <?php echo (string) $institution['requires_account_validation'] === (string) $value ? 'checked' : ''; ?>>
-                        <label for="validation_<?php echo $this->e($value); ?>"><strong><?php echo $this->e($option[0]); ?></strong></label>
-                        <span class="hint"><?php echo $this->e($option[1]); ?></span>
+                        <input type="radio" id="validation_<?= $this->e($value) ?>" name="requires_account_validation" value="<?= $this->e($value) ?>"
+                            <?= (string) $institution['requires_account_validation'] === (string) $value ? 'checked' : '' ?>>
+                        <label for="validation_<?= $this->e($value) ?>"><strong><?= $this->e($option[0]) ?></strong></label>
+                        <span class="hint"><?= $this->e($option[1]) ?></span>
                     </div>
                 <?php } ?>
                 <button type="submit" class="btn btn-secondary">Save</button>

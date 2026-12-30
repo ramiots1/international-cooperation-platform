@@ -15,11 +15,11 @@ class RegisterInstitutionView extends RegisterView
         <p class="auth-lead">The ministry verifies every new institution before its account can be used.</p>
 
         <?php if (isset($errors['general'])) { ?>
-            <div class="flash flash-error" role="alert"><?php echo $this->e($errors['general']); ?></div>
+            <div class="flash flash-error" role="alert"><?= $this->e($errors['general']) ?></div>
         <?php } ?>
 
         <form method="post" action="index.php?page=auth&amp;action=registerInstitution" class="auth-form" novalidate>
-            <?php echo Csrf::field(); ?>
+            <?= Csrf::field() ?>
 
             <h2 class="form-section">Institution</h2>
             <?php $this->textRow('institution_name', 'Name', 'text', 'e.g. University of Bejaia', $old, $errors, 'organization'); ?>
@@ -54,13 +54,13 @@ class RegisterInstitutionView extends RegisterView
     private function selectRow($name, $label, array $options, array $old, array $errors)
     {
         ?>
-        <div class="form-row <?php echo isset($errors[$name]) ? 'has-error' : ''; ?>">
-            <label for="<?php echo $this->e($name); ?>"><?php echo $this->e($label); ?></label>
-            <select id="<?php echo $this->e($name); ?>" name="<?php echo $this->e($name); ?>">
+        <div class="form-row <?= isset($errors[$name]) ? 'has-error' : '' ?>">
+            <label for="<?= $this->e($name) ?>"><?= $this->e($label) ?></label>
+            <select id="<?= $this->e($name) ?>" name="<?= $this->e($name) ?>">
                 <option value="">Select</option>
                 <?php foreach ($options as $value => $text) { ?>
-                    <option value="<?php echo $this->e($value); ?>" <?php echo (string) $old[$name] === (string) $value ? 'selected' : ''; ?>>
-                        <?php echo $this->e($text); ?>
+                    <option value="<?= $this->e($value) ?>" <?= (string) $old[$name] === (string) $value ? 'selected' : '' ?>>
+                        <?= $this->e($text) ?>
                     </option>
                 <?php } ?>
             </select>
