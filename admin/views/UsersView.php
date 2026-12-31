@@ -9,7 +9,7 @@ class UsersView extends View
 
     public function render(array $data)
     {
-        $this->header($data['title'], array('dashboard', 'tables'));
+        $this->header($data['title'], array('dashboard'));
         ?>
         <div class="page-head">
             <h1>Users</h1>

@@ -9,7 +9,7 @@ require_once ROOT . '/app/models/ProjectDocument.php';
 // Detail of a project, for its holder or for its institution (forms), or read-only for the
 // gestionnaire and the admin ($data['readOnly']: archive / restore / delete only). The forms shown depend on the status,
 // following the transition table of Project; the server checks everything again on every request.
-// Wording: ICP never decides anything about a project. It records what the funder communicated.
+// Wording: ARCO never decides anything about a project. It records what the funder communicated.
 class ProjectShowView extends View
 {
     protected $layout = 'WorkspaceLayout';
@@ -17,7 +17,7 @@ class ProjectShowView extends View
     public function render(array $data)
     {
         $p = $data['project'];
-        $this->header($data['title'], array('dashboard', 'tables', 'forms'));
+        $this->header($data['title'], array('dashboard'));
         ?>
         <div class="page-head">
             <h1><?= $this->e($p['title']) ?></h1>
@@ -51,7 +51,7 @@ class ProjectShowView extends View
         $this->footer(array('partners'));
     }
 
-    // accepted / refused are the funder's decisions, never ICP's.
+    // accepted / refused are the funder's decisions, never ARCO's.
     private function funderNote($status)
     {
         if ($status === 'accepted' || $status === 'refused') {
@@ -174,7 +174,7 @@ class ProjectShowView extends View
         <?php
     }
 
-    // draft / preparation -> submitted. ICP does not submit: the holder declares a submission made on the funder's portal.
+    // draft / preparation -> submitted. ARCO does not submit: the holder declares a submission made on the funder's portal.
     private function renderDeclareSubmission(array $p, array $missing)
     {
         ?>
@@ -389,6 +389,10 @@ class ProjectShowView extends View
                             <a href="index.php?page=partner&amp;action=show&amp;id=<?= $this->e($partner['partner_id']) ?>"><?= $this->e($partner['name']) ?></a>
                             <span class="muted">(<?= $this->e(($partner['city'] === null ? '' : $partner['city'] . ', ') . $partner['country']) ?>)
                                 - <?= $this->e(ProjectPartner::$roles[$partner['role']]) ?></span>
+                            <?php if ($partner['contact_name'] !== null || $partner['contact_email'] !== null) { ?>
+                                <br><small class="muted">Contact: <?= $this->e($partner['contact_name']) ?>
+                                    <?php if ($partner['contact_email'] !== null) { ?>(<?= $this->e($partner['contact_email']) ?>)<?php } ?></small>
+                            <?php } ?>
                             <?php if ($editable) { ?>
                                 <form method="post" class="inline" action="index.php?page=project&amp;action=removePartner&amp;id=<?= $this->e($p['id']) ?>">
                                     <?= Csrf::field() ?>
@@ -510,7 +514,7 @@ class ProjectShowView extends View
         <table class="detail-table">
             <tr><th>Type</th><td><?= $this->e($p['type_name']) ?></td></tr>
             <tr><th>Institution</th><td><?= $this->e($p['institution_name']) ?></td></tr>
-            <tr><th>Project holder</th><td><?= $this->e($p['holder_label'] . ($p['holder_id'] === null ? ' (no ICP account)' : '')) ?></td></tr>
+            <tr><th>Project holder</th><td><?= $this->e($p['holder_label'] . ($p['holder_id'] === null ? ' (no ARCO account)' : '')) ?></td></tr>
             <tr><th>Scope</th><td><?= $this->e($p['scope'] === null ? '-' : $scope[$p['scope']]) ?></td></tr>
             <tr><th>Programme</th><td><?= $this->e($p['programme_name'] === null ? '-' : $p['programme_acronym'] . ' - ' . $p['programme_name']) ?></td></tr>
             <tr><th>Call</th><td><?= $this->e($p['call_title'] === null ? '-' : $p['call_title'] . ' (closes: ' . formatDate($p['call_close_date']) . ')') ?></td></tr>

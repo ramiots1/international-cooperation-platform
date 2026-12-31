@@ -21,7 +21,7 @@ $(function () {
             $tr.append($('<td>').append($('<a>').attr('href', row.url).text(row.title)));
             $tr.append(cell(row.institution), cell(row.holder), cell(row.type), cell(row.programme), cell(row.call), cell(row.year));
             // the status code is one of 8 fixed values; it becomes a CSS class, the label is text
-            $tr.append($('<td>').append($('<span>').addClass('badge badge-' + row.status).text(row.statusLabel)));
+            $tr.append($('<td>').append($('<span>').addClass('status-chip status-' + row.status).text(row.statusLabel)));
             $rows.append($tr);
         });
         $total.text(data.total + ' project(s)');

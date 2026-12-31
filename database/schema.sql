@@ -1,4 +1,4 @@
--- ICP (TDW 2026-2027) : schema (import this file first, then seed.sql)
+-- ARCO (TDW 2026-2027) : schema (import this file first, then seed.sql)
 -- Every table is InnoDB, utf8mb4 / utf8mb4_bin. utf8mb4_bin is case-sensitive:
 -- use LOWER(col) LIKE LOWER(?) for searches, and store usernames/emails in lower case.
 
@@ -277,6 +277,8 @@ CREATE TABLE project_partners (
     project_id INT UNSIGNED NOT NULL,
     partner_id INT UNSIGNED NOT NULL,
     role ENUM('coordinator','partner','associate') NOT NULL DEFAULT 'partner',
+    contact_name VARCHAR(150) NULL,   -- the person at the partner for THIS project (optional)
+    contact_email VARCHAR(190) NULL,  -- shown only, never used to send mail
     added_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_project_partners (project_id, partner_id),

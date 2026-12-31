@@ -274,6 +274,8 @@ These rules live in one PHP method, `Project::missingFieldsFor($targetStatus)`, 
 | Cooperation | `optional` | Field shown, never required |
 | Research | `required` | Field shown, optional in draft/preparation, required to declare submission |
 
+Source: the notes give only "ICM: no budget" and "research: an estimate". The `optional` rule for training and cooperation, and "required only from submission" for research, were added by Claude to complete them (to confirm with the professor, Q9).
+
 The form reads the rule with jQuery when the type changes (rules sent in a `data-budget-rule` attribute on each `<option>`), and the server re-checks it in `missingFieldsFor()`. The value is an **estimate** (`DECIMAL(12,2)` + currency DZD/EUR); the platform does not track funding negotiation or spending.
 
 ## 7. Workflows

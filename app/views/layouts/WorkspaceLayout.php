@@ -2,11 +2,9 @@
 require_once ROOT . '/app/views/layouts/Layout.php';
 
 // Frame of the logged-in areas (porteur, institution). AdminLayout and GestionnaireLayout extend it
-// with their own colours and label, so each area looks different from the public site.
+// with their own menu and area label (shown next to the platform name).
 class WorkspaceLayout extends Layout
 {
-    protected static $styles = array('global', 'workspace');
-    protected static $theme = 'workspace';
     protected static $areaLabel = 'Workspace';
 
     // Menu entries: label => array(page, action). The menu is only for comfort:
@@ -36,49 +34,55 @@ class WorkspaceLayout extends Layout
         return $menu;
     }
 
+    // True when a menu entry is the page being shown: it is then written in semibold (aria-current).
+    // An entry whose action is "index" stays current on the other actions of its page (e.g. a project page).
+    protected static function isCurrent(array $target)
+    {
+        $page = isset($_GET['page']) ? $_GET['page'] : 'home';
+        $action = isset($_GET['action']) ? $_GET['action'] : 'index';
+        return $page === $target[0] && ($action === $target[1] || $target[1] === 'index');
+    }
+
     public static function header($title, $extraStyles = array())
     {
         $user = Auth::user();
         $role = $user === null ? 'guest' : $user['role'];
+        self::head($title, self::stylesheets($extraStyles));
         ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= e($title . ' - ' . APP_NAME) ?></title>
-    <?php foreach (self::stylesheets($extraStyles) as $style) { ?>
-    <link rel="stylesheet" href="public/css/<?= $style ?>.css">
-    <?php } ?>
-</head>
-<body class="theme-<?= e(static::$theme) ?>">
-<header class="ws-header">
-    <div class="container ws-header-inner">
-        <a class="brand" href="index.php?page=home" aria-label="ICP home">
-            <span class="brand-mark">ICP</span>
-            <span class="area-label"><?= e(static::$areaLabel) ?></span>
-        </a>
-        <input type="checkbox" id="nav-toggle" class="nav-toggle">
-        <label for="nav-toggle" class="nav-burger" aria-label="Open the menu"><span></span><span></span><span></span></label>
-        <nav class="ws-nav" aria-label="Main navigation">
-            <ul>
+<body class="workspace-body">
+<nav class="navbar navbar-expand-lg app-header" aria-label="Main navigation">
+    <div class="container">
+        <a class="navbar-brand app-brand" href="index.php?page=home"><?= e(APP_NAME) ?><span class="app-area"><?= e(static::$areaLabel) ?></span></a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-menu"
+                aria-controls="main-menu" aria-expanded="false" aria-label="Menu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="main-menu">
+            <ul class="navbar-nav me-auto">
                 <?php foreach (static::menu($role) as $label => $target) { ?>
-                <li><a href="index.php?page=<?= e($target[0]) ?>&amp;action=<?= e($target[1]) ?>"><?= e($label) ?></a></li>
+                    <?php $current = static::isCurrent($target); ?>
+                <li class="nav-item">
+                    <a class="nav-link<?= $current ? ' active' : '' ?>"<?= $current ? ' aria-current="page"' : '' ?>
+                       href="index.php?page=<?= e($target[0]) ?>&amp;action=<?= e($target[1]) ?>"><?= e($label) ?></a>
+                </li>
                 <?php } ?>
             </ul>
-            <?php if ($user !== null) { ?>
-            <div class="ws-user">
-                <span><?= e($user['name']) ?></span>
-                <form method="post" action="index.php?page=auth&amp;action=logout">
-                    <?= Csrf::field() ?>
-                    <button type="submit" class="btn btn-small btn-gold">Log out</button>
-                </form>
+            <div class="app-header-end">
+                <?php if ($user !== null) { ?>
+                    <span><?= e($user['name']) ?></span>
+                <?php } ?>
+                <?php ThemeToggle::render(); ?>
+                <?php if ($user !== null) { ?>
+                    <form method="post" action="index.php?page=auth&amp;action=logout">
+                        <?= Csrf::field() ?>
+                        <button type="submit" class="link-button">Log out</button>
+                    </form>
+                <?php } ?>
             </div>
-            <?php } ?>
-        </nav>
+        </div>
     </div>
-</header>
-<main class="container ws-main">
+</nav>
+<main class="container app-main">
         <?php
         FlashMessage::render();
     }
@@ -87,14 +91,10 @@ class WorkspaceLayout extends Layout
     {
         ?>
 </main>
-<footer class="ws-footer">
-    <div class="container"><p>&copy; <?= date('Y') ?> ICP</p></div>
+<footer class="app-footer">
+    <div class="container"><p>&copy; <?= date('Y') ?> <?= e(APP_NAME) ?> · <?= e(APP_FULL_NAME) ?></p></div>
 </footer>
-<?php if (!empty($scripts)) { ?>
-<script src="public/js/vendor/jquery.min.js"></script>
-<?php foreach ($scripts as $script) { ?>
-<script src="public/js/<?= $script ?>.js"></script>
-<?php } } ?>
+<?php self::scripts($scripts); ?>
 </body>
 </html>
         <?php

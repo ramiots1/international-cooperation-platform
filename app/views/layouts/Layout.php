@@ -3,21 +3,66 @@ require_once ROOT . '/core/Helpers.php';
 require_once ROOT . '/core/Auth.php';
 require_once ROOT . '/core/Csrf.php';
 require_once ROOT . '/app/views/components/FlashMessage.php';
+require_once ROOT . '/app/views/components/ThemeToggle.php';
 
-// PUBLIC SITE frame: sticky header + dark footer. Used by the landing page and the error pages of guests.
+// PUBLIC SITE frame: header + footer. Used by the landing page and the error pages of guests.
 // Authentication pages use AuthLayout; logged-in areas use WorkspaceLayout (and its Admin / Gestionnaire variants).
+// head() and scripts() are shared by the three layouts: same <head>, same scripts, on every page.
 class Layout
 {
-    // Stylesheets of the frame. responsive.css is always added last so that it can override the others.
-    protected static $styles = array('global', 'layout');
+    // Our stylesheets after Bootstrap: tokens, then shared components. responsive.css is always added last.
+    protected static $styles = array('theme', 'app');
 
     // Links of the public navigation: label => anchor on the landing page.
     private static $links = array(
-        'About'                   => 'about',
-        'The Platform'            => 'platform',
-        'Project Lifecycle'       => 'lifecycle',
+        'About'                     => 'about',
+        'The Platform'              => 'platform',
+        'Project Lifecycle'         => 'lifecycle',
         'International Cooperation' => 'cooperation',
     );
+
+    // <!DOCTYPE> to </head>. $styles = our CSS files (public/css/<name>.css), in order.
+    public static function head($title, array $styles)
+    {
+        ?>
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= e($title . ' - ' . APP_NAME) ?></title>
+    <script>
+        // Theme before the CSS is painted (no flash): the saved choice, otherwise the system setting.
+        (function () {
+            var theme = null;
+            try { theme = localStorage.getItem('theme'); } catch (e) { /* storage blocked: use the system setting */ }
+            if (theme !== 'light' && theme !== 'dark') {
+                theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            document.documentElement.setAttribute('data-bs-theme', theme);
+        })();
+    </script>
+    <link rel="stylesheet" href="public/vendor/bootstrap/css/bootstrap.min.css">
+    <?php foreach ($styles as $style) { ?>
+    <link rel="stylesheet" href="public/css/<?= e($style) ?>.css">
+    <?php } ?>
+</head>
+        <?php
+    }
+
+    // End of every page: the toast area, then jQuery, Bootstrap (with Popper), app.js and the page's scripts.
+    public static function scripts(array $scripts)
+    {
+        ?>
+<div id="toasts" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+<script src="public/js/vendor/jquery.min.js"></script>
+<script src="public/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="public/js/app.js"></script>
+<?php foreach ($scripts as $script) { ?>
+<script src="public/js/<?= e($script) ?>.js"></script>
+<?php } ?>
+        <?php
+    }
 
     public static function stylesheets(array $extraStyles)
     {
@@ -26,48 +71,39 @@ class Layout
 
     public static function header($title, $extraStyles = array())
     {
+        self::head($title, self::stylesheets($extraStyles));
         ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= e($title . ' - ' . APP_NAME) ?></title>
-    <?php foreach (self::stylesheets($extraStyles) as $style) { ?>
-    <link rel="stylesheet" href="public/css/<?= $style ?>.css">
-    <?php } ?>
-</head>
-<body>
-<header class="site-header">
-    <div class="container header-inner">
-        <a class="brand" href="index.php?page=home" aria-label="International Cooperation home">
-            <span class="brand-mark">ICP</span>
-            <span class="brand-sub">Research &amp; Cooperation</span>
-        </a>
-        <input type="checkbox" id="nav-toggle" class="nav-toggle">
-        <label for="nav-toggle" class="nav-burger" aria-label="Open the menu"><span></span><span></span><span></span></label>
-        <nav class="main-nav" aria-label="Main navigation">
-            <ul class="nav-links">
+<body class="site-body">
+<nav class="navbar navbar-expand-lg app-header" aria-label="Main navigation">
+    <div class="container">
+        <a class="navbar-brand app-brand" href="index.php?page=home"><?= e(APP_NAME) ?></a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-menu"
+                aria-controls="main-menu" aria-expanded="false" aria-label="Menu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="main-menu">
+            <ul class="navbar-nav me-auto">
                 <?php foreach (self::$links as $label => $anchor) { ?>
-                <li><a href="index.php?page=home#<?= e($anchor) ?>"><?= e($label) ?></a></li>
+                <li class="nav-item"><a class="nav-link" href="index.php?page=home#<?= e($anchor) ?>"><?= e($label) ?></a></li>
                 <?php } ?>
             </ul>
-            <div class="nav-actions">
+            <div class="app-header-end">
+                <?php ThemeToggle::render(); ?>
                 <?php if (Auth::check()) {
                     $home = Auth::homeFor(Auth::user()['role']); ?>
-                    <a class="btn btn-small btn-outline" href="index.php?page=<?= e($home[0]) ?>&amp;action=<?= e($home[1]) ?>">My workspace</a>
+                    <a href="index.php?page=<?= e($home[0]) ?>&amp;action=<?= e($home[1]) ?>">My workspace</a>
                     <form method="post" action="index.php?page=auth&amp;action=logout">
                         <?= Csrf::field() ?>
-                        <button type="submit" class="btn btn-small btn-gold">Log out</button>
+                        <button type="submit" class="btn btn-small">Log out</button>
                     </form>
                 <?php } else { ?>
-                    <a class="btn btn-small btn-outline" href="index.php?page=auth&amp;action=login">Login</a>
-                    <a class="btn btn-small btn-gold" href="index.php?page=auth&amp;action=register">Register</a>
+                    <a href="index.php?page=auth&amp;action=login">Login</a>
+                    <a class="btn btn-small" href="index.php?page=auth&amp;action=register">Create an account</a>
                 <?php } ?>
             </div>
-        </nav>
+        </div>
     </div>
-</header>
+</nav>
 <main class="site-main">
         <?php
         FlashMessage::render();
@@ -77,37 +113,17 @@ class Layout
     {
         ?>
 </main>
-<footer class="site-footer">
-    <div class="container footer-grid">
-        <div>
-            <span class="brand-mark">International Cooperation</span>
-            <p>A national platform for monitoring international cooperation and research projects across Algerian higher education institutions.</p>
-        </div>
-        <div>
-            <h3>Quick navigation</h3>
-            <ul>
-                <?php foreach (self::$links as $label => $anchor) { ?>
-                <li><a href="index.php?page=home#<?= e($anchor) ?>"><?= e($label) ?></a></li>
-                <?php } ?>
-            </ul>
-        </div>
-        <div>
-            <h3>Platform</h3>
-            <ul>
-                <li><a href="index.php?page=auth&amp;action=login">Login</a></li>
-                <li><a href="index.php?page=auth&amp;action=register">Create an account</a></li>
-            </ul>
-        </div>
-    </div>
-    <div class="container footer-bottom">
-        <p>&copy; <?= date('Y') ?> ICP. All rights reserved.</p>
+<footer class="app-footer">
+    <div class="container d-flex flex-wrap justify-content-between gap-3">
+        <p><?= e(APP_FULL_NAME) ?> · TDW project 2026–2027, ESI</p>
+        <nav aria-label="Footer">
+            <a href="index.php?page=home">Home</a>
+            <a href="index.php?page=auth&amp;action=login">Login</a>
+            <a href="index.php?page=auth&amp;action=register">Create an account</a>
+        </nav>
     </div>
 </footer>
-<?php if (!empty($scripts)) { ?>
-<script src="public/js/vendor/jquery.min.js"></script>
-<?php foreach ($scripts as $script) { ?>
-<script src="public/js/<?= $script ?>.js"></script>
-<?php } } ?>
+<?php self::scripts($scripts); ?>
 </body>
 </html>
         <?php

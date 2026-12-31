@@ -10,7 +10,7 @@ class ReferenceView extends View
 
     public function render(array $data)
     {
-        $this->header($data['title'], array('dashboard', 'tables', 'forms'));
+        $this->header($data['title'], array('dashboard'));
         ?>
         <h1>Reference data</h1>
         <ul class="ref-tabs">

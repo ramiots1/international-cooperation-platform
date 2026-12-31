@@ -12,7 +12,7 @@ class StatisticsView extends View
     public function render(array $data)
     {
         $k = $data['kpis'];
-        $this->header($data['title'], array('dashboard', 'tables', 'forms'));
+        $this->header($data['title'], array('dashboard'));
         ?>
         <div class="page-head">
             <h1><?= $this->e($data['title']) ?></h1>

@@ -14,7 +14,7 @@ Last commit: `5256497 phase 6, changes in the ui are required next`. Uncommitted
 |---|---|---|---|
 | **C1** | **Interface language.** The new prompt says "interface text in French". Your earlier brief said "all user-visible text in English", and the whole UI, the seed and the defense guide are in English now. | prompt §3 vs earlier UI brief | Ask your professor if there is no preference. Translating is about one day of work (all views, flash messages, seed texts, status labels). If French: do it inside Phase B and C as each screen is touched, not as a separate big pass. |
 | **C2** | **Real deletion.** PDF §1: "les suppressions ne sont pas possibles, seuls les archivages sont autorisés". Professor's note: "The client gets real deletion". | PDF vs prof notes | Professor's notes win (highest authority): admin-only real deletion of **already archived** projects, retype the reference to confirm, audit snapshot. Q1 is still open (is "the client" the admin?). |
-| **C3** | **Project name.** The UI says "ICP" (working name). The prompt still says "TDW". | your rename vs prompt | Keep ICP until you choose; the database stays `TDW` (required). |
+| **C3** | **Project name.** The UI says "ARCO" (Algerian Research & Cooperation Observatory, chosen by the student). The prompt still says "TDW". | your rename vs prompt | ARCO; the database stays `TDW` (required). |
 | **C4** | **Login by username only** (prompt §2.3) vs. the current login by username **or** email. | prompt vs code | Keep "username or email": it is a superset, safe, and already tested. Tell me if you want username only. |
 | **C5** | **Account status.** I just built `users.approval_status` (pending/approved/rejected) + `is_active`. The prompt suggests one `account_status` ENUM(pending, active, rejected, disabled). | prompt vs last session | Merge into `account_status` (one column, one rule to explain). `approved_by` / `approved_at` stay. |
 | **C6** | **Institution validation mode.** Phase 5 built `institutions.validation_mode` (none / before_submission / after_declaration): a **project-level** validation from the conception. The professor's "configurable validation" is **account** validation. | prof notes vs conception | Drop project validation (Q5 default): replace `validation_mode` with `requires_account_validation` (0/1); remove `projects.validation_*`. |
@@ -147,6 +147,9 @@ Note for your XAMPP database: after Phase B, re-import `schema.sql` + `seed.sql`
 | Q6 | Can the gestionnaire update statuses? | No: consult, verify institutions, archive/restore |
 | Q7 | Chart.js approved? | No; hand-made SVG/CSS charts |
 | Q8 | Leaflet: the PDF "suggests" it, but also says every external library needs prior approval. Did the professor approve Leaflet? | Assume yes (suggested by the PDF); confirm with him |
+| Q9 | Budget: the notes say ICM needs none and research an estimate. Is the research budget required, and from which stage? What about cooperation and training? | Research: required only to declare the submission; cooperation and training: optional (Claude's completion, not in the notes) |
+| Q10 | May each project partner carry a contact person (name, email)? Not in the PDF's partner fields | Added as an option on the project–partner link, visible only to those who can read the project |
+| Q11 | Bootstrap 5.3 (local copy) for the grid, navbar, modals and toasts: approved? | Used; our look stays in our own CSS, so refusing it only means replacing the navbar, modal and toast markup |
 
 ---
 

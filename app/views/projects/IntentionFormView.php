@@ -14,7 +14,7 @@ class IntentionFormView extends View
     {
         $input = $data['input'];
         $errors = $data['errors'];
-        $this->header($data['title'], array('forms', 'dashboard'));
+        $this->header($data['title'], array('dashboard'));
         ?>
         <h1><?= $this->e($data['title']) ?></h1>
         <p class="muted">An intention is an idea. Only the title and the type are required.

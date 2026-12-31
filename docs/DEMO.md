@@ -1,4 +1,4 @@
-# ICP — Demo script (about 10 minutes)
+# ARCO — Demo script (about 10 minutes)
 
 **Before the demo**
 - Start Apache and MySQL in XAMPP.

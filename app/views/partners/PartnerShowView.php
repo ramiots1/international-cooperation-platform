@@ -12,7 +12,7 @@ class PartnerShowView extends View
     public function render(array $data)
     {
         $p = $data['partner'];
-        $this->header($data['title'], array('dashboard', 'tables'));
+        $this->header($data['title'], array('dashboard'));
         ?>
         <div class="page-head">
             <h1><?= $this->e($p['name']) ?></h1>

@@ -12,7 +12,7 @@ class ProjectFormView extends View
 
     public function render(array $data)
     {
-        $this->header($data['title'], array('forms', 'dashboard'));
+        $this->header($data['title'], array('dashboard'));
         ?>
         <h1><?= $this->e($data['title']) ?></h1>
         <p class="muted">You can save this form incomplete and finish it later.

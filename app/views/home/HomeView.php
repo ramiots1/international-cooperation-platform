@@ -37,7 +37,7 @@ class HomeView extends View
         <section class="section" id="about">
             <div class="container">
                 <div class="section-head">
-                    <span class="eyebrow">About ICP</span>
+                    <span class="eyebrow">About ARCO</span>
                     <h2><?= $this->e($data['intro']['title']) ?></h2>
                     <p><?= $this->e($data['intro']['body']) ?></p>
                 </div>
@@ -68,8 +68,8 @@ class HomeView extends View
                         <p>These stages are not a fixed path. A project holder can declare a project directly as already submitted.</p>
                     </div>
                     <div class="note">
-                        <h3>ICP does not submit projects</h3>
-                        <p>ICP records and tracks external submissions. It never submits a project to a funder.</p>
+                        <h3>ARCO does not submit projects</h3>
+                        <p>ARCO records and tracks external submissions. It never submits a project to a funder.</p>
                     </div>
                 </div>
             </div>

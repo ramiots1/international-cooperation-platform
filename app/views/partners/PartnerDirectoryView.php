@@ -10,7 +10,7 @@ class PartnerDirectoryView extends View
     public function render(array $data)
     {
         $filters = $data['filters'];
-        $this->header($data['title'], array('dashboard', 'tables', 'forms'));
+        $this->header($data['title'], array('dashboard'));
         ?>
         <div class="page-head">
             <h1>Partners</h1>

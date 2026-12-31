@@ -7,7 +7,8 @@ define('DB_NAME', 'TDW');
 define('DB_USER', 'root');
 define('DB_PASS', '');
 
-define('APP_NAME', 'ICP');
+define('APP_NAME', 'ARCO');
+define('APP_FULL_NAME', 'Algerian Research & Cooperation Observatory');
 
 // Development: show every error and notice.
 error_reporting(E_ALL);

@@ -1,6 +1,6 @@
-# ICP — Defense & Presentation Guide
+# ARCO — Defense & Presentation Guide
 
-> **ICP** is a working name (the project name is still undecided). The MySQL database is called `TDW`, as the assignment requires.
+> **ARCO** — Algerian Research & Cooperation Observatory. The MySQL database is called `TDW`, as the assignment requires.
 > National platform for tracking international cooperation and research projects across Algerian universities.
 > Stack: plain PHP (MVC with class-based views), MySQL/PDO, HTML/CSS/JS, local jQuery. No framework, no Composer, no Node, no autoloader, no `.htaccess`.
 
@@ -9,7 +9,7 @@
 ## 0. The project in 30 seconds
 
 - A **porteur** (project holder, a researcher) records a project idea (an *intention*), turns it into a *draft*, then a *preparation*.
-- The platform **never submits to a funder**. "Submit" means the holder **declares** that they submitted externally. ICP only records and tracks it.
+- The platform **never submits to a funder**. "Submit" means the holder **declares** that they submitted externally. ARCO only records and tracks it.
 - An **institution** account (a university) sees its projects, approves its new researchers if it chose to, and will create/declare projects itself.
 - The **gestionnaire** (the ministry, the client) verifies new institutions and will get the national table, dashboard and map.
 - The **admin** has all privileges (users, reference data, later real deletion).
@@ -129,7 +129,7 @@ docs/                documentation
 
 ## 4. Phase 3 — Authentication & registration
 
-**Goal:** safe login, registration approved by the institution manager, logout. **No e-mail and no library**: everything happens inside ICP.
+**Goal:** safe login, registration approved by the institution manager, logout. **No e-mail and no library**: everything happens inside ARCO.
 
 **Files**: `AuthController`, `User`, `Role`, `Auth`, views `LoginView`, `RegisterView`, `PendingApprovalView`; approval in `ManagerController` / `ManagerHomeView` (and `AdminController::decideRegistration` as fallback).
 
@@ -257,7 +257,7 @@ docs/                documentation
 
 ## 7c. Phase C — The complete project lifecycle
 
-**Goal:** every status of the professor's lifecycle, recorded by the holder or by the institution on its behalf, with a complete history. ICP never decides anything: it records what the funder communicated ("Record the communicated result", "(funder's decision)").
+**Goal:** every status of the professor's lifecycle, recorded by the holder or by the institution on its behalf, with a complete history. ARCO never decides anything: it records what the funder communicated ("Record the communicated result", "(funder's decision)").
 
 **The transition table** (`Project::$transitions`, one array):
 
@@ -447,6 +447,32 @@ The file gets a random name in `public/img/carousel/uploads/`. The old image is 
 - Site contents → replace slide 1 with a JPG → see the landing page.
 - Audit log → filter "delete user".
 
+### Phase U, step 1: Bootstrap, theme and layouts
+
+**Files.** `public/vendor/bootstrap/` (5.3.3, hashes checked); `public/css/theme.css` (tokens) and `app.css` (shared components) replace `global`, `layout`, `workspace`, `forms`, `tables`; `dashboard.css` and `responsive.css` rewritten on the tokens; `ThemeToggle` component; `Layout::head()` and `Layout::scripts()` shared by the three layouts; `app.js` (toggle, `showToast()`); `StatusBadge` prints `status-chip status-<status>`; name ARCO.
+
+**Load order.** Bootstrap → `theme` → `app` → page file(s) → `responsive`; scripts: jQuery → Bootstrap bundle → `app.js` → page scripts.
+
+**How the theme overrides Bootstrap.** Bootstrap reads its own variables (`--bs-body-bg`, `--bs-btn-bg`...). `theme.css` defines our tokens twice (`[data-bs-theme=light]`, `[data-bs-theme=dark]`) and gives Bootstrap's variables our values; `app.css` (loaded after Bootstrap) sets the button, modal and toast variables. No Sass, no Node.
+
+**How the toggle works.**
+1. The 8-line script at the top of `<head>` reads `localStorage.theme`; if it is neither `light` nor `dark` it asks `matchMedia('(prefers-color-scheme: dark)')`; then it sets `data-bs-theme` on `<html>`, before any CSS is painted (no flash).
+2. The button has both icons; CSS shows the moon in light mode and the sun in dark mode.
+3. On click, `app.js` flips the attribute, saves the choice (inside `try/catch`: storage can be blocked) and updates `aria-pressed` / `aria-label`.
+
+**Tests.** 50 pages × 5 roles return 200, every linked CSS/JS file exists, zero PHP notices; headless Chrome screenshots at 1280 and 375 px (in a 375 px iframe: Chrome cannot make a narrower window) in light and dark; the toggle switches and the choice survives a reload, even against the system setting; the navbar button opens the menu; Ajax endpoints unchanged.
+
+### Partner contact person (after Phase H)
+
+Each partner of a project can carry an optional contact person: name and email, typed in the partner row (also when an existing partner is picked in the autocomplete).
+- Stored on `project_partners`, the link, not on `partners`: Lund University is one shared row, but project A may work with Anna Berg and project B with Erik Lindqvist.
+- Checked in `ProjectPartner::checkContact()` (150 / 190 characters, `FILTER_VALIDATE_EMAIL`), saved by `ProjectPartner::link()`, shown on the project page as plain text. No mail is sent.
+- Seen only by those who can read the project (holder, institution, gestionnaire, admin); not in the partner directory or on the map.
+- Seed contacts are fictional, with `.example` addresses (a domain reserved for examples).
+- Existing database: `database/migrations/002_partner_contact.sql`.
+
+Tests: add with contact (escaped `<b>` shown as text), invalid email and 151-character name refused, locked project refused, direct declaration saves the contact and keeps the typed values on error; migration 002 run on the previous schema; pages unchanged, zero PHP notices.
+
 ### Views as templates (after Phase H)
 
 The professor considers `echo` outdated, so every view and layout was rewritten in template style:
@@ -464,7 +490,7 @@ Check: 50 pages for 5 roles were saved before and after. With CSRF tokens and th
 |---|---|
 | Foundation, DB, auth, landing/auth redesign, admin module, account and institution validation (Phase B), complete lifecycle by holder or institution (Phase C), documents and partners (Phase D), national table with Ajax filters, archiving and the admin's real deletion (Phase E), dashboard and analysis with SVG charts (Phase F), world map of partners with Leaflet (Phase G), admin completeness, compliance checklist and demo script (Phase H) | Map tiles need internet (OpenStreetMap) |
 | Audit log of every sensitive action, with a read-only screen | Separate Admin/Ministry login pages (one shared login) |
-| Server-side authorization and CSRF everywhere | Leaflet approval (Q8) and the other open questions to confirm with the professor |
+| Server-side authorization and CSRF everywhere | Leaflet (Q8) and Bootstrap (Q11) approval, and the other open questions to confirm with the professor |
 | | Files in `uploads/` are reachable by URL if their random name is known (no `.htaccess` allowed) |
 | | Visual/responsive check in a real browser; the seed carousel images are SVG placeholders (replace them from Site contents) |
 
@@ -479,11 +505,11 @@ All phases are done. Before the demo: fresh import, rehearse `docs/DEMO.md`, ask
 3. **How do you stop an institution reading another institution?** The institution id is read from the session and used in every query; request parameters are never trusted.
 4. **Why no DELETE?** Traceability: records are deactivated and history is kept. Even refused registrations stay, with the status `rejected`.
 5. **Where is SQL?** Only in models, always with prepared statements.
-6. **What does "submit" mean?** The holder declares an external submission. ICP never contacts a funder.
+6. **What does "submit" mean?** The holder declares an external submission. ARCO never contacts a funder.
 7. **Why transactions in `changeStatus`?** Status update and history row must succeed or fail together; `FOR UPDATE` avoids two simultaneous changes.
 8. **How does the Ajax admin stay safe?** Whitelist of entities and fields, server validation, CSRF on every POST, role check returning JSON 403, output built with `.text()`.
-9. **Why no e-mail verification?** The institution approves each new researcher inside ICP. It proves the person really belongs to the institution (an e-mail link only proves they own a mailbox), and it needs no SMTP server or external library.
-10. **Who decides that a project is accepted?** The funder. ICP only records the result that was communicated, with its date; the screens say "Record the communicated result" and "(funder's decision)".
+9. **Why no e-mail verification?** The institution approves each new researcher inside ARCO. It proves the person really belongs to the institution (an e-mail link only proves they own a mailbox), and it needs no SMTP server or external library.
+10. **Who decides that a project is accepted?** The funder. ARCO only records the result that was communicated, with its date; the screens say "Record the communicated result" and "(funder's decision)".
 11. **Can a refused project be reopened?** No. Final statuses have no entry in the transition table, so `changeStatus` refuses any move, even from a crafted POST.
 12. **How do you avoid duplicate partners?** `name_normalized` + `UNIQUE (name_normalized, country_id)`; the autocomplete proposes existing partners and `findOrCreate` reuses them.
 13. **Can someone download a file by guessing its URL?** Downloads go through `DocumentController`, which checks the project's read scope. The stored names are 32 random hex characters and `uploads/` has an empty `index.html`, so files cannot be listed or guessed.
@@ -499,6 +525,10 @@ All phases are done. Before the demo: fresh import, rehearse `docs/DEMO.md`, ask
 23. **How do you know a reference row is "unused" before deleting it?** I let the database decide: every reference is a foreign key with ON DELETE RESTRICT, so the DELETE fails if anything points to the row. The code catches that error and proposes deactivation instead. No list of tables to maintain by hand.
 24. **Why not accept SVG for the carousel?** An SVG file is XML that can contain `<script>`. Only JPG, PNG and WEBP are accepted, checked by extension and by content.
 25. **Why `<?= ?>` and not `echo`?** The view is an HTML file with holes: the markup stays readable as HTML, and each hole prints one escaped value. Building HTML in PHP strings mixes quotes from two languages and makes it easy to forget `e()`.
+26. **Where does the budget rule come from?** From the professor's notes: ICM mobility needs no budget, research only an estimate. I completed the rest myself: training and cooperation optional, and the research budget required only to declare the submission. It is stored in `project_types.budget_rule`, so the admin can change it per type without touching code (open question Q9).
+27. **Why is the partner's contact on the link and not on the partner?** A partner is one shared row reused by every project ("add only if it does not exist"). The contact person depends on the project, so it lives on `project_partners`, next to the role. It also keeps personal data inside the project's read scope.
+28. **How does dark mode work without a flash?** A tiny script at the very top of `<head>` sets `data-bs-theme` on `<html>` before the CSS is applied: the saved choice, otherwise the system setting. All our colours are CSS variables defined once per theme, so changing that one attribute recolours the whole page.
+29. **Why Bootstrap if you write your own CSS?** Bootstrap gives tested structure and behaviour (grid, collapsing menu, modals, toasts) with accessibility built in; the look is ours, through its CSS variables. Without Sass or Node: we only override variables.
 
 ---
 

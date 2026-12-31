@@ -3,7 +3,7 @@ require_once ROOT . '/core/Helpers.php';
 
 // Hand-made SVG charts (no chart library: Chart.js is not approved).
 // Every method prints one <svg> drawn from an array of numbers. Colours come from CSS classes
-// (public/css/dashboard.css), so the status colours are the same as the badges.
+// (public/css/dashboard.css), so the status colours are the same as the status chips, in both themes.
 // Labels are escaped with e(): they come from the database.
 // Style: the numbers (positions, widths) are computed in PHP first, then the markup is an HTML
 // template that prints them with short echo tags.

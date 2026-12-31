@@ -1,0 +1,144 @@
+/* Theme: our design tokens for the light and the dark theme, then Bootstrap's variables mapped onto them.
+   The theme is the data-bs-theme attribute of <html>, set by the small script at the top of <head>
+   (see Layout::head()) and changed by the toggle button (public/js/app.js).
+   Every colour of our CSS comes from a token below, so both themes work on every page. */
+
+/* ---------------------------------------------------------------- light theme (default) */
+:root,
+[data-bs-theme="light"] {
+    --app-bg: #F5F5F7;              /* page background of the application */
+    --app-page: #FFFFFF;            /* landing page background, header */
+    --app-surface: #FFFFFF;         /* cards, tables, grouped lists */
+    --app-surface-2: #F5F5F7;       /* cards on a white section */
+    --app-text: #1D1D1F;            /* main text */
+    --app-text-2: #6E6E73;          /* secondary text, labels */
+    --app-text-3: #424245;          /* menu links */
+    --app-border: #E5E5EA;          /* header line, table rows */
+    --app-border-strong: #D2D2D7;   /* outline buttons, inputs */
+    --app-link: #0066CC;
+    --app-link-hover: #004C99;
+    --app-link-rgb: 0, 102, 204;        /* the same two colours as R, G, B: Bootstrap needs them for links */
+    --app-link-hover-rgb: 0, 76, 153;
+    --app-btn: #0066CC;             /* primary button (white text: contrast above 4.5:1) */
+    --app-btn-hover: #004C99;
+    --app-accent-soft: #EAF1FA;     /* information banner */
+    --app-warn-soft: #FFF4E0;
+    --app-warn-text: #8A4B00;
+    --app-success-soft: #DDF3E4;
+    --app-success-text: #1B6B3A;
+    --app-danger-soft: #FBE2E0;
+    --app-danger-text: #9F1C14;
+    --app-danger: #C9342A;          /* danger button */
+
+    /* Status chips: background / text, one pair per status */
+    --status-intention-bg: #E8E8ED;   --status-intention-text: #3A3A3C;
+    --status-draft-bg: #E3E9F0;       --status-draft-text: #34495E;
+    --status-preparation-bg: #DCE9FB; --status-preparation-text: #1D4ED8;
+    --status-submitted-bg: #E4E4FB;   --status-submitted-text: #3730A3;
+    --status-evaluation-bg: #FCEFD2;  --status-evaluation-text: #8A4B00;
+    --status-accepted-bg: #DDF3E4;    --status-accepted-text: #1B6B3A;
+    --status-refused-bg: #FBE2E0;     --status-refused-text: #9F1C14;
+    --status-abandoned-bg: transparent; --status-abandoned-text: #3A3A3C; --status-abandoned-border: #D2D2D7;
+
+    /* Dots of the timeline and shapes of the charts: one distinct mid-tone per status (from the mockups),
+       readable on a light and on a dark surface */
+    --status-intention-dot: #AEAEB2; --status-draft-dot: #7A8BA0; --status-preparation-dot: #3B82F6;
+    --status-submitted-dot: #6366F1; --status-evaluation-dot: #D08A1E; --status-accepted-dot: #22A05A;
+    --status-refused-dot: #E04B3F;  --status-abandoned-dot: #5E5E63;
+}
+
+/* ---------------------------------------------------------------- dark theme */
+[data-bs-theme="dark"] {
+    --app-bg: #000000;
+    --app-page: #000000;
+    --app-surface: #1C1C1E;
+    --app-surface-2: #2C2C2E;
+    --app-text: #F5F5F7;
+    --app-text-2: #A1A1A6;
+    --app-text-3: #D1D1D6;
+    --app-border: #2C2C2E;
+    --app-border-strong: #3A3A3C;
+    --app-link: #2997FF;
+    --app-link-hover: #5AB0FF;
+    --app-link-rgb: 41, 151, 255;
+    --app-link-hover-rgb: 90, 176, 255;
+    --app-btn: #0071E3;
+    --app-btn-hover: #0077ED;
+    --app-accent-soft: rgba(41, 151, 255, 0.16);
+    --app-warn-soft: rgba(245, 158, 11, 0.18);
+    --app-warn-text: #FCD34D;
+    --app-success-soft: rgba(34, 197, 94, 0.20);
+    --app-success-text: #86EFAC;
+    --app-danger-soft: rgba(239, 68, 68, 0.20);
+    --app-danger-text: #FCA5A5;
+    --app-danger: #E5483D;
+
+    --status-intention-bg: rgba(142, 142, 147, 0.24);  --status-intention-text: #D1D1D6;
+    --status-draft-bg: rgba(120, 144, 170, 0.24);      --status-draft-text: #C3D0DE;
+    --status-preparation-bg: rgba(59, 130, 246, 0.22); --status-preparation-text: #93C5FD;
+    --status-submitted-bg: rgba(99, 102, 241, 0.24);   --status-submitted-text: #C7C8FA;
+    --status-evaluation-bg: rgba(245, 158, 11, 0.20);  --status-evaluation-text: #FCD34D;
+    --status-accepted-bg: rgba(34, 197, 94, 0.20);     --status-accepted-text: #86EFAC;
+    --status-refused-bg: rgba(239, 68, 68, 0.20);      --status-refused-text: #FCA5A5;
+    --status-abandoned-bg: transparent; --status-abandoned-text: #D1D1D6; --status-abandoned-border: #48484A;
+    --status-abandoned-dot: #8E8E93;   /* the dark grey would vanish on a dark surface */
+}
+
+/* ---------------------------------------------------------------- Bootstrap mapped onto our tokens
+   Bootstrap reads its own --bs-* variables; giving them our values changes its look without Sass. */
+:root,
+[data-bs-theme="light"],
+[data-bs-theme="dark"] {
+    --bs-body-bg: var(--app-bg);
+    --bs-body-color: var(--app-text);
+    --bs-emphasis-color: var(--app-text);
+    --bs-secondary-color: var(--app-text-2);
+    --bs-tertiary-bg: var(--app-surface-2);
+    --bs-border-color: var(--app-border);
+    --bs-link-color: var(--app-link);
+    --bs-link-color-rgb: var(--app-link-rgb);
+    --bs-link-hover-color: var(--app-link-hover);
+    --bs-link-hover-color-rgb: var(--app-link-hover-rgb);
+    --bs-heading-color: var(--app-text);
+    --bs-body-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    --bs-body-font-size: 1rem;
+    --bs-body-line-height: 1.5;
+    --bs-border-radius: 12px;
+    --bs-border-radius-lg: 20px;
+    --bs-border-radius-pill: 999px;
+    --bs-focus-ring-color: rgba(0, 102, 204, 0.35);
+}
+
+/* ---------------------------------------------------------------- typography */
+h1, h2, h3, h4 { color: var(--app-text); font-weight: 700; }
+h1 { font-size: clamp(2rem, 3vw, 2.5rem); letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 0.5rem; }
+h2 { font-size: 1.3125rem; font-weight: 600; letter-spacing: -0.01em; }   /* card title, 21px */
+h3 { font-size: 1.0625rem; font-weight: 600; }
+a { text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ---------------------------------------------------------------- old names (temporary)
+   Still used by landing.css and auth.css until those two screens are restyled (next steps), with
+   their original colours: these two pages keep their old look and are not dark-ready yet. Removed afterwards. */
+:root,
+[data-bs-theme="light"],
+[data-bs-theme="dark"] {
+    --navy: #10243A;
+    --blue: #174C70;
+    --teal: #238A91;
+    --gold: #E7B75B;
+    --bg: var(--app-bg);
+    --white: #FFFFFF;
+    --color-border: var(--app-border);
+    --color-muted: var(--app-text-2);
+    --radius: 12px;
+    --radius-lg: 20px;
+    --shadow: none;
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 1rem;
+    --space-4: 1.5rem;
+    --space-5: 2.5rem;
+    --space-6: 4rem;
+    --transition: 0.2s ease;
+}

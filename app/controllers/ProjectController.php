@@ -44,6 +44,7 @@ class ProjectController extends Controller
         'partner_id' => 'partner_id', 'partner_name' => 'name', 'partner_country' => 'country_id',
         'partner_city' => 'city', 'partner_type' => 'partner_type', 'partner_parent' => 'parent_organisation',
         'partner_website' => 'website', 'partner_role' => 'role',
+        'partner_contact_name' => 'contact_name', 'partner_contact_email' => 'contact_email',
     );
     const DECLARATION_PARTNER_ROWS = 3;
 
@@ -443,7 +444,8 @@ class ProjectController extends Controller
         $row = $partners['rows'][0];
         $partnerModel = new Partner();
         $links = new ProjectPartner();
-        $linked = $links->link($project['id'], $partnerModel->idForRow($row, Auth::id()), $row['role']);
+        $linked = $links->link($project['id'], $partnerModel->idForRow($row, Auth::id()), $row['role'],
+            $row['contact_name'], $row['contact_email']);
         $this->flash($linked ? 'success' : 'error', $linked ? 'Partner added to the project.' : 'This partner is already in the project.');
         $this->redirect('project', 'show', array('id' => $project['id']));
     }
@@ -484,7 +486,7 @@ class ProjectController extends Controller
             if ($row['partner_id'] === '' && $row['name'] === '') {
                 continue; // empty row
             }
-            $rowErrors = $partnerModel->checkInput($row, $countryIds);
+            $rowErrors = array_merge($partnerModel->checkInput($row, $countryIds), ProjectPartner::checkContact($row));
             if (empty($rowErrors)) {
                 $result['rows'][] = $row;
             } else {

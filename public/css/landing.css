@@ -14,8 +14,8 @@ section[id] { scroll-margin-top: 80px; }
 .hero h1 em { font-style: normal; color: var(--gold); }
 .hero p { color: #d3dde8; font-size: 1.1rem; max-width: 520px; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); }
-.hero .btn-outline { color: var(--white); border-color: rgba(255, 255, 255, 0.7); }
-.hero .btn-outline:hover { background: var(--white); color: var(--navy); border-color: var(--white); }
+.hero .btn-outline { --bs-btn-bg: transparent; --bs-btn-color: #FFFFFF; --bs-btn-border-color: rgba(255, 255, 255, 0.7);
+                     --bs-btn-hover-bg: #FFFFFF; --bs-btn-hover-color: var(--navy); --bs-btn-hover-border-color: #FFFFFF; }
 
 /* ---- Pure CSS carousel: 4 slides, 16 s loop, each visible about 4 s ---- */
 .carousel {

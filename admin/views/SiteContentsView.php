@@ -10,7 +10,7 @@ class SiteContentsView extends View
 
     public function render(array $data)
     {
-        $this->header($data['title'], array('dashboard', 'forms'));
+        $this->header($data['title'], array('dashboard'));
         ?>
         <div class="page-head">
             <h1><?= $this->e($data['title']) ?></h1>

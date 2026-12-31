@@ -1,4 +1,4 @@
-# ICP — Compliance checklist
+# ARCO — Compliance checklist
 
 Each requirement of the assignment (PDF "Projet TDW 2026-2027") and each note of the professor is mapped to the code and to a way of showing it. ✅ = done and tested; ⚠️ = done, with a point to confirm with the professor.
 
@@ -18,7 +18,8 @@ Accounts: `admin/admin`, `user/user` (researcher, USTHB), `institution/instituti
 | WAMP / XAMPP, import with phpMyAdmin | `database/schema.sql` then `database/seed.sql` | Import in phpMyAdmin | ✅ |
 | No `.htaccess` | — | No such file in the project | ✅ |
 | ≥ 3 meaningful rows per table | `database/seed.sql` (every table has 3 to 32 rows: real Algerian institutions, programmes, partners) | Row counts checked after a fresh import | ✅ |
-| External libraries only with the teacher's approval | jQuery; **Leaflet** (suggested by the PDF), local copies | `public/js/vendor/` | ⚠️ Leaflet approval (Q8) |
+| Reusable templates, modular CSS files | Three layouts sharing `Layout::head()` / `scripts()`; components (`StatusBadge`, `ThemeToggle`, `ChartView`...); 6 CSS files: `theme`, `app`, `landing`, `auth`, `dashboard`, `responsive` | Any page: same header, footer and components | ✅ |
+| External libraries only with the teacher's approval | jQuery; **Leaflet** (suggested by the PDF); **Bootstrap 5.3.3** (Q11); local copies | `public/js/vendor/`, `public/vendor/bootstrap/` | ⚠️ Leaflet approval (Q8) |
 | Innovation (1 point) | See "Innovation" below | | ✅ |
 
 ## 1. Project management and classification (3 pts)
@@ -27,7 +28,7 @@ Accounts: `admin/admin`, `user/user` (researcher, USTHB), `institution/instituti
 |---|---|---|---|
 | Classification by type: national / international, research, cooperation, mobility, training | `projects.scope` + `project_types` (admin-managed) | Project form; national table filters | ✅ |
 | Each project linked to its institution, region, programme and holder | `projects.institution_id` (institution → region), `programme_id`, `call_id`, `holder_id` | Project page | ✅ |
-| Important dates, partners, budgets, documents | submission / decision dates, call dates; `project_partners`; `estimated_budget` (rule per type); `project_documents` (whitelisted upload) | Project page: Partners, Documents | ✅ |
+| Important dates, partners, budgets, documents | submission / decision dates, call dates; `project_partners`; `estimated_budget` (rule per type: ICM none and research estimate from the notes; the rest is our completion, Q9); `project_documents` (whitelisted upload) | Project page: Partners, Documents | ✅ |
 | Declare an actual submission and record the final decision, through user accounts | `Project::changeStatus`, `declareProject`; "Declare an already submitted project" | Project page: Declare the submission, Record the result | ✅ |
 | Users follow their history | `project_status_history`, `ProjectShowView` | Status history on the project page | ✅ |
 | Editable until submitted; no deletion, only archiving | `Project::updateEditable` (SQL refuses locked statuses); archiving in `ConsultationController` | Edit button disappears after submission; Archive | ✅ |
@@ -78,6 +79,7 @@ Accounts: `admin/admin`, `user/user` (researcher, USTHB), `institution/instituti
 | Requirement | Where | How to show it | |
 |---|---|---|---|
 | Name, country, continent, city, associated organisation | `partners` (+ `countries.continent`, `parent_organisation`) | Partner page | ✅ |
+| (Extra) Contact person of a partner for one project | `project_partners.contact_name`, `contact_email` | Project page → Partners → "Contact: …" | ➕ Q10 |
 | Link partners to projects; add a partner only if it does not exist | `Partner::normalize`, `UNIQUE (name_normalized, country_id)`, `findOrCreate`, autocomplete | Type "  LUND university " → Lund University is reused | ✅ |
 | Collaborations per country and continent | Partner directory (country, continent filters), `partnersByCountry`, map | Partners; Map | ✅ |
 | Most active partners (number of shared projects) | `Statistics::topPartners`, directory counts | Statistics → Most active partners | ✅ |
@@ -120,4 +122,4 @@ Accounts: `admin/admin`, `user/user` (researcher, USTHB), `institution/instituti
 - **Hand-made SVG charts**: no chart library.
 
 ## Open questions for the professor
-Q1 real deletion = admin · Q2 no automatic deletion of accounts · Q3 the institution can create the record · Q4 email domain need not match the institution · Q6 the gestionnaire only consults, verifies, archives · Q7 no Chart.js · **Q8 Leaflet approval**.
+Q1 real deletion = admin · Q2 no automatic deletion of accounts · Q3 the institution can create the record · Q4 email domain need not match the institution · Q6 the gestionnaire only consults, verifies, archives · Q7 no Chart.js · **Q8 Leaflet approval** · Q9 budget: required for research only at submission, optional for cooperation and training (our completion of the notes) · Q10 contact person per project partner (extra) · **Q11 Bootstrap approval**.

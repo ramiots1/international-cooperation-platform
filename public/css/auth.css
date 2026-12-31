@@ -10,7 +10,8 @@
         linear-gradient(160deg, rgba(16, 36, 58, 0.93), rgba(23, 76, 112, 0.88)),
         url("../img/carousel/slide-1.svg") center / cover no-repeat;
 }
-.auth-brand .brand-mark { color: var(--white); }
+.auth-brand .brand { display: inline-flex; flex-direction: column; gap: 2px; }
+.auth-brand .brand-mark { color: var(--white); font-weight: 700; font-size: 1.5rem; letter-spacing: -0.01em; }
 .auth-brand .brand-sub { color: #aebdcc; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; }
 .auth-brand h2 { color: var(--white); font-size: 1.9rem; max-width: 420px; }
 .auth-brand p { max-width: 420px; }
@@ -38,3 +39,7 @@
 
 /* Section titles inside a long registration form (institution registration). */
 .auth-form .form-section { font-size: 1rem; color: var(--navy); margin: var(--space-4) 0 var(--space-2); padding-bottom: var(--space-1); border-bottom: 1px solid var(--color-border); }
+
+/* Theme toggle in the top right corner of the form side */
+.auth-panel { position: relative; }
+.auth-toggle { position: absolute; top: 16px; right: 16px; }

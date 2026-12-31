@@ -2,7 +2,7 @@
 require_once ROOT . '/core/Model.php';
 
 // Comments and recommendations of the evaluators, as communicated by the funder.
-// ICP does not evaluate projects: these rows only record what the funder sent.
+// ARCO does not evaluate projects: these rows only record what the funder sent.
 class ProjectEvaluation extends Model
 {
     protected $table = 'project_evaluations';

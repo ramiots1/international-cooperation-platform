@@ -502,7 +502,8 @@ class Project extends Model
             $partnerModel = new Partner();
             $links = new ProjectPartner();
             foreach ($partners as $row) {
-                $links->link($id, $partnerModel->idForRow($row, $data['created_by']), $row['role']);
+                $links->link($id, $partnerModel->idForRow($row, $data['created_by']), $row['role'],
+                    $row['contact_name'], $row['contact_email']);
             }
 
             foreach ($steps[$finalStatus] as $step) {

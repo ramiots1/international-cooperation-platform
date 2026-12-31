@@ -1,4 +1,4 @@
--- ICP (TDW 2026-2027) : demo data (import after schema.sql)
+-- ARCO (TDW 2026-2027) : demo data (import after schema.sql)
 -- NOTE: call dates are ILLUSTRATIVE, they are not the real dates of the programmes.
 -- Demo accounts (all active): admin/admin, user/user (porteur, USTHB),
 --   institution/institution (USTHB's institution account), gestionnaire/gestionnaire (ministry).
@@ -213,16 +213,17 @@ INSERT INTO project_support_needs (project_id, support_need_type_id, comment, re
 (9, 1, 'Partner for a joint master''s degree.', '2026-03-01 11:00:00'),
 (2, 3, 'Help needed to estimate the travel costs.', '2026-12-02 14:10:00');
 
-INSERT INTO project_partners (project_id, partner_id, role) VALUES
-(2, 1, 'coordinator'),
-(3, 5, 'partner'),
-(4, 2, 'coordinator'),
-(5, 3, 'partner'),
-(6, 4, 'coordinator'),
-(7, 5, 'partner'),
-(10, 2, 'coordinator'),
-(11, 5, 'partner'),
-(11, 1, 'coordinator');
+-- Contacts: fictional people, with addresses in the reserved .example domain (never real mailboxes).
+INSERT INTO project_partners (project_id, partner_id, role, contact_name, contact_email) VALUES
+(2, 1, 'coordinator', 'Lucia Moreno',  'l.moreno@ugr.example'),
+(3, 5, 'partner',     'Sami Ben Salem', 's.bensalem@utm.example'),
+(4, 2, 'coordinator', 'Erik Lindqvist', 'erik.lindqvist@lu.example'),
+(5, 3, 'partner',     'Claire Dubois', NULL),
+(6, 4, 'coordinator', NULL,            NULL),
+(7, 5, 'partner',     'Sami Ben Salem', 's.bensalem@utm.example'),
+(10, 2, 'coordinator', 'Anna Berg',    'anna.berg@lu.example'),
+(11, 5, 'partner',    NULL,            NULL),
+(11, 1, 'coordinator', 'Javier Ruiz',  'j.ruiz@ugr.example');
 
 -- The three files exist in uploads/ (small demo PDFs, sizes in bytes below).
 INSERT INTO project_documents (project_id, doc_type, original_name, stored_name, mime_type, size_bytes, uploaded_by, uploaded_at) VALUES
@@ -243,7 +244,7 @@ INSERT INTO site_contents (content_key, title, body, image_path, position, updat
 ('slide_2', 'Follow every project lifecycle', 'From the first idea to the final decision, every step is recorded.', 'public/img/carousel/slide-2.svg', 2, 1),
 ('slide_3', 'Understand why projects fail', 'Record the reasons for abandonment and refusal to guide better support.', 'public/img/carousel/slide-3.svg', 3, 1),
 ('slide_4', 'Map international partnerships', 'Identify the international partners of Algerian institutions.', 'public/img/carousel/slide-4.svg', 4, 1),
-('home_intro', 'A Unified Vision for International Cooperation', 'ICP provides a centralized space to record, monitor and analyse international research and cooperation projects. It connects institutional activity with national-level insight, helping identify opportunities, monitor progress and understand the factors influencing project outcomes.', NULL, 0, 1);
+('home_intro', 'A Unified Vision for International Cooperation', 'ARCO provides a centralized space to record, monitor and analyse international research and cooperation projects. It connects institutional activity with national-level insight, helping identify opportunities, monitor progress and understand the factors influencing project outcomes.', NULL, 0, 1);
 
 INSERT INTO audit_log (user_id, action, entity, entity_id, old_values, new_values, ip, created_at) VALUES
 (1, 'create_user',   'users',        3, NULL, '{"username":"institution","role":"institution","institution_id":1}', '127.0.0.1', '2026-09-02 09:30:00'),

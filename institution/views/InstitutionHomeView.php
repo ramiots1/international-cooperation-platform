@@ -21,7 +21,7 @@ class InstitutionHomeView extends View
     public function render(array $data)
     {
         $institution = $data['institution'];
-        $this->header($data['title'], array('dashboard', 'tables', 'forms'));
+        $this->header($data['title'], array('dashboard'));
         ?>
         <div class="page-head">
             <h1><?= $this->e($institution['name']) ?></h1>

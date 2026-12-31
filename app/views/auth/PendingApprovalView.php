@@ -3,7 +3,7 @@ require_once ROOT . '/core/View.php';
 require_once ROOT . '/app/views/layouts/AuthLayout.php';
 
 // Shown right after a registration that needs a decision. No email is involved:
-// a researcher is approved by their institution, an institution is verified by the ministry, inside ICP.
+// a researcher is approved by their institution, an institution is verified by the ministry, inside ARCO.
 class PendingApprovalView extends View
 {
     protected $layout = 'AuthLayout';

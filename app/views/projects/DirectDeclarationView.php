@@ -19,10 +19,10 @@ class DirectDeclarationView extends ProjectFormView
         $input = $data['input'];
         $result = $data['result'];
         $errors = $data['errors'];
-        $this->header($data['title'], array('forms', 'dashboard'));
+        $this->header($data['title'], array('dashboard'));
         ?>
         <h1><?= $this->e($data['title']) ?></h1>
-        <p class="muted">ICP does not submit applications: here you <strong>declare</strong> a project that was already submitted
+        <p class="muted">ARCO does not submit applications: here you <strong>declare</strong> a project that was already submitted
            on the funder's portal. All fields marked * are required, and the content of the project is
            <strong>locked</strong> as soon as it is saved.</p>
 

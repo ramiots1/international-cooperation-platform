@@ -23,7 +23,7 @@ class MapView extends View
     {
         $f = $data['filters'];
         $o = $data['options'];
-        $this->header($data['title'], array('vendor/leaflet', 'dashboard', 'forms', 'tables'));
+        $this->header($data['title'], array('vendor/leaflet', 'dashboard'));
         ?>
         <div class="page-head">
             <h1><?= $this->e($data['title']) ?></h1>

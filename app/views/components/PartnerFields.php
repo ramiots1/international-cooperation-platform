@@ -3,8 +3,8 @@ require_once ROOT . '/core/Helpers.php';
 require_once ROOT . '/app/models/Partner.php';
 require_once ROOT . '/app/models/ProjectPartner.php';
 
-// One partner row: name with autocomplete (public/js/partners.js), country, role, and the details
-// used only when the partner is new. Picking a suggestion fills the hidden partner_id[i].
+// One partner row: name with autocomplete (public/js/partners.js), country, role, the contact person
+// for this project (optional, also for an existing partner), and the details used only when the partner is new. Picking a suggestion fills the hidden partner_id[i].
 // The fields are flat arrays (partner_name[0], partner_country[0]...) read by ProjectController::readPartnerRows().
 class PartnerFields
 {
@@ -40,6 +40,14 @@ class PartnerFields
                         <option value="<?= e($value) ?>" <?= $v('role') === $value || ($v('role') === '' && $value === 'partner') ? 'selected' : '' ?>><?= e($label) ?></option>
                     <?php } ?>
                 </select>
+            </div>
+            <div class="form-row">
+                <label for="partner_contact_name_<?= $i ?>">Contact person (optional)</label>
+                <input type="text" id="partner_contact_name_<?= $i ?>" name="partner_contact_name[<?= $i ?>]" maxlength="150" value="<?= $v('contact_name') ?>" placeholder="Full name">
+            </div>
+            <div class="form-row">
+                <label for="partner_contact_email_<?= $i ?>">Contact email (optional)</label>
+                <input type="email" id="partner_contact_email_<?= $i ?>" name="partner_contact_email[<?= $i ?>]" maxlength="190" value="<?= $v('contact_email') ?>">
             </div>
             <div class="partner-new">
                 <div class="form-row">

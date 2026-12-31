@@ -11,7 +11,7 @@ class UserFormView extends View
     {
         $old = $data['old'];
         $errors = $data['errors'];
-        $this->header($data['title'], array('forms'));
+        $this->header($data['title'], array());
         ?>
         <h1>Create an institution or gestionnaire account</h1>
         <p class="muted">The account is active immediately. Holders create their own accounts from the registration page.</p>
