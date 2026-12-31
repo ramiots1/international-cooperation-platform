@@ -2,18 +2,18 @@
    The shared parts (cards, tiles, tables, pills) are in app.css; colours come from theme.css. */
 
 /* KPI tiles: the kind tells whether a number is a snapshot (status now) or a flow (history) */
-.section-title { margin: 32px 0 12px; font-size: 1.3125rem; }
+.section-title { margin: 48px 0 16px; font-size: 1.3125rem; }
 .kpi-tiles { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 .kpi-tiles .tile { gap: 4px; }
 .tile-help { color: var(--app-text-2); font-size: 0.75rem; }
-.kind { display: inline-block; width: fit-content; font-size: 0.6875rem; font-weight: 600; text-transform: uppercase;
+.kind { display: inline-block; width: fit-content; font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
         letter-spacing: 0.03em; padding: 1px 8px; border-radius: 999px; }
 .kind-snapshot { background: var(--app-accent-soft); color: var(--app-link); }
 .kind-flow { background: var(--app-warn-soft); color: var(--app-warn-text); }
 
 /* Hand-made SVG charts (ChartView): text in the text colour, bars in the link colour, grid in the border colour */
 .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
-.chart-grid .panel { margin-bottom: 0; }
+.chart-grid .panel { margin-bottom: 0; min-width: 0; }   /* min-width 0: a wide table scrolls inside its card instead of widening the grid cell */
 .chart { width: 100%; height: auto; display: block; color: var(--app-text); }
 .chart text { font-size: 13px; fill: currentColor; }
 .chart .chart-label { fill: var(--app-text-2); }
@@ -54,7 +54,8 @@
 
 /* Admin: site contents and audit log */
 .content-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-.content-block { margin-bottom: 0; }
+.content-block { margin-bottom: 0; min-width: 0; }   /* same rule as .chart-grid .panel */
+.content-block input[type="file"] { max-width: 100%; }
 .content-preview { width: 100%; max-height: 180px; object-fit: cover; border-radius: 12px; margin-bottom: 12px; }
 .audit-table code { font-size: 0.8125rem; white-space: pre-wrap; word-break: break-word; color: var(--app-text); }
 .audit-json { display: block; max-width: 420px; max-height: 240px; overflow: auto; }

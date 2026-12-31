@@ -12,13 +12,16 @@ class AdminDashboardView extends View
     {
         $stats = $data['stats'];
         $totalProjects = array_sum($stats['byStatus']);
-        $this->header($data['title'], array('dashboard'));
+        $this->header($data['title']);
         ?>
         <div class="page-head">
-            <h1>Administration dashboard</h1>
+            <div>
+                <p class="page-context">Administration</p>
+                <h1>Dashboard</h1>
+            </div>
             <div class="actions">
-                <a class="btn" href="index.php?page=admin&amp;action=users">Manage users</a>
                 <a class="btn btn-outline" href="index.php?page=admin&amp;action=reference">Manage reference data</a>
+                <a class="btn" href="index.php?page=admin&amp;action=users">Manage users</a>
             </div>
         </div>
 
@@ -31,24 +34,25 @@ class AdminDashboardView extends View
                 <span class="label">Projects and intentions</span></div>
         </div>
 
-        <h2>Projects by status</h2>
-        <div class="tiles">
+        <div class="section-head">
+            <h2 class="section-label">Projects by status</h2>
+            <a class="link-more" href="index.php?page=stats">Full dashboard and analysis</a>
+        </div>
+        <div class="tiles tiles-4">
             <?php foreach (self::$statuses as $status) { ?>
-                <div class="tile tile-<?= $this->e($status) ?>">
+                <div class="tile">
                     <span class="count"><?= isset($stats['byStatus'][$status]) ? (int) $stats['byStatus'][$status] : 0 ?></span>
                     <span class="label"><?= $this->e(statusLabel($status)) ?></span>
                 </div>
             <?php } ?>
         </div>
 
-        <p><a class="btn btn-secondary" href="index.php?page=stats">Open the full dashboard and analysis</a></p>
-
-        <h2>Reference data</h2>
-        <div class="actions">
+        <h2 class="section-label">Reference data</h2>
+        <ul class="ref-tabs">
             <?php foreach ($data['entities'] as $key => $label) { ?>
-                <a class="btn btn-small btn-outline" href="index.php?page=admin&amp;action=reference&amp;entity=<?= $this->e($key) ?>"><?= $this->e($label) ?></a>
+                <li><a href="index.php?page=admin&amp;action=reference&amp;entity=<?= $this->e($key) ?>"><?= $this->e($label) ?></a></li>
             <?php } ?>
-        </div>
+        </ul>
         <?php
         $this->footer();
     }

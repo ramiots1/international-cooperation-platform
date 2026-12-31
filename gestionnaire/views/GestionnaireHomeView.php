@@ -2,47 +2,48 @@
 require_once ROOT . '/core/View.php';
 require_once ROOT . '/gestionnaire/layouts/GestionnaireLayout.php';
 
-// Home of the gestionnaire. The national dashboard (KPIs, charts) is built in Phase F.
+// Home of the gestionnaire (the ministry): what is waiting, then one card per tool.
 class GestionnaireHomeView extends View
 {
     protected $layout = 'GestionnaireLayout';
 
+    // The tools of the gestionnaire: title => array(text, link, link label).
+    private static $tools = array(
+        'National table of projects'  => array('Search and filter every project of every institution, open a project, archive or restore it.', 'index.php?page=consult', 'Open the national table'),
+        'Dashboard and analysis'      => array('KPIs, pipeline, distributions, partners, failure causes, support needs and evaluator recommendations, with filters.', 'index.php?page=stats', 'Open the dashboard'),
+        'Map of international partners' => array('Partner countries by continent, their partners, the Algerian institutions involved and the shared projects.', 'index.php?page=map', 'Open the map'),
+        'Partner directory'           => array('Every foreign partner with its country, type and the projects it shares with Algerian institutions.', 'index.php?page=partner', 'Open the directory'),
+    );
+
     public function render(array $data)
     {
-        $this->header($data['title'], array('dashboard'));
+        $this->header($data['title']);
         ?>
         <div class="page-head">
-            <h1><?= $this->e($data['title']) ?></h1>
+            <div>
+                <p class="page-context">Ministry &middot; signed in as <?= $this->e($data['userName']) ?></p>
+                <h1><?= $this->e($data['title']) ?></h1>
+            </div>
         </div>
-        <p class="muted">Signed in as <strong><?= $this->e($data['userName']) ?></strong>.</p>
 
-        <div class="panel">
-            <h2>Institutions waiting for verification</h2>
-            <?php if ($data['pendingCount'] === 0) { ?>
-                <p class="muted">No institution is waiting for verification.</p>
-            <?php } else { ?>
-                <p><strong><?= (int) $data['pendingCount'] ?></strong> institution(s) registered and wait for your verification.</p>
-                <a class="btn btn-secondary" href="index.php?page=gestionnaire&amp;action=institutions">Review pending institutions</a>
+        <?php if ($data['pendingCount'] === 0) { ?>
+            <div class="banner"><span>No institution is waiting for verification.</span></div>
+        <?php } else { ?>
+            <div class="banner">
+                <span><strong><?= (int) $data['pendingCount'] ?></strong> institution(s) registered and wait for your verification.</span>
+                <a href="index.php?page=gestionnaire&amp;action=institutions">Review pending institutions</a>
+            </div>
+        <?php } ?>
+
+        <ul class="link-cards">
+            <?php foreach (self::$tools as $title => $tool) { ?>
+                <li class="panel">
+                    <h2><?= $this->e($title) ?></h2>
+                    <p class="muted"><?= $this->e($tool[0]) ?></p>
+                    <a class="link-more" href="<?= $this->e($tool[1]) ?>"><?= $this->e($tool[2]) ?></a>
+                </li>
             <?php } ?>
-        </div>
-
-        <div class="panel">
-            <h2>National table of projects</h2>
-            <p class="muted">Search and filter every project of every institution, open a project, archive or restore it.</p>
-            <a class="btn btn-secondary" href="index.php?page=consult">Open the national table</a>
-        </div>
-
-        <div class="panel">
-            <h2>Dashboard and analysis</h2>
-            <p class="muted">KPIs, pipeline, distributions, partners, failure causes, support needs and evaluator recommendations, with filters.</p>
-            <a class="btn btn-secondary" href="index.php?page=stats">Open the dashboard</a>
-        </div>
-
-        <div class="panel">
-            <h2>Map of international partners</h2>
-            <p class="muted">Partner countries by continent, their partners, the Algerian institutions involved and the shared projects.</p>
-            <a class="btn btn-secondary" href="index.php?page=map">Open the map</a>
-        </div>
+        </ul>
         <?php
         $this->footer();
     }

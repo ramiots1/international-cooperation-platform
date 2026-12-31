@@ -7,26 +7,36 @@ class MyProjectsView extends View
 {
     protected $layout = 'WorkspaceLayout';
 
-    private static $statuses = array('intention', 'draft', 'preparation', 'submitted', 'evaluation', 'accepted', 'refused', 'abandoned');
+    // The 4 tiles of the mockup: each one adds up the counts of some statuses.
+    // The exact status of each project is still shown by its chip in the table.
+    private static $tiles = array(
+        'Ideas'              => array('intention'),
+        'In preparation'     => array('draft', 'preparation'),
+        'Awaiting the result' => array('submitted', 'evaluation'),
+        'Finished'           => array('accepted', 'refused', 'abandoned'),
+    );
 
     public function render(array $data)
     {
-        $this->header($data['title'], array('dashboard'));
+        $this->header($data['title']);
         ?>
         <div class="page-head">
-            <h1>My projects</h1>
+            <div>
+                <p class="page-context">Project holder workspace</p>
+                <h1>My projects</h1>
+            </div>
             <div class="actions">
-                <a class="btn" href="index.php?page=project&amp;action=createIntention">New intention</a>
-                <a class="btn btn-secondary" href="index.php?page=project&amp;action=createDraft">New project</a>
                 <a class="btn btn-outline" href="index.php?page=project&amp;action=declareDirect">Declare an already submitted project</a>
+                <a class="btn btn-outline" href="index.php?page=project&amp;action=createDraft">New project</a>
+                <a class="btn" href="index.php?page=project&amp;action=createIntention">New intention</a>
             </div>
         </div>
 
-        <div class="tiles">
-            <?php foreach (self::$statuses as $status) { ?>
-                <div class="tile tile-<?= $this->e($status) ?>">
-                    <span class="count"><?= isset($data['counts'][$status]) ? (int) $data['counts'][$status] : 0 ?></span>
-                    <span class="label"><?= $this->e(statusLabel($status)) ?></span>
+        <div class="tiles tiles-4">
+            <?php foreach (self::$tiles as $label => $statuses) { ?>
+                <div class="tile">
+                    <span class="count"><?= $this->sumCounts($data['counts'], $statuses) ?></span>
+                    <span class="label"><?= $this->e($label) ?></span>
                 </div>
             <?php } ?>
         </div>
@@ -37,30 +47,48 @@ class MyProjectsView extends View
             <div class="table-wrap">
                 <table class="data-table">
                     <thead>
-                        <tr><th>Reference</th><th>Title</th><th>Type</th><th>Status</th><th>Last update</th><th>Next action</th></tr>
+                        <tr>
+                            <th scope="col">Project</th>
+                            <th scope="col">Programme</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Updated</th>
+                            <th scope="col" class="col-end">Next step</th>
+                        </tr>
                     </thead>
                     <tbody>
                     <?php foreach ($data['projects'] as $project) { ?>
                         <tr>
-                            <td><?= $this->e($project['reference']) ?></td>
-                            <td>
-                                <a href="index.php?page=project&amp;action=show&amp;id=<?= $this->e($project['id']) ?>"><?= $this->e($project['title']) ?></a>
-                                <?php if ($project['origin'] === 'institution') { ?>
-                                    <br><span class="muted">Created by the institution</span>
-                                <?php } ?>
+                            <td class="col-main">
+                                <a class="cell-title" href="index.php?page=project&amp;action=show&amp;id=<?= $this->e($project['id']) ?>"><?= $this->e($project['title']) ?></a>
+                                <span class="cell-meta">
+                                    <?= $this->e($project['reference']) ?> · <?= $this->e($project['type_name']) ?>
+                                    <?php if ($project['origin'] === 'institution') { ?> · Created by the institution<?php } ?>
+                                </span>
                             </td>
-                            <td><?= $this->e($project['type_name']) ?></td>
-                            <td><?php StatusBadge::render($project['status']); ?></td>
-                            <td><?= $this->e(formatDateTime($project['updated_at'])) ?></td>
-                            <td><?php $this->nextAction($project); ?></td>
+                            <td class="<?= $project['programme_acronym'] === null ? 'muted' : '' ?>">
+                                <?= $this->e($project['programme_acronym'] === null ? 'Not chosen' : $project['programme_acronym']) ?>
+                            </td>
+                            <td class="nowrap"><?php StatusBadge::render($project['status']); ?></td>
+                            <td class="muted nowrap"><?= $this->e(formatDate($project['updated_at'])) ?></td>
+                            <td class="col-end"><?php $this->nextAction($project); ?></td>
                         </tr>
                     <?php } ?>
                     </tbody>
                 </table>
             </div>
+            <p class="form-help">A project stays editable until its submission is declared.</p>
         <?php } ?>
         <?php
         $this->footer();
+    }
+
+    private function sumCounts(array $counts, array $statuses)
+    {
+        $total = 0;
+        foreach ($statuses as $status) {
+            $total += isset($counts[$status]) ? (int) $counts[$status] : 0;
+        }
+        return $total;
     }
 
     // The next possible action for the holder, according to the status: array(action, label).
@@ -72,10 +100,12 @@ class MyProjectsView extends View
         'evaluation'  => array('show', 'Update the status'),
     );
 
+    // Finished projects only offer "View", in a quieter colour (as in the mockup).
     private function nextAction(array $project)
     {
         $status = $project['status'];
-        list($action, $label) = isset(self::$nextActions[$status]) ? self::$nextActions[$status] : array('show', 'View');
-        ?><a href="index.php?page=project&amp;action=<?= $this->e($action) ?>&amp;id=<?= $this->e($project['id']) ?>"><?= $this->e($label) ?></a><?php
+        $isFinal = !isset(self::$nextActions[$status]);
+        list($action, $label) = $isFinal ? array('show', 'View') : self::$nextActions[$status];
+        ?><a class="<?= $isFinal ? 'link-quiet' : '' ?>" href="index.php?page=project&amp;action=<?= $this->e($action) ?>&amp;id=<?= $this->e($project['id']) ?>"><?= $this->e($label) ?></a><?php
     }
 }

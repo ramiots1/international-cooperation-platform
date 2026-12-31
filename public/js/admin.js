@@ -1,5 +1,6 @@
 // Administration screens: reference data managed with jQuery Ajax (no page reload).
 // The table and the form are built from the JSON sent by AdminController::list().
+// The form opens in a Bootstrap modal; every answer of the server is shown as a toast (showToast() in app.js).
 $(function () {
     var $app = $('#reference-app');
 
@@ -21,14 +22,12 @@ $(function () {
     var csrf = $app.data('csrf');
     var base = 'index.php?page=admin&action=';
     var schema = null;
-    var $message = $('#ref-message');
     var $form = $('#ref-form');
+    var modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('ref-modal'));
 
-    // Message bar (success or error). Text is inserted with .text(): never as HTML.
+    // Answer of the server (success or error), as a toast. showToast() inserts the text with .text(): never as HTML.
     function showMessage(text, success) {
-        $message.removeClass('flash-success flash-error')
-                .addClass(success ? 'flash-success' : 'flash-error')
-                .text(text).show();
+        showToast(text, !success);
     }
 
     function load() {
@@ -48,7 +47,7 @@ $(function () {
         var $table = $('#ref-table').empty();
         var $head = $('<tr>');
         $.each(schema.fields, function (i, field) { $head.append($('<th>').text(field.label)); });
-        $head.append($('<th>').text('Status'), $('<th>').text('Actions'));
+        $head.append($('<th>').text('Status'), $('<th class="col-end">').text('Actions'));
         $table.append($('<thead>').append($head));
 
         var $body = $('<tbody>');
@@ -59,9 +58,10 @@ $(function () {
             var $tr = $('<tr>');
             if (!row.is_active) { $tr.addClass('inactive-row'); }
             $.each(schema.fields, function (j, field) { $tr.append($('<td>').text(row.display[field.name])); });
-            $tr.append($('<td>').text(row.is_active ? 'Active' : 'Inactive'));
+            $tr.append($('<td>').append($('<span class="state-chip">').toggleClass('state-off', !row.is_active)
+                .text(row.is_active ? 'Active' : 'Inactive')));
 
-            var $actions = $('<td>');
+            var $actions = $('<td class="col-end">');
             $actions.append($('<button type="button" class="btn btn-small btn-outline">').text('Edit')
                 .on('click', function () { openForm(row); }));
             $actions.append(' ');
@@ -108,10 +108,14 @@ $(function () {
             $row.append($input).append($('<span class="field-error">'));
             $fields.append($row);
         });
-        $message.hide();
-        $form.show();
-        $fields.find('input, select').first().focus();
+        clearErrors();
+        modal.show();
     }
+
+    // Once the modal is open, the cursor goes to the first field.
+    $('#ref-modal').on('shown.bs.modal', function () {
+        $('#ref-fields').find('input, select').first().trigger('focus');
+    });
 
     function clearErrors() {
         $form.find('.field-error').text('');
@@ -135,7 +139,6 @@ $(function () {
     }
 
     $('#ref-add').on('click', function () { if (schema) { openForm(null); } });
-    $('#ref-cancel').on('click', function () { $form.hide(); clearErrors(); });
 
     $form.on('submit', function (event) {
         event.preventDefault();
@@ -146,7 +149,7 @@ $(function () {
         $.post(base + 'save', data)
             .done(function (res) {
                 if (res.success) {
-                    $form.hide();
+                    modal.hide();
                     showMessage(res.message, true);
                     load();
                     return;

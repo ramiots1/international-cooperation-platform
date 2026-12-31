@@ -26,9 +26,12 @@ class MapView extends View
         $this->header($data['title'], array('vendor/leaflet', 'dashboard'));
         ?>
         <div class="page-head">
-            <h1><?= $this->e($data['title']) ?></h1>
+            <div>
+                <p class="page-context">International cooperation</p>
+                <h1><?= $this->e($data['title']) ?></h1>
+                <p class="page-lead">One circle per country with partners, sized by the number of shared projects. Click a country to see its partners, the Algerian institutions involved and the shared projects.</p>
+            </div>
         </div>
-        <p class="muted">One circle per country with partners, sized by the number of shared projects. Click a country to see its partners, the Algerian institutions involved and the shared projects.</p>
 
         <form method="get" action="index.php" id="map-filters" class="panel filter-grid">
             <input type="hidden" name="page" value="map">
@@ -51,7 +54,7 @@ class MapView extends View
                 <input type="number" id="year_to" name="year_to" min="2000" max="2100" value="<?= $this->e($f['year_to']) ?>">
             </div>
             <div class="actions filter-wide">
-                <button type="submit" class="btn btn-secondary">Apply</button>
+                <button type="submit" class="btn">Apply</button>
                 <a class="btn btn-outline" href="index.php?page=map">Reset</a>
             </div>
         </form>

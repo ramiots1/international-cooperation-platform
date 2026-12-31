@@ -7,6 +7,15 @@ function e($value)
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
+// URL of a file of the site with its last-modified time added: 'public/css/app.css?v=1798675200'.
+// When the file changes, the URL changes, so the browser downloads the new version instead of
+// reusing an old copy from its cache. A path that is not a local file is returned unchanged.
+function asset($path)
+{
+    $file = ROOT . '/' . $path;
+    return is_file($file) ? $path . '?v=' . filemtime($file) : $path;
+}
+
 // '2027-02-14' -> '14 Feb 2027'. Empty value -> '-'.
 function formatDate($date)
 {

@@ -19,12 +19,11 @@ class DirectDeclarationView extends ProjectFormView
         $input = $data['input'];
         $result = $data['result'];
         $errors = $data['errors'];
-        $this->header($data['title'], array('dashboard'));
+        $this->header($data['title']);
+        $this->renderHead($data, 'ARCO does not submit applications: here you <strong>declare</strong> a project that was already submitted '
+            . 'on the funder\'s portal. All fields marked * are required, and the content of the project is '
+            . '<strong>locked</strong> as soon as it is saved.');
         ?>
-        <h1><?= $this->e($data['title']) ?></h1>
-        <p class="muted">ARCO does not submit applications: here you <strong>declare</strong> a project that was already submitted
-           on the funder's portal. All fields marked * are required, and the content of the project is
-           <strong>locked</strong> as soon as it is saved.</p>
 
         <form method="post" action="<?= $this->e($data['formUrl']) ?>" class="form-wide" novalidate>
             <?= Csrf::field() ?>
@@ -33,8 +32,8 @@ class DirectDeclarationView extends ProjectFormView
             <?php } ?>
             <?php $this->renderSections($data); ?>
 
-            <fieldset>
-                <legend>6. Submission</legend>
+            <fieldset class="form-grid">
+                <legend class="span-2">6. Submission</legend>
                 <div class="form-row <?= isset($errors['submission_date']) ? 'has-error' : '' ?>">
                     <label for="submission_date">Submission date *</label>
                     <input type="date" id="submission_date" name="submission_date" max="<?= date('Y-m-d') ?>"

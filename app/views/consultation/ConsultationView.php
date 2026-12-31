@@ -13,12 +13,15 @@ class ConsultationView extends View
     {
         $f = $data['filters'];
         $o = $data['options'];
-        $this->header($data['title'], array('dashboard'));
+        $this->header($data['title']);
         ?>
         <div class="page-head">
-            <h1><?= $this->e($data['title']) ?></h1>
+            <div>
+                <p class="page-context"><?= $data['isNational'] ? 'All institutions' : 'Your institution only' ?></p>
+                <h1><?= $this->e($data['title']) ?></h1>
+                <p class="page-lead">Projects of open calls come first. Projects of calls closed in earlier years are shown only on request.</p>
+            </div>
         </div>
-        <p class="muted">Projects of open calls come first. Projects of calls closed in earlier years are shown only on request.</p>
 
         <form method="get" action="index.php" id="consult-filters" class="panel filter-grid">
             <input type="hidden" name="page" value="consult">
@@ -69,36 +72,40 @@ class ConsultationView extends View
                 </div>
             <?php } ?>
             <div class="actions filter-wide">
-                <button type="submit" class="btn btn-secondary">Filter</button>
+                <button type="submit" class="btn">Filter</button>
                 <a class="btn btn-outline" href="index.php?page=consult">Reset</a>
             </div>
         </form>
 
-        <p class="muted" id="consult-total"><?= (int) $data['total'] ?> project(s)</p>
         <div class="table-wrap">
             <table class="data-table">
                 <thead>
-                    <tr><th>Reference</th><th>Title</th><th>Institution</th><th>Holder</th><th>Type</th><th>Programme</th><th>Call</th><th>Year</th><th>Status</th></tr>
+                    <tr><th scope="col">Project</th><th scope="col">Institution</th><th scope="col">Programme / call</th><th scope="col">Year</th><th scope="col">Status</th></tr>
                 </thead>
                 <tbody id="consult-rows">
                 <?php foreach ($data['rows'] as $row) { ?>
                     <tr>
-                        <td><?= $this->e($row['reference']) ?></td>
-                        <td><a href="<?= $this->e($row['url']) ?>"><?= $this->e($row['title']) ?></a></td>
+                        <td class="col-main">
+                            <a class="cell-title" href="<?= $this->e($row['url']) ?>"><?= $this->e($row['title']) ?></a>
+                            <span class="cell-meta"><?= $this->e($row['reference'] . ' · ' . $row['type'] . ' · ' . $row['holder']) ?></span>
+                        </td>
                         <td><?= $this->e($row['institution']) ?></td>
-                        <td><?= $this->e($row['holder']) ?></td>
-                        <td><?= $this->e($row['type']) ?></td>
-                        <td><?= $this->e($row['programme']) ?></td>
-                        <td><?= $this->e($row['call']) ?></td>
-                        <td><?= (int) $row['year'] ?></td>
-                        <td><?php StatusBadge::render($row['status']); ?></td>
+                        <td>
+                            <span><?= $this->e($row['programme']) ?></span>
+                            <span class="cell-meta"><?= $this->e($row['call']) ?></span>
+                        </td>
+                        <td class="muted"><?= (int) $row['year'] ?></td>
+                        <td class="nowrap"><?php StatusBadge::render($row['status']); ?></td>
                     </tr>
                 <?php } ?>
                 </tbody>
             </table>
         </div>
         <p id="consult-empty" class="panel" <?= empty($data['rows']) ? '' : 'hidden' ?>>No project matches these filters.</p>
-        <?php $this->pager($data); ?>
+        <div class="table-foot">
+            <span id="consult-total"><?= (int) $data['total'] ?> project(s)</span>
+            <?php $this->pager($data); ?>
+        </div>
         <?php
         $this->footer(array('consultation'));
     }

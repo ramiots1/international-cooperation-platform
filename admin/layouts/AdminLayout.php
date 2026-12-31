@@ -12,10 +12,13 @@ class AdminLayout extends WorkspaceLayout
             'Dashboard'      => array('admin', 'dashboard'),
             'Projects'       => array('consult', 'index'),
             'Statistics'     => array('stats', 'index'),
-            'Users'          => array('admin', 'users'),
-            'Reference data' => array('admin', 'reference'),
-            'Site contents'  => array('content', 'index'),
-            'Audit log'      => array('audit', 'index'),
+            // A group: shown as one "Manage" dropdown, so the whole menu fits on one line.
+            'Manage'         => array(
+                'Users'          => array('admin', 'users'),
+                'Reference data' => array('admin', 'reference'),
+                'Site contents'  => array('content', 'index'),
+                'Audit log'      => array('audit', 'index'),
+            ),
             'Partners'       => array('partner', 'index'),
             'Map'            => array('map', 'index'),
             'Public site'    => array('home', 'index'),

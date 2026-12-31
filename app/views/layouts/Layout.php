@@ -18,10 +18,10 @@ class Layout
         'About'                     => 'about',
         'The Platform'              => 'platform',
         'Project Lifecycle'         => 'lifecycle',
-        'International Cooperation' => 'cooperation',
     );
 
     // <!DOCTYPE> to </head>. $styles = our CSS files (public/css/<name>.css), in order.
+    // Every file is linked through asset() (core/Helpers.php), so a changed file is never read from an old cache.
     public static function head($title, array $styles)
     {
         ?>
@@ -42,9 +42,9 @@ class Layout
             document.documentElement.setAttribute('data-bs-theme', theme);
         })();
     </script>
-    <link rel="stylesheet" href="public/vendor/bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="<?= e(asset('public/vendor/bootstrap/css/bootstrap.min.css')) ?>">
     <?php foreach ($styles as $style) { ?>
-    <link rel="stylesheet" href="public/css/<?= e($style) ?>.css">
+    <link rel="stylesheet" href="<?= e(asset('public/css/' . $style . '.css')) ?>">
     <?php } ?>
 </head>
         <?php
@@ -55,11 +55,11 @@ class Layout
     {
         ?>
 <div id="toasts" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
-<script src="public/js/vendor/jquery.min.js"></script>
-<script src="public/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-<script src="public/js/app.js"></script>
+<script src="<?= e(asset('public/js/vendor/jquery.min.js')) ?>"></script>
+<script src="<?= e(asset('public/vendor/bootstrap/js/bootstrap.bundle.min.js')) ?>"></script>
+<script src="<?= e(asset('public/js/app.js')) ?>"></script>
 <?php foreach ($scripts as $script) { ?>
-<script src="public/js/<?= e($script) ?>.js"></script>
+<script src="<?= e(asset('public/js/' . $script . '.js')) ?>"></script>
 <?php } ?>
         <?php
     }

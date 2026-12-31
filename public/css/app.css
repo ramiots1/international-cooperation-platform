@@ -16,7 +16,7 @@ body { background: var(--app-bg); }
 .app-brand { color: var(--app-text); font-weight: 600; font-size: 1rem; letter-spacing: -0.01em; margin-right: 2rem; }
 .app-brand:hover { color: var(--app-text); text-decoration: none; }
 .app-area { color: var(--app-text-2); font-weight: 400; margin-left: 0.5rem; }
-.app-header .nav-link { color: var(--app-text-3); font-size: 0.875rem; padding: 0.5rem 0.75rem; }
+.app-header .nav-link { color: var(--app-text-3); font-size: 0.875rem; padding: 0.5rem 0.75rem; white-space: nowrap; }
 .app-header .nav-link:hover { color: var(--app-text); text-decoration: none; }
 .app-header .nav-link.active { color: var(--app-text); font-weight: 600; }     /* the current page */
 .app-header-end { display: flex; align-items: center; gap: 1rem; font-size: 0.875rem; color: var(--app-text-3); }
@@ -99,7 +99,7 @@ body { background: var(--app-bg); }
     --bs-btn-active-bg: var(--app-danger-text);
     --bs-btn-active-border-color: var(--app-danger-text);
 }
-.btn-small { --bs-btn-padding-x: 0.9rem; --bs-btn-padding-y: 0.35rem; --bs-btn-font-size: 0.8125rem; }
+.btn-small { --bs-btn-padding-x: 0.9rem; --bs-btn-padding-y: 0.35rem; --bs-btn-font-size: 0.8125rem; min-height: 36px; }   /* inside tables and rows */
 .link-more::after { content: " ›"; }        /* tertiary action: a blue link with › */
 
 /* ---------------------------------------------------------------- status chips (StatusBadge) */
@@ -126,6 +126,7 @@ details.panel[open] summary { margin-bottom: 16px; }
 .tile .label { order: -1; }       /* the label is shown above the number, as in the mockups */
 .tile .count { display: block; margin-top: 8px; font-size: 2.25rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; color: var(--app-text); }
 .tile .label { color: var(--app-text-2); font-size: 0.875rem; }
+.tiles-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }   /* My projects: always 4 in a row (2 on phones) */
 
 /* Information banner */
 .banner { background: var(--app-accent-soft); border-radius: 16px; padding: 16px 20px; margin-bottom: 24px;
@@ -140,15 +141,47 @@ details.panel[open] summary { margin-bottom: 16px; }
 /* ---------------------------------------------------------------- tables: inside a rounded card, scroll on phones */
 .table-wrap { background: var(--app-surface); border-radius: 20px; overflow-x: auto; margin-bottom: 24px; }
 .data-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 0.875rem; }
-.data-table th, .data-table td { padding: 14px 20px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--app-border); }
+.data-table th, .data-table td { padding: 14px 20px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--app-border); }
 .data-table th { font-size: 0.8125rem; font-weight: 500; color: var(--app-text-2); }
 .data-table tbody tr:last-child td, .data-table tbody tr:last-child th { border-bottom: 0; }
 .inactive-row td { color: var(--app-text-2); }
+/* Active / Inactive state of a reference record (admin.js) */
+.state-chip { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 500;
+              background: var(--app-success-soft); color: var(--app-success-text); }
+.state-chip.state-off { background: var(--app-surface-2); color: var(--app-text-2); }
+/* Account states (users screen): active keeps the green above */
+.state-chip.state-pending { background: var(--app-warn-soft); color: var(--app-warn-text); }
+.state-chip.state-rejected, .state-chip.state-disabled { background: var(--app-surface-2); color: var(--app-text-2); }
+/* Buttons or small forms side by side in a table cell (Approve / Reject, Verify / Reject) */
+.row-actions { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.row-actions form { margin: 0; }
+.data-table .row-actions { flex-wrap: nowrap; }   /* the buttons of a row stay on one line; the table scrolls on phones */
+/* Under a table: the total on the left, the pager on the right (national table) */
+.table-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+.table-foot .pager, .table-foot p { margin: 0; }
+.data-table .col-num { text-align: right; }   /* counts line up on the right */
+/* Title of a part of a page with its button on the right (reference data) */
+.section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.section-head h2 { margin: 0; }
+.section-help { margin: -6px 0 12px 4px; color: var(--app-text-2); font-size: 0.875rem; }   /* one grey line under a section title */
+/* Cards that each lead to a tool (ministry home) */
+.link-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; list-style: none; margin: 0 0 24px; padding: 0; }
+.link-cards .panel { margin: 0; display: flex; flex-direction: column; }
+.link-cards .panel p { flex: 1; }
+/* A cell with a title and a grey line of details under it (My projects) */
+.cell-title { display: block; font-weight: 500; color: var(--app-text); }
+.cell-meta { display: block; margin-top: 2px; font-size: 0.8125rem; color: var(--app-text-2); }
+.data-table .col-main { min-width: 260px; }   /* the title column keeps room on phones; the table scrolls instead */
+.data-table .col-side { min-width: 180px; }   /* a second text column that must not shrink to one word per line */
+.data-table .col-end { text-align: right; }
+.data-table .nowrap, .data-table .col-end { white-space: nowrap; }
+.link-quiet { color: var(--app-text-2); }
 
 /* Key / value list (project page): label left, value right */
 .detail-table { width: 100%; border-collapse: collapse; background: var(--app-surface); border-radius: 20px; overflow: hidden; font-size: 0.9375rem; }
 .detail-table th, .detail-table td { padding: 14px 20px; border-bottom: 1px solid var(--app-border); vertical-align: top; }
 .detail-table th { width: 35%; text-align: left; font-weight: 400; color: var(--app-text-2); }
+.detail-table td { overflow-wrap: anywhere; }   /* a long website address breaks instead of widening the page */
 .detail-table tr:last-child th, .detail-table tr:last-child td { border-bottom: 0; }
 
 /* Pills: tabs of the reference screen, pager */
@@ -161,43 +194,63 @@ details.panel[open] summary { margin-bottom: 16px; }
 /* Status timeline */
 .timeline { list-style: none; margin: 0; padding: 0; }
 .timeline li { position: relative; padding: 0 0 20px 28px; }
-.timeline li::before { content: ""; position: absolute; left: 0; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--app-link); }
+.timeline li::before { content: ""; position: absolute; left: 0; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--dot, var(--app-link)); }   /* --dot: set per step by the view */
 .timeline li::after { content: ""; position: absolute; left: 5px; top: 22px; bottom: 0; width: 2px; background: var(--app-border); }
 .timeline li:last-child::after { display: none; }
-.timeline .when { color: var(--app-text-2); font-size: 0.8125rem; }
+.timeline .what { font-weight: 500; }
+.timeline .when { color: var(--app-text-2); font-size: 0.8125rem; margin-top: 2px; }
 
 /* ---------------------------------------------------------------- forms: label above the field, 44px fields */
 .form-card { max-width: 480px; margin: 24px auto; background: var(--app-surface); border-radius: 20px; padding: 32px; }
 .form-wide { max-width: 760px; margin: 0 0 24px; }
 .form-wide fieldset { background: var(--app-surface); border-radius: 20px; padding: 24px; margin: 0 0 24px; }
-.form-wide legend { float: none; width: auto; font-size: 1.0625rem; font-weight: 600; margin: 0 0 16px; padding: 0; }
+/* A floated legend is drawn inside the card like a normal title (not on the fieldset's top edge) */
+.form-wide legend { float: left; width: 100%; font-size: 1.0625rem; font-weight: 600; margin: 0 0 16px; padding: 0; }
+.form-wide legend + * { clear: left; }
+
+/* Project forms: the form on the left, a side panel (what is still missing) on the right.
+   The side panel comes first in the HTML, so on a phone it is shown above the form. */
+.page-lead { margin: 8px 0 0; max-width: 640px; color: var(--app-text-2); }
+.form-layout { display: grid; grid-template-columns: minmax(0, 760px) minmax(240px, 320px); gap: 24px; align-items: start; }
+.form-layout > .form-wide { grid-column: 1; grid-row: 1; margin: 0; }
+.form-aside { grid-column: 2; grid-row: 1; position: sticky; top: 24px; }
+.form-aside h2 { font-size: 1.0625rem; }
+/* Two short fields side by side (type + scope, programme + call, partner details); one column on phones */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.form-grid .span-2 { grid-column: 1 / -1; }
+.field-pair { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 12px; }   /* amount + currency */
 
 .form-row { margin-bottom: 16px; }
 .form-row label { display: block; font-size: 0.8125rem; color: var(--app-text-2); margin-bottom: 6px; }
 .form-row input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-.form-row select, .form-row textarea {
-    width: 100%; min-height: 44px; padding: 10px 14px; font: inherit; font-size: 0.9375rem;
-    color: var(--app-text); background: var(--app-surface); border: 1px solid var(--app-border-strong); border-radius: 12px;
+.form-row select, .form-row textarea, .check-row .need-comment {
+    width: 100%; min-height: 44px; padding: 10px var(--field-pad-right, 14px) 10px 14px; font: inherit; font-size: 0.9375rem;
+    color: var(--app-text); background: var(--app-surface); border: 1px solid var(--field-border, var(--app-border-strong)); border-radius: 12px;
 }
 [data-bs-theme="dark"] .form-row input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-[data-bs-theme="dark"] .form-row select, [data-bs-theme="dark"] .form-row textarea { background: var(--app-surface-2); }
-.form-row input:focus, .form-row select:focus, .form-row textarea:focus {
-    outline: 0; border-color: var(--app-link); box-shadow: 0 0 0 3px var(--bs-focus-ring-color);
+[data-bs-theme="dark"] .form-row select, [data-bs-theme="dark"] .form-row textarea, [data-bs-theme="dark"] .check-row .need-comment { background: var(--app-surface-2); }
+.form-row input:focus, .form-row select:focus, .form-row textarea:focus, .check-row .need-comment:focus {
+    outline: 0; --field-border: var(--app-link); box-shadow: 0 0 0 3px var(--bs-focus-ring-color);
 }
-.form-row.has-error input, .form-row.has-error select, .form-row.has-error textarea, fieldset.has-error { border-color: var(--app-danger); }
+/* The border colour is a variable so a row in error (or a focused field) can change it without a longer selector. */
+.form-row.has-error { --field-border: var(--app-danger); }
+fieldset.has-error { box-shadow: inset 0 0 0 1px var(--app-danger); }   /* fieldsets have no border: a thin red outline instead */
 .field-error { display: block; color: var(--app-danger-text); font-size: 0.8125rem; margin-top: 6px; }
 .form-row .hint, .form-help { display: block; color: var(--app-text-2); font-size: 0.8125rem; margin-top: 6px; }
 .form-row .readonly { padding: 10px 14px; background: var(--app-surface-2); border-radius: 12px; }
 .check-row { display: block; margin-bottom: 10px; }
 .check-row label { display: inline; font-size: 0.9375rem; color: var(--app-text); }
-.check-row input[type="checkbox"] { width: 18px; height: 18px; margin-right: 8px; vertical-align: -3px; accent-color: var(--app-btn); }
-.check-row .need-comment { margin-top: 6px; }
+.check-row input[type="checkbox"], .check-row input[type="radio"] { width: 18px; height: 18px; margin-right: 8px; vertical-align: -3px; accent-color: var(--app-btn); }
+.check-row .need-comment { display: block; margin: 8px 0 4px 26px; width: calc(100% - 26px); }   /* under its label, aligned with the text */
+.check-row input:not(:checked) ~ .need-comment { display: none; }   /* the details box appears only once the need is ticked */
 .inline-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .inline-form .form-row { margin: 0; }
 form.inline { display: inline; margin-left: 8px; }
 
 /* Partner rows and their autocomplete list (public/js/partners.js) */
-.partner-row { border-top: 1px solid var(--app-border); padding-top: 16px; margin-top: 16px; }
+.partner-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; border-top: 1px solid var(--app-border); padding-top: 16px; margin-top: 16px; }
+.partner-row .partner-name-row, .partner-row .partner-new { grid-column: 1 / -1; }
+.partner-new { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
 .partner-name-row { position: relative; }
 .partner-suggestions { list-style: none; margin: 4px 0 0; padding: 6px; position: absolute; z-index: 10; left: 0; right: 0;
                        background: var(--app-surface); border: 1px solid var(--app-border-strong); border-radius: 12px; }
@@ -208,12 +261,44 @@ form.inline { display: inline; margin-left: 8px; }
 .readiness li { color: var(--app-danger-text); }
 .ready-ok { color: var(--app-success-text); margin: 0; }
 
+/* ---------------------------------------------------------------- project page (approved mockup)
+   Head: context line, title, status chip and buttons. Then the sections on the left, the history on the right. */
+.project-head { align-items: flex-start; }
+.project-head h1 { max-width: 760px; line-height: 1.1; }
+.head-status { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; font-size: 0.875rem; color: var(--app-text-2); }
+.project-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+.project-section { margin-bottom: 24px; }
+.project-section .panel { margin-bottom: 0; }
+.section-more { margin-top: 12px; }
+/* A card made of rows: text on the left, a short value or a button on the right (partners, documents, support) */
+.list-card { background: var(--app-surface); border-radius: 20px; }
+.list-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+            padding: 14px 20px; border-bottom: 1px solid var(--app-border); font-size: 0.9375rem; }
+.list-row:last-child { border-bottom: 0; }
+.list-end { display: flex; align-items: center; gap: 12px; color: var(--app-text-2); font-size: 0.875rem; }
+.list-end form { margin: 0; }
+.list-empty { margin: 0; padding: 16px 20px; color: var(--app-text-2); }
+
+
 /* National table filters (grid of selects) */
 .filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0 16px; align-items: end; }
 .filter-grid .filter-wide { grid-column: 1 / -1; }
 
 /* ---------------------------------------------------------------- Bootstrap components in our tokens */
-.modal { --bs-modal-bg: var(--app-surface); --bs-modal-color: var(--app-text); --bs-modal-border-width: 0; --bs-modal-border-radius: 20px; }
+/* The admin "Manage" menu */
+.dropdown-menu { --bs-dropdown-bg: var(--app-surface); --bs-dropdown-color: var(--app-text); --bs-dropdown-border-color: var(--app-border);
+                 --bs-dropdown-border-radius: 14px; --bs-dropdown-font-size: 0.875rem; --bs-dropdown-link-color: var(--app-text);
+                 --bs-dropdown-link-hover-color: var(--app-text); --bs-dropdown-link-hover-bg: var(--app-surface-2);
+                 --bs-dropdown-link-active-color: var(--app-text); --bs-dropdown-link-active-bg: var(--app-surface-2); padding: 6px; }
+.dropdown-item { border-radius: 8px; padding: 8px 12px; }
+.dropdown-item.active { font-weight: 600; }
+
+.modal { --bs-modal-bg: var(--app-surface); --bs-modal-color: var(--app-text); --bs-modal-border-width: 0; --bs-modal-border-radius: 20px;
+         --bs-modal-header-border-width: 0; --bs-modal-footer-border-width: 0; --bs-modal-padding: 24px;
+         --bs-modal-header-padding: 24px 24px 0; }
+.modal-title { font-size: 1.1875rem; font-weight: 600; }
+.modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 8px; }
+.modal-step { padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--app-border); }
 .toast { --bs-toast-bg: var(--app-surface); --bs-toast-color: var(--app-text); --bs-toast-border-color: var(--app-border);
          --bs-toast-border-radius: 16px; --bs-toast-box-shadow: none; --bs-toast-font-size: 0.875rem; }
 .toast-error { --bs-toast-color: var(--app-danger-text); }

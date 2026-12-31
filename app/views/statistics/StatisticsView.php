@@ -15,13 +15,16 @@ class StatisticsView extends View
         $this->header($data['title'], array('dashboard'));
         ?>
         <div class="page-head">
-            <h1><?= $this->e($data['title']) ?></h1>
+            <div>
+                <p class="page-context">Statistics</p>
+                <h1><?= $this->e($data['title']) ?></h1>
+                <p class="page-lead">
+                    <span class="kind kind-snapshot">snapshot</span> = the status of the projects now.
+                    <span class="kind kind-flow">flow</span> = what happened to them, read in the status history.
+                    Archived projects are included.
+                </p>
+            </div>
         </div>
-        <p class="muted">
-            <span class="kind kind-snapshot">snapshot</span> = the status of the projects now.
-            <span class="kind kind-flow">flow</span> = what happened to them, read in the status history.
-            Archived projects are included.
-        </p>
 
         <?php $this->filterForm($data); ?>
 
@@ -168,7 +171,7 @@ class StatisticsView extends View
             <?php $this->select('programme_id', 'Programme', $o['programmes'], 'acronym', $f['programme_id']); ?>
             <?php $this->select('type_id', 'Type', $o['types'], 'name', $f['type_id']); ?>
             <div class="actions filter-wide">
-                <button type="submit" class="btn btn-secondary">Apply</button>
+                <button type="submit" class="btn">Apply</button>
                 <a class="btn btn-outline" href="index.php?page=stats">Reset</a>
             </div>
         </form>

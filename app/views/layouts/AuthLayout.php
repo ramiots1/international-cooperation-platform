@@ -22,6 +22,15 @@ class AuthLayout
             <h2>Connecting Research. Empowering Cooperation. Tracking Impact.</h2>
             <p>The national platform for monitoring international research and cooperation projects across Algerian higher education institutions.</p>
         </div>
+        <?php // Inline drawing (not an <img>) so that currentColor follows the theme: one dot per stage, the last one reached. ?>
+        <svg class="auth-lifecycle" width="240" height="40" viewBox="0 0 240 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 20h216"/>
+            <circle cx="12" cy="20" r="8" fill="var(--app-page)"/>
+            <circle cx="66" cy="20" r="8" fill="var(--app-page)"/>
+            <circle cx="120" cy="20" r="8" fill="var(--app-page)"/>
+            <circle cx="174" cy="20" r="8" fill="var(--app-page)"/>
+            <circle class="reached" cx="228" cy="20" r="10" fill="currentColor" stroke="currentColor"/>
+        </svg>
         <p class="auth-brand-foot">Record ideas, follow projects and understand outcomes, in one place.</p>
     </aside>
     <main class="auth-panel">

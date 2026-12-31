@@ -13,15 +13,22 @@ $(function () {
         return $('<td>').text(text);
     }
 
+    // A cell with a main text and a grey line under it (same markup as ConsultationView).
+    function twoLineCell($main, meta) {
+        return $('<td>').append($main, $('<span class="cell-meta">').text(meta));
+    }
+
     function render(data) {
         $rows.empty();
         $.each(data.rows, function (i, row) {
             var $tr = $('<tr>');
-            $tr.append(cell(row.reference));
-            $tr.append($('<td>').append($('<a>').attr('href', row.url).text(row.title)));
-            $tr.append(cell(row.institution), cell(row.holder), cell(row.type), cell(row.programme), cell(row.call), cell(row.year));
+            $tr.append(twoLineCell($('<a class="cell-title">').attr('href', row.url).text(row.title),
+                row.reference + ' · ' + row.type + ' · ' + row.holder).addClass('col-main'));
+            $tr.append(cell(row.institution));
+            $tr.append(twoLineCell($('<span>').text(row.programme), row.call));
+            $tr.append(cell(row.year).addClass('muted'));
             // the status code is one of 8 fixed values; it becomes a CSS class, the label is text
-            $tr.append($('<td>').append($('<span>').addClass('status-chip status-' + row.status).text(row.statusLabel)));
+            $tr.append($('<td class="nowrap">').append($('<span>').addClass('status-chip status-' + row.status).text(row.statusLabel)));
             $rows.append($tr);
         });
         $total.text(data.total + ' project(s)');

@@ -11,10 +11,15 @@ class UserFormView extends View
     {
         $old = $data['old'];
         $errors = $data['errors'];
-        $this->header($data['title'], array());
+        $this->header($data['title']);
         ?>
-        <h1>Create an institution or gestionnaire account</h1>
-        <p class="muted">The account is active immediately. Holders create their own accounts from the registration page.</p>
+        <div class="page-head">
+            <div>
+                <p class="page-context"><a href="index.php?page=admin&amp;action=users">&larr; Users</a></p>
+                <h1>Create an institution or gestionnaire account</h1>
+                <p class="page-lead">The account is active immediately. Holders create their own accounts from the registration page.</p>
+            </div>
+        </div>
 
         <?php if (isset($errors['general'])) { ?>
             <div class="flash flash-error" role="alert"><?= $this->e($errors['general']) ?></div>

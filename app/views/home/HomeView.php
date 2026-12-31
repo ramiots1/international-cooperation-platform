@@ -34,7 +34,7 @@ class HomeView extends View
                             <h2><?= $this->e($slide['title']) ?></h2>
                             <p><?= $this->e($slide['body']) ?></p>
                         </div>
-                        <img class="slide-image" src="<?= $this->e($slide['image_path']) ?>" alt="">
+                        <img class="slide-image" src="<?= $this->e(asset($slide['image_path'])) ?>" alt="">
                     </div>
                 <?php } ?>
                 <div class="carousel-bars" aria-hidden="true">
@@ -42,29 +42,6 @@ class HomeView extends View
                         <span class="bar bar-<?= $i + 1 ?>"><i></i></span>
                     <?php } ?>
                 </div>
-            </div>
-        </section>
-
-        <section class="band band-grey" id="lifecycle">
-            <div class="container">
-                <h2 class="band-title">From an Idea to a Documented Outcome</h2>
-                <p class="band-lead">These stages are not a fixed path: a project holder can also declare a project directly as already submitted.</p>
-                <div class="lifecycle-chips">
-                    <?php foreach (self::$mainPath as $n => $status) { ?>
-                        <?php if ($n > 0) { ?><span class="arrow" aria-hidden="true">→</span><?php } ?>
-                        <?php StatusBadge::render($status); ?>
-                    <?php } ?>
-                    <?php StatusBadge::render('refused'); ?>
-                    <span class="lifecycle-gap"><?php StatusBadge::render('abandoned'); ?></span>
-                </div>
-                <ol class="steps">
-                    <li><h3>Intention</h3><p>Record an early project idea and indicate where assistance may be needed.</p></li>
-                    <li><h3>Draft</h3><p>Start developing the project and progressively complete its information.</p></li>
-                    <li><h3>Preparation</h3><p>Finalize project information before external submission.</p></li>
-                    <li><h3>Submitted and evaluated</h3><p>Record the external submission and follow its evaluation.</p></li>
-                    <li><h3>Outcome</h3><p>Record acceptance, rejection or the reasons why the project did not progress.</p></li>
-                </ol>
-                <p class="band-note">The outcome is decided by the funder. ARCO only records the result that was communicated.</p>
             </div>
         </section>
 
@@ -87,12 +64,35 @@ class HomeView extends View
                     <li><h3>Project Tracking</h3><p>Record intentions, drafts, submissions and project outcomes.</p></li>
                     <li><h3>Institutional Supervision</h3><p>Monitor projects and progress within each institution.</p></li>
                     <li><h3>National Insights</h3><p>Explore activity and outcomes across institutions and regions.</p></li>
-                    <li id="cooperation"><h3>International Partnerships</h3><p>Explore partner organizations and international cooperation.</p></li>
+                    <li><h3>International Partnerships</h3><p>Explore partner organizations and international cooperation.</p></li>
                 </ul>
             </div>
         </section>
 
-        <section class="band cta">
+        <section class="band" id="lifecycle">
+            <div class="container">
+                <h2 class="band-title">From an Idea to a Documented Outcome</h2>
+                <p class="band-lead">These stages are not a fixed path: a project holder can also declare a project directly as already submitted.</p>
+                <div class="lifecycle-chips">
+                    <?php foreach (self::$mainPath as $n => $status) { ?>
+                        <?php if ($n > 0) { ?><span class="arrow" aria-hidden="true">→</span><?php } ?>
+                        <?php StatusBadge::render($status); ?>
+                    <?php } ?>
+                    <?php StatusBadge::render('refused'); ?>
+                    <span class="lifecycle-gap"><?php StatusBadge::render('abandoned'); ?></span>
+                </div>
+                <ol class="steps">
+                    <li><h3>Intention</h3><p>Record an early project idea and indicate where assistance may be needed.</p></li>
+                    <li><h3>Draft</h3><p>Start developing the project and progressively complete its information.</p></li>
+                    <li><h3>Preparation</h3><p>Finalize project information before external submission.</p></li>
+                    <li><h3>Submitted and evaluated</h3><p>Record the external submission and follow its evaluation.</p></li>
+                    <li><h3>Outcome</h3><p>Record acceptance, rejection or the reasons why the project did not progress.</p></li>
+                </ol>
+                <p class="band-note">The outcome is decided by the funder. ARCO only records the result that was communicated.</p>
+            </div>
+        </section>
+
+        <section class="band band-grey cta">
             <div class="container">
                 <h2 class="band-title">Turn Research Intentions into Measurable Progress.</h2>
                 <p class="band-lead">Join a connected national ecosystem for international research and cooperation.</p>

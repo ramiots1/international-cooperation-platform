@@ -13,10 +13,15 @@ class SiteContentsView extends View
         $this->header($data['title'], array('dashboard'));
         ?>
         <div class="page-head">
-            <h1><?= $this->e($data['title']) ?></h1>
-            <a class="btn btn-outline" href="index.php?page=home" target="_blank" rel="noopener">See the public site</a>
+            <div>
+                <p class="page-context">Administration</p>
+                <h1><?= $this->e($data['title']) ?></h1>
+                <p class="page-lead">Texts and the 4 carousel images of the landing page. Images: JPG, PNG or WEBP, 2 MB at most (about 1600 × 900 pixels looks best).</p>
+            </div>
+            <div class="actions">
+                <a class="btn btn-outline" href="index.php?page=home" target="_blank" rel="noopener">See the public site</a>
+            </div>
         </div>
-        <p class="muted">Texts and the 4 carousel images of the landing page. Images: JPG, PNG or WEBP, 2 MB at most (about 1600 × 900 pixels looks best).</p>
 
         <div class="content-grid">
         <?php foreach ($data['blocks'] as $block) { ?>
@@ -25,7 +30,7 @@ class SiteContentsView extends View
                 <?= Csrf::field() ?>
                 <h2><?= $this->e($block['content_key']) ?></h2>
                 <?php if (SiteContent::isSlide($block)) { ?>
-                    <img class="content-preview" src="<?= $this->e($block['image_path']) ?>" alt="Current image of <?= $this->e($block['content_key']) ?>">
+                    <img class="content-preview" src="<?= $this->e(asset($block['image_path'])) ?>" alt="Current image of <?= $this->e($block['content_key']) ?>">
                 <?php } ?>
                 <div class="form-row">
                     <label for="title-<?= $this->e($block['id']) ?>">Title *</label>

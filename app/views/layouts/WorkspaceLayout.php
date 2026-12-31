@@ -7,7 +7,8 @@ class WorkspaceLayout extends Layout
 {
     protected static $areaLabel = 'Workspace';
 
-    // Menu entries: label => array(page, action). The menu is only for comfort:
+    // Menu entries: label => array(page, action), or label => array(label => array(page, action), ...)
+    // for a group shown as a dropdown (admin). The menu is only for comfort:
     // every controller action also checks the role on the server.
     protected static function menu($role)
     {
@@ -43,6 +44,17 @@ class WorkspaceLayout extends Layout
         return $page === $target[0] && ($action === $target[1] || $target[1] === 'index');
     }
 
+    // A group is current when one of its entries is.
+    protected static function isGroupCurrent(array $group)
+    {
+        foreach ($group as $target) {
+            if (static::isCurrent($target)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static function header($title, $extraStyles = array())
     {
         $user = Auth::user();
@@ -60,6 +72,19 @@ class WorkspaceLayout extends Layout
         <div class="collapse navbar-collapse" id="main-menu">
             <ul class="navbar-nav me-auto">
                 <?php foreach (static::menu($role) as $label => $target) { ?>
+                    <?php if (!isset($target[0])) { /* a group: Bootstrap dropdown */ ?>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle<?= static::isGroupCurrent($target) ? ' active' : '' ?>" href="#" role="button"
+                       data-bs-toggle="dropdown" aria-expanded="false"><?= e($label) ?></a>
+                    <ul class="dropdown-menu">
+                        <?php foreach ($target as $subLabel => $subTarget) { ?>
+                            <?php $current = static::isCurrent($subTarget); ?>
+                        <li><a class="dropdown-item<?= $current ? ' active' : '' ?>"<?= $current ? ' aria-current="page"' : '' ?>
+                               href="index.php?page=<?= e($subTarget[0]) ?>&amp;action=<?= e($subTarget[1]) ?>"><?= e($subLabel) ?></a></li>
+                        <?php } ?>
+                    </ul>
+                </li>
+                    <?php continue; } ?>
                     <?php $current = static::isCurrent($target); ?>
                 <li class="nav-item">
                     <a class="nav-link<?= $current ? ' active' : '' ?>"<?= $current ? ' aria-current="page"' : '' ?>

@@ -7,6 +7,14 @@
     .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .grid-3 { grid-template-columns: 1fr; }
     .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    /* Project page: the history goes under the sections */
+    .project-layout { grid-template-columns: minmax(0, 1fr); }
+
+    /* Project form: the side panel (what is missing) goes above the form */
+    .form-layout { grid-template-columns: minmax(0, 1fr); }
+    .form-aside { grid-column: 1; grid-row: auto; position: static; }
+    .form-layout > .form-wide { grid-row: auto; }
 }
 
 /* Below Bootstrap's lg breakpoint: the opened menu stacks, the user block goes under the links */
@@ -23,9 +31,9 @@
     .carousel-bars { left: 32px; bottom: 24px; }
 
     .auth-shell { grid-template-columns: 1fr; min-height: 0; }
-    .auth-brand { padding: var(--space-4); gap: var(--space-4); }
-    .auth-brand h2 { font-size: 1.4rem; }
-    .auth-brand-foot { display: none; }
+    .auth-brand { padding: 28px; gap: 16px; }
+    .auth-brand p, .auth-lifecycle, .auth-brand-foot { display: none; }   /* on a phone the form comes first */
+    .auth-panel { padding: 32px 24px 64px; }
 
     .chart-grid { grid-template-columns: 1fr; }
     .map-layout { grid-template-columns: 1fr; }
@@ -45,7 +53,9 @@
     .tiles, .kpi-tiles { grid-template-columns: 1fr 1fr; }
     .tile { padding: 20px; }
     .tile .count { font-size: 1.75rem; }
-    .content-grid, .filter-grid { grid-template-columns: 1fr; }
+    .content-grid, .filter-grid, .link-cards { grid-template-columns: 1fr; }
+    .form-grid, .partner-row, .partner-new { grid-template-columns: 1fr; }
+    .form-wide fieldset { padding: 20px; }
     .continent-bar .btn { flex: 1 1 45%; }
     .audit-json { max-width: 100%; }
 }

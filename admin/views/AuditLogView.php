@@ -15,9 +15,12 @@ class AuditLogView extends View
         $this->header($data['title'], array('dashboard'));
         ?>
         <div class="page-head">
-            <h1><?= $this->e($data['title']) ?></h1>
+            <div>
+                <p class="page-context">Administration</p>
+                <h1><?= $this->e($data['title']) ?></h1>
+                <p class="page-lead">Every sensitive action is recorded here and can never be changed: account validations, institution verifications, actions on behalf of a researcher, reference data, archiving and real deletions.</p>
+            </div>
         </div>
-        <p class="muted">Every sensitive action is recorded here and can never be changed: account validations, institution verifications, actions on behalf of a researcher, reference data, archiving and real deletions.</p>
 
         <form method="get" action="index.php" class="panel filter-grid">
             <input type="hidden" name="page" value="audit">
@@ -33,19 +36,19 @@ class AuditLogView extends View
                 </select>
             </div>
             <div class="actions filter-wide">
-                <button type="submit" class="btn btn-secondary">Filter</button>
+                <button type="submit" class="btn">Filter</button>
                 <a class="btn btn-outline" href="index.php?page=audit">Reset</a>
             </div>
         </form>
 
-        <p class="muted"><?= (int) $data['total'] ?> entr<?= $data['total'] === 1 ? 'y' : 'ies' ?></p>
+        <p class="form-help"><?= (int) $data['total'] ?> entr<?= $data['total'] === 1 ? 'y' : 'ies' ?></p>
         <div class="table-wrap">
             <table class="data-table audit-table">
                 <thead><tr><th>Date</th><th>By</th><th>Action</th><th>Data</th><th>Before</th><th>After</th><th>IP</th></tr></thead>
                 <tbody>
                 <?php foreach ($data['rows'] as $row) { ?>
                     <tr>
-                        <td><?= $this->e(formatDateTime($row['created_at'])) ?></td>
+                        <td class="muted nowrap"><?= $this->e(formatDateTime($row['created_at'])) ?></td>
                         <td><?= $this->e($row['username']) ?></td>
                         <td><?= $this->e(str_replace('_', ' ', $row['action'])) ?></td>
                         <td><?= $this->e($row['entity'] . ($row['entity_id'] !== null ? ' #' . $row['entity_id'] : '')) ?></td>

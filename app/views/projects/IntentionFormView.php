@@ -1,24 +1,22 @@
 <?php
-require_once ROOT . '/core/View.php';
-require_once ROOT . '/app/views/layouts/WorkspaceLayout.php';
+require_once ROOT . '/app/views/projects/ProjectFormView.php';
 require_once ROOT . '/core/Csrf.php';
 require_once ROOT . '/app/views/components/SupportNeedsFieldset.php';
 require_once ROOT . '/app/views/components/HolderFieldset.php';
 
 // Create or edit an intention: an idea, plus the help the holder would like.
-class IntentionFormView extends View
+// It extends ProjectFormView only to share renderHead() (title, back link, lead).
+class IntentionFormView extends ProjectFormView
 {
-    protected $layout = 'WorkspaceLayout';
 
     public function render(array $data)
     {
         $input = $data['input'];
         $errors = $data['errors'];
-        $this->header($data['title'], array('dashboard'));
+        $this->header($data['title']);
+        $this->renderHead($data, 'An intention is an idea. Only the title and the type are required. '
+            . 'Your institution sees the help you ask for and may contact you outside the platform.');
         ?>
-        <h1><?= $this->e($data['title']) ?></h1>
-        <p class="muted">An intention is an idea. Only the title and the type are required.
-           Your institution sees the help you ask for and may contact you outside the platform.</p>
 
         <form method="post" action="<?= $this->e($data['formUrl']) ?>" class="form-wide" novalidate>
             <?= Csrf::field() ?>

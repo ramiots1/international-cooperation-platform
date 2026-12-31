@@ -116,29 +116,3 @@ h2 { font-size: 1.3125rem; font-weight: 600; letter-spacing: -0.01em; }   /* car
 h3 { font-size: 1.0625rem; font-weight: 600; }
 a { text-decoration: none; }
 a:hover { text-decoration: underline; }
-
-/* ---------------------------------------------------------------- old names (temporary)
-   Still used by landing.css and auth.css until those two screens are restyled (next steps), with
-   their original colours: these two pages keep their old look and are not dark-ready yet. Removed afterwards. */
-:root,
-[data-bs-theme="light"],
-[data-bs-theme="dark"] {
-    --navy: #10243A;
-    --blue: #174C70;
-    --teal: #238A91;
-    --gold: #E7B75B;
-    --bg: var(--app-bg);
-    --white: #FFFFFF;
-    --color-border: var(--app-border);
-    --color-muted: var(--app-text-2);
-    --radius: 12px;
-    --radius-lg: 20px;
-    --shadow: none;
-    --space-1: 0.25rem;
-    --space-2: 0.5rem;
-    --space-3: 1rem;
-    --space-4: 1.5rem;
-    --space-5: 2.5rem;
-    --space-6: 4rem;
-    --transition: 0.2s ease;
-}

@@ -470,6 +470,95 @@ The file gets a random name in `public/img/carousel/uploads/`. The old image is 
 
 **Tests.** Headless Chrome at 1280, 768 and 375 px in light and dark, and with reduced motion forced; all 50 pages still 200, zero PHP notices. The public footer shows Login / Create an account to guests only.
 
+### Phase U, step 3: login and registration
+
+The 4 public account pages (login, researcher registration, institution registration, "registration received") share `AuthLayout`, so one layout and one file (`auth.css`) restyle them all; the views did not change.
+- Left: a tonal panel (`--app-accent-soft`) with the name, the headline and a small inline SVG of the 5 lifecycle steps. Inline, not an `<img>`, because only inline SVG can use `currentColor` and follow the theme.
+- Right: the form, centred, 420 px wide; the theme toggle sits in the top-right corner; the submit button is full width.
+- Password fields reserve room for the Show button with a CSS variable, `--field-pad-right`, read by the shared field rule in `app.css`.
+- The field border is also a variable, `--field-border`: a row in error sets it to red, a focused field to blue. Before, the shared field selector was more specific than the error rule, so the red border never showed.
+- Below 800 px the panel becomes a short header (name + headline) above the form.
+- The temporary old colour names in `theme.css` are gone; a search shows no CSS uses them.
+
+**Tests.** Headless Chrome, light and dark, 1280 px and 375 px: login, login with a wrong password, registration with every field in error, institution registration, registration received. All 50 pages still 200, zero PHP notices.
+
+### Phase U, step 4: My projects
+
+- Page head: a grey context line ("Project holder workspace"), the title, and the 3 actions on the right; the main one (New intention) is the filled button, last.
+- 4 tiles instead of 8: each adds up some statuses (`$tiles` in `MyProjectsView`). The table chip still gives the exact status.
+- Table: first column = title + a grey line (reference · type · "Created by the institution"), then programme ("Not chosen" if none), status chip, date, next step on the right. Finished projects only offer a quieter "View".
+- On narrow screens the table keeps its columns and scrolls sideways (the title column keeps 260 px, dates and links do not wrap).
+- Under the table: "A project stays editable until its submission is declared", which matches `Project::isEditable()`.
+
+**Browser cache.** After the restyle, a browser could keep the old CSS/JS/images (Apache sends no cache rule), so the landing looked unstyled and the theme button did nothing. Now every file is linked through `asset()`, which adds the file's last-modified time: `app.css?v=1798678692`. A changed file gets a new URL, so the browser downloads it.
+
+**Tests.** Headless Chrome at 1280, 768 and 375 px, light and dark, two researchers; the live XAMPP page checked with a fresh browser (theme button switches, hero centred). All 50 pages 200, zero PHP notices.
+
+### Phase U, step 5: project forms
+
+No mockup shows the forms, so they follow the pages already done. Only classes and the page head changed: the field names, the checks and the routes are the same.
+- `ProjectFormView::renderHead()` prints "← Back", the title and one sentence; `IntentionFormView` and `DirectDeclarationView` extend `ProjectFormView` and reuse it.
+- Each section (`fieldset`) is a white card; its `legend` is floated so it is drawn inside the card as a title.
+- `.form-grid` puts two short fields side by side (type + scope, programme + call, submission date + reference, partner details); one column below 560 px.
+- The "To move to the next stage" list is an `<aside>` in a CSS grid next to the form, and stays visible while scrolling (`position: sticky`). It comes first in the HTML, so on a phone it is shown above the form.
+- Support needs: the details box is hidden until the box is ticked, with CSS only (`input:not(:checked) ~ .need-comment`). The server already keeps a comment only for a ticked need.
+- A section in error (partners) gets a thin red outline; before, the rule set a border on a fieldset that has none.
+
+**Tests.** Headless Chrome, light and dark, 1280 and 375 px: edit a draft, new intention, the institution's new project (holder fields), direct declaration sent empty (every error shown). An intention saved through the new form keeps its need and comment. All 50 pages 200, zero PHP notices.
+
+### Phase U, step 6: project page
+
+`ProjectShowView` follows the mockup. The rules did not move: which buttons and forms appear still depends on the status (`Project::canMove()`, `isEditable()`, `isDeclared()`), and the server checks everything again.
+- Head: "← Back", a context line (reference · type · scope · created by the institution), the title, the status chip with a short note ("Funder's decision", "Result expected from the funder"), and the buttons on the right.
+- Buttons by status: editable project → Record the abandonment, Move to preparation, Edit; declared → Add evaluators' feedback, Update the status; abandoned → none; gestionnaire/admin → Archive, or Restore / Delete permanently.
+- Modals: a button with `data-bs-toggle="modal" data-bs-target="#status-modal"` opens the matching `<div class="modal">`; Bootstrap's JavaScript (already loaded) does the opening, the closing and the keyboard focus. Inside is the same `<form method="post">` as before. `openModal()` / `closeModal()` print the frame so each modal only writes its fields.
+- Left column: next-step panels (convert, readiness, declare the submission) at the top, then the sections, each with a small grey uppercase title (`.section-label`) above a white card. Partners, documents, support, reasons and feedback are rows (`.list-row`): text on the left, role/status/button on the right.
+- Right column: the history, newest first (`array_reverse`). Each step sets `style="--dot: var(--status-accepted-dot)"` and the CSS draws the dot with `background: var(--dot)`: one rule for all 8 colours.
+- Below 960 px the history goes under the sections.
+
+**Tests.** Headless Chrome, light and dark, 1280 and 375 px: draft, preparation, under evaluation (with the modal open), refused, an archived project seen by the admin. A modal opens on click (checked in the browser), and an abandonment posted with the modal's fields is saved. All 50 pages 200, zero PHP notices.
+
+### Phase U, step 7: admin reference screens and menu
+
+- **Reference data** (`ReferenceView` + `public/js/admin.js`): page head like the other pages, the tabs as pills, a section head with "Add a record". The form is now inside a Bootstrap modal: `bootstrap.Modal.getOrCreateInstance(...)` gives the modal object, `modal.show()` opens it for a new or edited record, `modal.hide()` closes it after a successful save. The cursor goes to the first field on `shown.bs.modal`.
+- Messages: `showMessage()` now calls `showToast(text, isError)` from `app.js` (a Bootstrap toast, text inserted with `.text()`). A refused save keeps the modal open with the error under the field and a red toast.
+- Nothing changed on the server: same `list`, `save`, `toggleActive`, `deleteRow` JSON actions, same CSRF token, same checks.
+- **Admin menu**: 10 entries did not fit on one line. A menu entry can now be a group (`label => array(label => target, ...)`); `WorkspaceLayout::header()` prints a group as a Bootstrap dropdown (`data-bs-toggle="dropdown"`). The admin's group is "Manage": Users, Reference data, Site contents, Audit log. On a phone it opens inside the collapsed menu.
+- **Landing**: sections now follow the menu order (About, The Platform, Project Lifecycle).
+
+**Tests.** In a real browser (a test page served on the same address, logged in as admin): the list loads, an empty save shows the field error and a red toast, a valid save closes the modal, shows "Record created." and reloads the table, Deactivate shows a toast and the Inactive chip, Edit opens the modal with the values. Dropdown checked open on desktop and inside the phone menu. All 50 pages 200, zero PHP notices.
+
+### Phase U, step 8: the remaining screens
+
+No mockup covers these screens, so they reuse the components of the four approved ones. Only the HTML of the views and `consultation.js` changed; controllers, models, routes and SQL are untouched.
+
+- **Same page head everywhere**: a grey context line ("Ministry", "Administration", "Institution workspace · USTHB", "International cooperation"), the title, one sentence that explains the page, buttons on the right with the main one last.
+- **Tables**: the first column shows the title with a grey details line under it (`.cell-title` + `.cell-meta`); related values share one cell (programme + call on the national table, contact name + email on pending institutions); counts are right-aligned (`.col-num`); row buttons sit side by side on the right (`.row-actions`).
+- **National table**: `consultation.js` builds each Ajax row with the same structure as the server (helper `twoLineCell()`), so a filtered table looks exactly like the first one. The total and the pager are now in one line under the table (`.table-foot`).
+- **Ministry home**: the tools as four cards (`.link-cards`, 2 per row, 1 on phones); the partner directory card was added.
+- **Institution home**: 8 status tiles, then each list is a section with a one-line explanation (`.section-help`).
+- **Users**: the account state is a chip (`.state-chip.state-pending`, `state-rejected`, `state-disabled`; active keeps the green). `.btn-small` is 36 px high (normal buttons keep the 44 px touch size), so Reject, Approve and Delete fit on one line.
+- **New CSS** in `app.css`: `.link-cards`, `.row-actions`, `.table-foot`, `.col-num`, `.col-side`, `.section-help`, the account state chips; one line in `responsive.css` (link cards in one column on phones).
+
+**Tests.** Screenshots at 1280 px (light and dark) and 375 px of the ministry home, admin dashboard, pending institutions, institution home, national table, partner directory and partner page, map, statistics, users, user form, site contents and audit log. National table in a real browser: typing "Lund" gives 1 row through Ajax with the same cells as the server; clearing it gives the 8 rows back. All 50 pages 200, zero PHP notices.
+
+### Phase U: final check and manual tests in XAMPP
+
+**Final check (automatic).** A test page opened every one of the 50 pages for each role in a real browser, at 375 px (light) and 768 px (dark), and checked that the page does not scroll sideways, that no text is below 12 px, that the theme is the chosen one and that no JavaScript error happens while the page loads. It found three pages wider than a phone, all fixed in CSS:
+- the statistics page and site contents: a card inside a grid grew to the width of its table or file field. A grid cell is by default at least as wide as its content; `min-width: 0` lets the table scroll inside its card instead;
+- the partner page: a long website address now breaks (`overflow-wrap: anywhere`).
+The "snapshot/flow" labels of the statistics page went from 11 to 12 px.
+
+**Manual tests (XAMPP, Chrome; press Ctrl+F5 once after updating the files).**
+1. Theme: on the landing page click the moon → dark; reload → still dark; open the login page → dark too. Click again → light. Clear the site data → the page follows the system setting.
+2. Phone size: F12 → device toolbar → 375 px. The menu folds behind the ☰ button and opens on click; no page scrolls sideways; wide tables scroll inside their card.
+3. Landing: the carousel changes slide every 4 s; with "reduce motion" turned on in Windows (Settings → Accessibility → Visual effects → Animation effects off) only the first slide is shown.
+4. Login with a wrong password → message under the form; register with an empty form → each field shows its error in red.
+5. As `user`: My projects → open P-2026-005 → "Update the status" opens a window (modal) → Cancel closes it. Open P-2026-002 → Partners → "Add a partner" opens below.
+6. As `admin`: Manage → Reference data → "Add a record" → Save empty (red message under the field and a red toast at the bottom right) → fill and Save (the window closes, green toast, the row appears) → Deactivate (Inactive chip). Manage → Users: Reject / Approve / Delete on one line.
+7. As `gestionnaire`: National table → type "lund" (the table changes without reloading, 1 project) → clear it. Statistics on a phone size: the tables scroll inside their cards.
+8. Every page above once in dark mode: text readable, chips coloured, no white box left.
+
 ### Partner contact person (after Phase H)
 
 Each partner of a project can carry an optional contact person: name and email, typed in the partner row (also when an existing partner is picked in the autocomplete).
