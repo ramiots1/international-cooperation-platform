@@ -118,8 +118,10 @@ class Layout
         <p><?= e(APP_FULL_NAME) ?> · TDW project 2026–2027, ESI</p>
         <nav aria-label="Footer">
             <a href="index.php?page=home">Home</a>
-            <a href="index.php?page=auth&amp;action=login">Login</a>
-            <a href="index.php?page=auth&amp;action=register">Create an account</a>
+            <?php if (!Auth::check()) { ?>
+                <a href="index.php?page=auth&amp;action=login">Login</a>
+                <a href="index.php?page=auth&amp;action=register">Create an account</a>
+            <?php } ?>
         </nav>
     </div>
 </footer>

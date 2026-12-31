@@ -462,6 +462,14 @@ The file gets a random name in `public/img/carousel/uploads/`. The old image is 
 
 **Tests.** 50 pages × 5 roles return 200, every linked CSS/JS file exists, zero PHP notices; headless Chrome screenshots at 1280 and 375 px (in a 375 px iframe: Chrome cannot make a narrower window) in light and dark; the toggle switches and the choice survives a reload, even against the system setting; the navbar button opens the menu; Ajax endpoints unchanged.
 
+### Phase U, step 2: landing page
+
+`HomeView` follows the mockup: centred hero (headline `clamp()` 44–72 px), the carousel, a grey lifecycle band with the 8 status chips (the same `StatusBadge` component as the workspace), the about band (dynamic `home_intro` + 3 soft cards), the platform band, the call to action. `landing.css` defines the 4 slide colours as tokens per theme.
+
+**Carousel, without JavaScript.** Each slide is absolutely positioned on top of the others with `opacity: 0`; one keyframe animation of 16 s fades a slide in (0 → 5%), keeps it (until 25%), fades it out (30%). The 4 slides use the same animation with delays 0, 4, 8, 12 s, so exactly one is visible at a time. The thin bars use a second animation that fills during the same 4 s. With `prefers-reduced-motion`, animations are off and only slide 1 is shown. Texts and images come from `site_contents` (admin → Site contents).
+
+**Tests.** Headless Chrome at 1280, 768 and 375 px in light and dark, and with reduced motion forced; all 50 pages still 200, zero PHP notices. The public footer shows Login / Create an account to guests only.
+
 ### Partner contact person (after Phase H)
 
 Each partner of a project can carry an optional contact person: name and email, typed in the partner row (also when an existing partner is picked in the autocomplete).

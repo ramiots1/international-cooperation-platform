@@ -2,17 +2,11 @@
    The menu itself collapses with Bootstrap's navbar (navbar-expand-lg): no rule needed here.
    Tested widths: 375px (phone), 768px (tablet), 1280px (desktop). */
 
-/* Tablet */
+/* Tablet: landing grids get fewer columns */
 @media (max-width: 960px) {
-    .hero-grid { grid-template-columns: 1fr; }
-    .hero h1 { font-size: 2.2rem; }
-    .highlights { grid-template-columns: 1fr; }
-    .cards { grid-template-columns: repeat(2, 1fr); }
-    .steps { grid-template-columns: 1fr; gap: var(--space-4); }
-    .steps::before { top: 0; bottom: 0; left: 22px; right: auto; width: 2px; height: auto; }
-    .step { display: grid; grid-template-columns: 46px 1fr; column-gap: var(--space-3); text-align: left; }
-    .step-dot { margin: 0; grid-row: 1 / span 2; }
-    .notes { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: 1fr; }
+    .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Below Bootstrap's lg breakpoint: the opened menu stacks, the user block goes under the links */
@@ -21,8 +15,13 @@
     .app-header-end { flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--app-border); }
 }
 
-/* Stacked authentication panels, charts and map in one column */
+/* Stacked carousel slide (text above the picture), authentication panels, charts and map in one column */
 @media (max-width: 800px) {
+    .carousel { height: 420px; }
+    .slide { flex-direction: column; align-items: flex-start; justify-content: center; gap: 24px; padding: 32px 32px 56px; }
+    .slide-image { width: 140px; max-width: 50%; max-height: 140px; }
+    .carousel-bars { left: 32px; bottom: 24px; }
+
     .auth-shell { grid-template-columns: 1fr; min-height: 0; }
     .auth-brand { padding: var(--space-4); gap: var(--space-4); }
     .auth-brand h2 { font-size: 1.4rem; }
@@ -37,10 +36,11 @@
 /* Phone */
 @media (max-width: 560px) {
     .app-main { padding-top: 32px; }
-    .hero { padding: var(--space-5) 0; }
-    .hero h1 { font-size: 1.8rem; }
-    .section { padding: var(--space-5) 0; }
-    .cards { grid-template-columns: 1fr; }
+    .hero { padding-top: 64px; padding-bottom: 48px; }
+    .band, .cta { padding: 64px 0; }
+    .carousel-section { padding-bottom: 64px; }
+    .steps, .grid-4 { grid-template-columns: 1fr; }
+    .lifecycle-gap { margin-left: 0; }
     .page-head { flex-direction: column; align-items: flex-start; }
     .tiles, .kpi-tiles { grid-template-columns: 1fr 1fr; }
     .tile { padding: 20px; }

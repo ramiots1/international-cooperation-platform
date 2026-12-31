@@ -1,15 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" preserveAspectRatio="xMidYMid slice">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0e8a8a"/>
-      <stop offset="1" stop-color="#0f3d63"/>
-    </linearGradient>
-  </defs>
-  <rect width="1600" height="600" fill="url(#g)"/>
-  <g fill="#fff" fill-opacity=".18">
-    <rect x="1000" y="380" width="80" height="120"/>
-    <rect x="1110" y="300" width="80" height="200"/>
-    <rect x="1220" y="220" width="80" height="280"/>
-    <rect x="1330" y="140" width="80" height="360"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" fill="none" stroke="#86868B" stroke-width="3" stroke-linejoin="round">
+  <!-- Understand failures: causes ranked, the main one highlighted -->
+  <path d="M40 260h230" stroke-linecap="round"/>
+  <rect x="55" y="70" width="40" height="190" rx="8" fill="#0A84FF" stroke="#0A84FF"/>
+  <rect x="115" y="130" width="40" height="130" rx="8"/>
+  <rect x="175" y="170" width="40" height="90" rx="8"/>
+  <rect x="235" y="205" width="22" height="55" rx="6"/>
 </svg>

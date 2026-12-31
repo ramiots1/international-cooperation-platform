@@ -82,5 +82,6 @@ Short log: date · decision · reason · source.
 | 2026-12-31 | Light / dark theme: `data-bs-theme` on `<html>`, set before the CSS paints by a small script in `Layout::head()` (saved choice in `localStorage`, otherwise the system setting), switched by `ThemeToggle` + `app.js`. Every colour of our CSS comes from a token | UI prompt §5 | Student |
 | 2026-12-31 | One look for every area (Admin and Ministry lose their own header colours); the area label stays next to the name | Approved mockups | Student |
 | 2026-12-31 | Restyling only: features that appear in the mockups but do not exist (status filter pills on My projects, "History" menu entry, support-request banner, national-table tiles) are **not** added unless the student asks | Never invent features | Claude (flagged) |
+| 2026-12-31 | Landing page rebuilt on the mockup's structure (centred hero, CSS carousel with tonal slides and progress bars, lifecycle chips, about, platform, call to action), keeping the student's English copy and anchors. The 4 seed slide images are redrawn as line illustrations (same paths, still replaceable from Site contents); in an `<img>`, an SVG cannot read the page's CSS variables, so they use a grey and a blue readable in both themes | Approved mockups | Student |
 
 Pending decisions (see `docs/GAP_REPORT.md` §6): Q1–Q4, Q6–Q11.
