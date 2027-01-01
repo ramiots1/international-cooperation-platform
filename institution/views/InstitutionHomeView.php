@@ -242,7 +242,7 @@ class InstitutionHomeView extends View
                                 <td class="col-end">
                                     <form method="post" class="row-actions" action="index.php?page=institution&amp;action=decideRegistration&amp;id=<?= $this->e($user['id']) ?>">
                                         <?= Csrf::field() ?>
-                                        <button type="submit" name="decision" value="reject" class="btn btn-small btn-outline">Reject</button>
+                                        <button type="submit" name="decision" value="reject" class="btn btn-small btn-outline" data-confirm="Reject this registration? The researcher will not be able to log in, and this cannot be undone." data-confirm-button="Reject" data-confirm-danger>Reject</button>
                                         <button type="submit" name="decision" value="approve" class="btn btn-small">Approve</button>
                                     </form>
                                 </td>

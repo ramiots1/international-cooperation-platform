@@ -52,7 +52,7 @@ class PendingInstitutionsView extends View
                             <td class="col-end">
                                 <form method="post" class="row-actions" action="index.php?page=gestionnaire&amp;action=decideInstitution&amp;id=<?= $this->e($row['id']) ?>">
                                     <?= Csrf::field() ?>
-                                    <button type="submit" name="decision" value="reject" class="btn btn-small btn-outline">Reject</button>
+                                    <button type="submit" name="decision" value="reject" class="btn btn-small btn-outline" data-confirm="Reject this institution? Its account will not be able to log in, and this cannot be undone." data-confirm-button="Reject" data-confirm-danger>Reject</button>
                                     <button type="submit" name="decision" value="verify" class="btn btn-small">Verify</button>
                                 </form>
                             </td>

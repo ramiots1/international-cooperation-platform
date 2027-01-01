@@ -135,7 +135,7 @@ class ProjectShowView extends View
         // intention, draft, preparation: the content can still be edited.
         $this->modalButton('abandon-modal', 'Record the abandonment', 'btn btn-outline');
         if (Project::canMove($status, 'preparation')) { ?>
-            <form method="post" action="index.php?page=project&amp;action=updateStatus&amp;id=<?= $id ?>">
+            <form method="post" data-confirm="Move the project to preparation? It cannot go back to draft." data-confirm-button="Move to preparation" action="index.php?page=project&amp;action=updateStatus&amp;id=<?= $id ?>">
                 <?= Csrf::field() ?>
                 <input type="hidden" name="to_status" value="preparation">
                 <button type="submit" class="btn btn-outline" <?= empty($data['readiness']['missing']) ? '' : 'disabled' ?>>Move to preparation</button>
@@ -191,7 +191,7 @@ class ProjectShowView extends View
         <div class="panel">
             <h2>Turn this intention into a draft</h2>
             <p class="muted">The same record becomes a draft: nothing is copied. Tell us the scope of the project.</p>
-            <form method="post" action="index.php?page=project&amp;action=convert&amp;id=<?= $this->e($p['id']) ?>">
+            <form method="post" data-confirm="Turn this intention into a draft? It cannot become an intention again." data-confirm-button="Turn into a draft" action="index.php?page=project&amp;action=convert&amp;id=<?= $this->e($p['id']) ?>">
                 <?= Csrf::field() ?>
                 <div class="form-grid">
                     <div class="form-row">
@@ -260,7 +260,7 @@ class ProjectShowView extends View
             <p class="muted">Once the application is submitted on the funder's portal, declare it here.
                The content of the project is then locked.</p>
             <?php $this->renderChecklist($missing); ?>
-            <form method="post" action="index.php?page=project&amp;action=updateStatus&amp;id=<?= $this->e($p['id']) ?>" class="mt-3">
+            <form method="post" data-confirm="Declare the submission? The content of the project is then locked and can no longer be edited." data-confirm-button="Declare the submission" action="index.php?page=project&amp;action=updateStatus&amp;id=<?= $this->e($p['id']) ?>" class="mt-3">
                 <?= Csrf::field() ?>
                 <input type="hidden" name="to_status" value="submitted">
                 <div class="form-grid">
@@ -334,7 +334,7 @@ class ProjectShowView extends View
         $this->openModal('abandon-modal', 'Record that the project is abandoned');
         ?>
         <p class="muted">The record is kept with its reasons; an abandoned project cannot be reopened.</p>
-        <form method="post" action="index.php?page=project&amp;action=updateStatus&amp;id=<?= $this->e($p['id']) ?>">
+        <form method="post" data-confirm="Record the abandonment? An abandoned project cannot be reopened." data-confirm-button="Record the abandonment" data-confirm-danger action="index.php?page=project&amp;action=updateStatus&amp;id=<?= $this->e($p['id']) ?>">
             <?= Csrf::field() ?>
             <input type="hidden" name="to_status" value="abandoned">
             <div class="form-row">
@@ -356,7 +356,7 @@ class ProjectShowView extends View
         $id = $this->e($p['id']);
         $this->openModal('status-modal', 'Update the status');
         if (Project::canMove($p['status'], 'evaluation')) { ?>
-            <form method="post" action="index.php?page=project&amp;action=updateStatus&amp;id=<?= $id ?>" class="modal-step">
+            <form method="post" data-confirm="Record that the project is under evaluation? This cannot be undone." data-confirm-button="Confirm" action="index.php?page=project&amp;action=updateStatus&amp;id=<?= $id ?>" class="modal-step">
                 <?= Csrf::field() ?>
                 <input type="hidden" name="to_status" value="evaluation">
                 <p class="muted">The funder has confirmed that the application is being evaluated:</p>
@@ -365,7 +365,7 @@ class ProjectShowView extends View
         <?php } ?>
         <h3>Record the communicated result</h3>
         <p class="muted">Enter the result exactly as the funder communicated it.</p>
-        <form method="post" action="index.php?page=project&amp;action=updateStatus&amp;id=<?= $id ?>">
+        <form method="post" data-confirm="Record this result? The result cannot be changed afterwards." data-confirm-button="Record the result" action="index.php?page=project&amp;action=updateStatus&amp;id=<?= $id ?>">
             <?= Csrf::field() ?>
             <div class="form-row">
                 <label>Result communicated by the funder *</label>
@@ -540,7 +540,7 @@ class ProjectShowView extends View
                         <div class="list-end">
                             <span><?= $this->e(ProjectPartner::$roles[$partner['role']]) ?></span>
                             <?php if ($editable) { ?>
-                                <form method="post" action="index.php?page=project&amp;action=removePartner&amp;id=<?= $this->e($p['id']) ?>">
+                                <form method="post" data-confirm="Remove this partner from the project?" data-confirm-button="Remove" data-confirm-danger action="index.php?page=project&amp;action=removePartner&amp;id=<?= $this->e($p['id']) ?>">
                                     <?= Csrf::field() ?>
                                     <input type="hidden" name="link_id" value="<?= $this->e($partner['id']) ?>">
                                     <button type="submit" class="btn btn-small btn-outline">Remove</button>
@@ -639,7 +639,7 @@ class ProjectShowView extends View
                     </div>
                     <?php if ($showArchive && in_array($document['doc_type'], $archivableTypes, true)) { ?>
                         <div class="list-end">
-                            <form method="post" action="index.php?page=document&amp;action=archive&amp;id=<?= $this->e($p['id']) ?>">
+                            <form method="post" data-confirm="Archive this document? It cannot be made current again." data-confirm-button="Archive" action="index.php?page=document&amp;action=archive&amp;id=<?= $this->e($p['id']) ?>">
                                 <?= Csrf::field() ?>
                                 <input type="hidden" name="document_id" value="<?= $this->e($document['id']) ?>">
                                 <button type="submit" class="btn btn-small btn-outline">Archive</button>

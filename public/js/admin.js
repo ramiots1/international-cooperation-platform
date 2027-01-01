@@ -130,12 +130,12 @@ $(function () {
 
     // Real deletion: the server refuses it when the record is used (then it can only be deactivated).
     function remove(row) {
-        if (!window.confirm('Delete this record for good? Only a record that nothing uses can be deleted.')) {
-            return;
-        }
-        $.post(base + 'deleteRow', { entity: entity, id: row.id, csrf_token: csrf })
-            .done(function (res) { showMessage(res.message, res.success); if (res.success) { load(); } })
-            .fail(function () { showMessage('The request failed. Please reload the page.', false); });
+        askConfirmation('Delete this record for good? Only a record that nothing uses can be deleted. This cannot be undone.',
+            'Delete', true, function () {
+                $.post(base + 'deleteRow', { entity: entity, id: row.id, csrf_token: csrf })
+                    .done(function (res) { showMessage(res.message, res.success); if (res.success) { load(); } })
+                    .fail(function () { showMessage('The request failed. Please reload the page.', false); });
+            });
     }
 
     $('#ref-add').on('click', function () { if (schema) { openForm(null); } });

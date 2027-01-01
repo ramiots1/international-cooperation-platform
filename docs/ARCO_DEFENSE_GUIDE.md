@@ -542,6 +542,29 @@ No mockup covers these screens, so they reuse the components of the four approve
 
 **Tests.** Screenshots at 1280 px (light and dark) and 375 px of the ministry home, admin dashboard, pending institutions, institution home, national table, partner directory and partner page, map, statistics, users, user form, site contents and audit log. National table in a real browser: typing "Lund" gives 1 row through Ajax with the same cells as the server; clearing it gives the 8 rows back. All 50 pages 200, zero PHP notices.
 
+### Confirmation before changes that cannot be undone
+
+**One window for the whole site.** `ConfirmDialog` (app/views/components) prints a single Bootstrap window "Are you sure?" on every page (from `Layout::scripts()`). A form or a button asks for it with attributes, without any JavaScript of its own:
+
+```html
+<form method="post" action="..." data-confirm="Record the abandonment? An abandoned project cannot be reopened."
+      data-confirm-button="Record the abandonment" data-confirm-danger>
+<button type="submit" name="decision" value="reject" data-confirm="Reject this registration? ...">Reject</button>
+```
+
+**How it works (`public/js/app.js`).**
+1. `askConfirmation(message, buttonLabel, isDanger, onYes, onCancel)` writes the message with `.text()`, sets the button and opens the window. "Confirm" runs `onYes`; closing the window any other way runs `onCancel`.
+2. A submit **button** with `data-confirm` (Reject next to Approve): its click is stopped (`preventDefault`), the window opens, and on Confirm `form.requestSubmit(button)` sends the form with that button, so the server still receives `decision=reject`.
+3. A **form** with `data-confirm`: its submit is stopped; on Confirm a flag `data-confirmed` lets the second submit go through.
+4. A form inside a window (abandon, status update): that window is hidden first, because Bootstrap cannot show two windows at once, and shown again with what was typed if the user cancels.
+5. The reference screen's Delete (Ajax) calls `askConfirmation()` directly instead of the browser's `confirm()`.
+
+The server checks stay the same: the confirmation protects against a wrong click, the server protects against everything else (CSRF, role, ownership, allowed status move).
+
+**Tests.** In a real browser: abandon (the window hides the abandon form, Cancel brings it back with the text kept, Confirm records the abandonment); institution Reject (Cancel sends nothing, Confirm rejects); admin reference Delete (Cancel keeps the row, Confirm sends the request). All 50 pages 200, zero PHP notices.
+
+**Manual tests (XAMPP).** As `user`: P-2026-002 → Record the abandonment → fill → the "Are you sure?" window → Cancel → fill kept → again → Confirm. As `institution`: Reject a registration → Cancel → nothing happens. As `admin`: Manage → Users → Delete → Cancel.
+
 ### Phase U: final check and manual tests in XAMPP
 
 **Final check (automatic).** A test page opened every one of the 50 pages for each role in a real browser, at 375 px (light) and 768 px (dark), and checked that the page does not scroll sideways, that no text is below 12 px, that the theme is the chosen one and that no JavaScript error happens while the page loads. It found three pages wider than a phone, all fixed in CSS:

@@ -4,6 +4,7 @@ require_once ROOT . '/core/Auth.php';
 require_once ROOT . '/core/Csrf.php';
 require_once ROOT . '/app/views/components/FlashMessage.php';
 require_once ROOT . '/app/views/components/ThemeToggle.php';
+require_once ROOT . '/app/views/components/ConfirmDialog.php';
 
 // PUBLIC SITE frame: header + footer. Used by the landing page and the error pages of guests.
 // Authentication pages use AuthLayout; logged-in areas use WorkspaceLayout (and its Admin / Gestionnaire variants).
@@ -55,6 +56,7 @@ class Layout
     {
         ?>
 <div id="toasts" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+<?php ConfirmDialog::render(); ?>
 <script src="<?= e(asset('public/js/vendor/jquery.min.js')) ?>"></script>
 <script src="<?= e(asset('public/vendor/bootstrap/js/bootstrap.bundle.min.js')) ?>"></script>
 <script src="<?= e(asset('public/js/app.js')) ?>"></script>

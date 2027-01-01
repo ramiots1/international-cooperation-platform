@@ -43,7 +43,7 @@ class UsersView extends View
                             <?php } elseif ($user['account_status'] === 'pending' && $user['role_code'] === 'porteur') { ?>
                                 <form method="post" class="row-actions" action="index.php?page=admin&amp;action=decideRegistration&amp;id=<?= $this->e($user['id']) ?>">
                                     <?= Csrf::field() ?>
-                                    <button type="submit" name="decision" value="reject" class="btn btn-small btn-outline">Reject</button>
+                                    <button type="submit" name="decision" value="reject" class="btn btn-small btn-outline" data-confirm="Reject this registration? The researcher will not be able to log in, and this cannot be undone." data-confirm-button="Reject" data-confirm-danger>Reject</button>
                                     <button type="submit" name="decision" value="approve" class="btn btn-small">Approve</button>
                                 </form>
                             <?php } elseif ($user['account_status'] === 'pending') { ?>
@@ -59,7 +59,7 @@ class UsersView extends View
                             <?php if ((int) $user['id'] !== (int) $data['currentId']) { ?>
                                 <?php // Real deletion: refused by the server when the account is used anywhere. ?>
                                 <form method="post" action="index.php?page=admin&amp;action=deleteUser&amp;id=<?= $this->e($user['id']) ?>"
-                                      onsubmit="return confirm('Delete this account for good? Only an unused account can be deleted.');">
+                                      data-confirm="Delete this account for good? Only an unused account can be deleted. This cannot be undone." data-confirm-button="Delete" data-confirm-danger>
                                     <?= Csrf::field() ?>
                                     <button type="submit" class="btn btn-small btn-danger">Delete</button>
                                 </form>

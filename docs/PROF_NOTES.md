@@ -30,3 +30,17 @@ Source: the professor's latest clarifications, recorded by the student. They ove
 > - The gestionnaire gets logical deletion, which means archiving. The client gets real deletion.
 
 **Already decided by the student:** account registration is **validated by the institution in the platform, with no mailing system**. No email sending, SMTP, PHPMailer or verification links.
+
+## Second session (reported by the student, 1 January 2027)
+
+> Ga3da y9olona cryiw reusable function w f database diro connection w deconnection a chaque fois w fles requête 9al utiliser biparameter (ma3labalich wach 9asdo) w formulaire 9ali madirohach twila za3ma HTA y9ol j'ai besoin d'accompagnement bah taffichilo le champ li yda5al wach hab
+
+In English (the student's words and explanations):
+- Write **reusable functions**. He wants reusable components above all.
+- In the database code, **connect and disconnect each time**.
+- In the queries, use **"biparameter"**: the student did not catch what he meant; most likely PDO's `bindParam`.
+- Keep the **forms short**: the support field appears only when the researcher says "I need support". (Already the case for each support type's details; the student decided to leave the forms as they are.)
+- He dislikes files that are **too long or hard to understand**, since every class must be explained.
+- The **SQL goes in functions in the models** (the selects and all the queries).
+
+**Student's request after these notes:** before deleting something, abandoning a project or any other change that cannot be undone, ask the user to confirm.
