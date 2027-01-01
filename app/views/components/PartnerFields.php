@@ -5,7 +5,7 @@ require_once ROOT . '/app/models/ProjectPartner.php';
 
 // One partner row: name with autocomplete (public/js/partners.js), country, role, the contact person
 // for this project (optional, also for an existing partner), and the details used only when the partner is new. Picking a suggestion fills the hidden partner_id[i].
-// The fields are flat arrays (partner_name[0], partner_country[0]...) read by ProjectController::readPartnerRows().
+// The fields are flat arrays (partner_name[0], partner_country[0]...) read by ProjectForm::readPartnerRows().
 class PartnerFields
 {
     public static function render($index, array $input, array $countries)

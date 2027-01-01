@@ -200,7 +200,7 @@ docs/                documentation
 
 ### 7.2 Reference data with jQuery Ajax
 - **One screen** (`?page=admin&action=reference`) with a tab per entity: regions, institutions, project types (with `budget_rule`), programmes, calls, countries, failure reasons, support-need types.
-- **Whitelist array `$entities`** in `AdminController` describes each entity: model, fields, type, required, max length, unique, case, select options, dates, numbers. Nothing outside the array can be read or written.
+- **Whitelist array `$entities`** in `ReferenceForm` describes each entity: model, fields, type, required, max length, unique, case, select options, dates, numbers. Nothing outside the array can be read or written.
 - **Endpoints**: `list` (GET → JSON), `save` (POST, create or update), `toggleActive` (POST). All answer
   `{ "success": bool, "message": "...", "data": ..., "errors": { "field": "message" } }`.
 - **`admin.js`** (schema-driven): calls `list`, builds the table and the inline form from the JSON, sends `$.post` with the CSRF token, shows field errors without reloading, builds the DOM with `.text()` (no HTML injection). **No delete button** — "Deactivate/Reactivate" only.
@@ -259,7 +259,7 @@ docs/                documentation
 
 **Goal:** every status of the professor's lifecycle, recorded by the holder or by the institution on its behalf, with a complete history. ARCO never decides anything: it records what the funder communicated ("Record the communicated result", "(funder's decision)").
 
-**The transition table** (`Project::$transitions`, one array):
+**The transition table** (`ProjectWorkflow::$transitions`, one array):
 
 | From | Allowed to |
 |---|---|
@@ -271,11 +271,11 @@ docs/                documentation
 | evaluation | accepted, refused |
 | accepted, refused, abandoned | nothing (final) |
 
-**`Project::changeStatus($projectId, $toStatus, $userId, $data)`** — one transaction: lock the row (`FOR UPDATE`) → transition allowed? → user allowed (`canManage`: the holder, or the account of the project's institution)? → required data (`missingFieldsFor`, valid dates, failure reasons, comment) → `UPDATE` → one history row (`on_behalf = 1` if the author is not the holder) → `project_failures` rows (`stage_at_failure` = the old status) → evaluators' comment. Any error = rollback, nothing changes.
+**`ProjectWorkflow::changeStatus($projectId, $toStatus, $userId, $data)`** — one transaction: lock the row (`FOR UPDATE`) → transition allowed? → user allowed (`canManage`: the holder, or the account of the project's institution)? → required data (`missingFieldsFor`, valid dates, failure reasons, comment) → `UPDATE` → one history row (`on_behalf = 1` if the author is not the holder) → `project_failures` rows (`stage_at_failure` = the old status) → evaluators' comment. Any error = rollback, nothing changes.
 
 **Data required by each change** (`missingFieldsFor` + `applyChange`): title/type/institution/holder always; scope from draft; programme, call, summary from preparation; submission date (not in the future) and the budget when the type requires it, from submitted; date of the funder's decision (not before the submission) for accepted/refused; at least one failure reason for refused and abandoned; a comment for abandoned.
 
-**Direct declaration after the fact** (`Project::declareProject`): insert as submitted + history NULL → submitted, then one `applyChange()` step to evaluation / accepted / refused — all in **one** transaction, so a refusal without reasons leaves nothing behind.
+**Direct declaration after the fact** (`ProjectWorkflow::declareProject`): insert as submitted + history NULL → submitted, then one `applyChange()` step to evaluation / accepted / refused — all in **one** transaction, so a refusal without reasons leaves nothing behind.
 
 **Edit lock**: content editable only in intention / draft / preparation, by the holder or the institution. Checked in the controller **and** in the `UPDATE` (`WHERE status IN (…)`).
 
@@ -406,11 +406,11 @@ Charts: **pipeline** (funnel, flow: projects that reached at least each stage, f
 ## 7h. Phase H — Admin completeness, final checks, compliance and demo
 
 **Real deletion of unused rows** (admin only). `Model::deleteIfUnused($id)` runs `DELETE … WHERE id = ?` inside `try / catch`. Every reference between tables is a foreign key with `ON DELETE RESTRICT`, so if the row is used anywhere MySQL refuses with error 23000 and the method returns `false`. The admin then sees "used by other data, deactivate it instead". Used by:
-- `AdminController::deleteRow` (Ajax, POST + CSRF): reference rows, including blocked domains;
-- `AdminController::deleteUser` (POST + CSRF): accounts; never one's own; the password hash is removed from the audit copy.
+- `ReferenceController::deleteRow` (Ajax, POST + CSRF): reference rows, including blocked domains;
+- `AdminUserController::deleteUser` (POST + CSRF): accounts; never one's own; the password hash is removed from the audit copy.
 The deleted row is written to `audit_log`. With `deleteProject` (Phase E), these are the **only** DELETE statements of the application, besides removing a partner link while a project is editable.
 
-**Blocked email domains**: one more entry in the `AdminController::$entities` whitelist, so the generic Ajax screen handles it. The domain is lower-cased and must match `^[a-z0-9-]+(\.[a-z0-9-]+)+$`. A domain added here is refused at registration at once.
+**Blocked email domains**: one more entry in the `ReferenceForm::$entities` whitelist, so the generic Ajax screen handles it. The domain is lower-cased and must match `^[a-z0-9-]+(\.[a-z0-9-]+)+$`. A domain added here is refused at registration at once.
 
 **Site contents** (`page=content`, `ContentController` + `SiteContentsView`): one form per block (4 slides + introduction text). For a slide, an optional new image:
 - extension in {jpg, jpeg, png, webp}, at most 2 MB;
@@ -488,7 +488,7 @@ The 4 public account pages (login, researcher registration, institution registra
 - 4 tiles instead of 8: each adds up some statuses (`$tiles` in `MyProjectsView`). The table chip still gives the exact status.
 - Table: first column = title + a grey line (reference · type · "Created by the institution"), then programme ("Not chosen" if none), status chip, date, next step on the right. Finished projects only offer a quieter "View".
 - On narrow screens the table keeps its columns and scrolls sideways (the title column keeps 260 px, dates and links do not wrap).
-- Under the table: "A project stays editable until its submission is declared", which matches `Project::isEditable()`.
+- Under the table: "A project stays editable until its submission is declared", which matches `ProjectWorkflow::isEditable()`.
 
 **Browser cache.** After the restyle, a browser could keep the old CSS/JS/images (Apache sends no cache rule), so the landing looked unstyled and the theme button did nothing. Now every file is linked through `asset()`, which adds the file's last-modified time: `app.css?v=1798678692`. A changed file gets a new URL, so the browser downloads it.
 
@@ -508,7 +508,7 @@ No mockup shows the forms, so they follow the pages already done. Only classes a
 
 ### Phase U, step 6: project page
 
-`ProjectShowView` follows the mockup. The rules did not move: which buttons and forms appear still depends on the status (`Project::canMove()`, `isEditable()`, `isDeclared()`), and the server checks everything again.
+`ProjectShowView` follows the mockup. The rules did not move: which buttons and forms appear still depends on the status (`ProjectWorkflow::canMove()`, `isEditable()`, `isDeclared()`), and the server checks everything again.
 - Head: "← Back", a context line (reference · type · scope · created by the institution), the title, the status chip with a short note ("Funder's decision", "Result expected from the funder"), and the buttons on the right.
 - Buttons by status: editable project → Record the abandonment, Move to preparation, Edit; declared → Add evaluators' feedback, Update the status; abandoned → none; gestionnaire/admin → Archive, or Restore / Delete permanently.
 - Modals: a button with `data-bs-toggle="modal" data-bs-target="#status-modal"` opens the matching `<div class="modal">`; Bootstrap's JavaScript (already loaded) does the opening, the closing and the keyboard focus. Inside is the same `<form method="post">` as before. `openModal()` / `closeModal()` print the frame so each modal only writes its fields.
@@ -541,6 +541,42 @@ No mockup covers these screens, so they reuse the components of the four approve
 - **New CSS** in `app.css`: `.link-cards`, `.row-actions`, `.table-foot`, `.col-num`, `.col-side`, `.section-help`, the account state chips; one line in `responsive.css` (link cards in one column on phones).
 
 **Tests.** Screenshots at 1280 px (light and dark) and 375 px of the ministry home, admin dashboard, pending institutions, institution home, national table, partner directory and partner page, map, statistics, users, user form, site contents and audit log. National table in a real browser: typing "Lund" gives 1 row through Ajax with the same cells as the server; clearing it gives the 8 rows back. All 50 pages 200, zero PHP notices.
+
+### Long files split (professor's second notes, R3)
+
+**Why.** The professor dislikes files too long to explain. The four files over 700 lines became classes with one job each. The code was moved, not rewritten: same SQL, same checks, same messages.
+
+| Before | Now | What each one does |
+|---|---|---|
+| `ProjectController` (936 lines) | `ProjectBaseController` (78) | the checks every project action starts with: logged in, right role, project accessible to this account, POST, CSRF |
+| | `ProjectForm` (290, `app/forms/`) | reads what was posted, cleans it, validates it (`validate()`), dropdown contents (`options()`); never writes to the database |
+| | `ProjectController` (441) | list, project page, create (intention, draft, direct declaration), edit |
+| | `ProjectStatusController` (122) | convert, updateStatus, addEvaluation |
+| | `ProjectPartnerController` (57) | addPartner, removePartner |
+| `Project` model (741) | `Project` (375) | the projects table: reading (access rules inside the queries), create, edit, archive, real deletion |
+| | `ProjectWorkflow` (387) | the life cycle: transition table, `isEditable`, `canMove`, `missingFieldsFor`, and the only code that changes a status (`changeStatus`, `declareProject`) |
+| `ProjectShowView` (770) | `ProjectShowView` (282) | head of the page, its buttons, the "next step" panels |
+| | `ProjectSections` (301) | information, summary, partners, documents, support, failures, feedback, history |
+| | `ProjectModals` (204) | the windows: abandon, update the status, feedback, archive, delete |
+| `AdminController` (715) | `AdminController` (68) | dashboard, real deletion of a project |
+| | `ReferenceController` (198) | reference-data screen and its Ajax endpoints (list, save, toggleActive, deleteRow) |
+| | `ReferenceForm` (260, `admin/forms/`) | the whitelist of reference tables and the checking of a posted row |
+| | `AdminUserController` (244) | accounts: list, create, activate / deactivate, decide a registration, delete |
+
+**URLs did not change.** The Router still maps a page to its controller; a short list says which actions of a page belong to a second controller of the same module:
+
+```php
+private static $actionControllers = array(
+    'project' => array('updateStatus' => 'ProjectStatusController', 'addPartner' => 'ProjectPartnerController', ...),
+    'admin'   => array('list' => 'ReferenceController', 'users' => 'AdminUserController', ...),
+);
+```
+
+So `index.php?page=project&action=updateStatus&id=5` still works, and every form and Ajax call kept its address. Helpers are `protected` / `private`, so the URL still cannot reach them (`page=project&action=requireCsrf` → 404).
+
+**Reuse.** The three project controllers inherit the same checks from `ProjectBaseController` (written once), and each gets a `ProjectForm` in `$this->form`. The view parts follow the component style of the project (`StatusBadge::render()`): static functions, values printed with `e()`.
+
+**Tests.** 50 pages 200, zero PHP notices; all write paths through the forms (same 16-step script as R1, plus reference data through Ajax and an admin decision on a registration); rollback test; browser tests of the project page windows and the confirmation window (researcher, institution, admin); page sweep with no JavaScript error for the three roles; helper names still 404 from the URL.
 
 ### Database access: reusable functions, one connection per query, bindParam (professor's second notes)
 

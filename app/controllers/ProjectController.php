@@ -1,18 +1,12 @@
 <?php
-require_once ROOT . '/core/Controller.php';
-require_once ROOT . '/app/models/Project.php';
-require_once ROOT . '/app/models/ProjectType.php';
+require_once ROOT . '/app/controllers/ProjectBaseController.php';
 require_once ROOT . '/app/models/Programme.php';
-require_once ROOT . '/app/models/Call.php';
-require_once ROOT . '/app/models/SupportNeedType.php';
 require_once ROOT . '/app/models/ProjectSupportNeed.php';
 require_once ROOT . '/app/models/ProjectStatusHistory.php';
 require_once ROOT . '/app/models/ProjectPartner.php';
 require_once ROOT . '/app/models/ProjectFailure.php';
 require_once ROOT . '/app/models/ProjectEvaluation.php';
 require_once ROOT . '/app/models/FailureReason.php';
-require_once ROOT . '/app/models/Partner.php';
-require_once ROOT . '/app/models/Country.php';
 require_once ROOT . '/app/models/ProjectDocument.php';
 require_once ROOT . '/app/models/Institution.php';
 require_once ROOT . '/app/models/User.php';
@@ -22,43 +16,11 @@ require_once ROOT . '/app/views/projects/IntentionFormView.php';
 require_once ROOT . '/app/views/projects/ProjectFormView.php';
 require_once ROOT . '/app/views/projects/DirectDeclarationView.php';
 
-// Project screens, shared by two roles:
-//   - the holder (porteur): only the projects they hold;
-//   - the institution: only the projects of its institution (it then acts on behalf of the holder).
-// Every action starts with the same guards:
-// logged in -> role porteur or institution -> the project is accessible to this account -> status allows it -> CSRF token (POST).
-class ProjectController extends Controller
+// Project screens of the holder and of the institution: the list, the project page, creating
+// (intention, draft, direct declaration) and editing. The guards are in ProjectBaseController, the reading
+// and checking of the forms in ProjectForm. Status changes: ProjectStatusController; partners: ProjectPartnerController.
+class ProjectController extends ProjectBaseController
 {
-    // Fields read from the forms.
-    private static $intentionFields = array('title', 'project_type_id', 'summary', 'programme_id');
-    private static $projectFields   = array('title', 'project_type_id', 'scope', 'programme_id', 'call_id',
-                                            'summary', 'estimated_budget', 'currency');
-    private static $directFields    = array('title', 'project_type_id', 'scope', 'programme_id', 'call_id',
-                                            'summary', 'estimated_budget', 'currency', 'submission_date',
-                                            'external_reference');
-    private static $holderFields    = array('holder_id', 'holder_name', 'holder_email');
-    private static $resultFields    = array('final_status', 'decision_date', 'evaluator_comment');
-
-    // Partner rows: form field => key of the row. Rows of the direct declaration form.
-    private static $partnerFields = array(
-        'partner_id' => 'partner_id', 'partner_name' => 'name', 'partner_country' => 'country_id',
-        'partner_city' => 'city', 'partner_type' => 'partner_type', 'partner_parent' => 'parent_organisation',
-        'partner_website' => 'website', 'partner_role' => 'role',
-        'partner_contact_name' => 'contact_name', 'partner_contact_email' => 'contact_email',
-    );
-    const DECLARATION_PARTNER_ROWS = 3;
-
-    // Statuses that the "Update the status" forms may ask for, with the message shown after success.
-    // The transition table in Project decides whether the change is allowed from the current status.
-    private static $statusMessages = array(
-        'preparation' => 'The project is now in preparation.',
-        'submitted'   => 'The submission is declared. The content of the project is now locked.',
-        'evaluation'  => 'Status updated: under evaluation.',
-        'accepted'    => 'Result recorded: accepted (funder\'s decision).',
-        'refused'     => 'Result recorded: refused (funder\'s decision).',
-        'abandoned'   => 'The project is recorded as abandoned.',
-    );
-
     // ------------------------------------------------------------------ list and detail
 
     // "My projects" of the holder. The institution has its own list (institution/index).
@@ -82,7 +44,7 @@ class ProjectController extends Controller
     public function show()
     {
         $project = $this->accessibleProject();
-        $projects = new Project();
+        $workflow = new ProjectWorkflow();
         $history = new ProjectStatusHistory();
         $needs = new ProjectSupportNeed();
         $partners = new ProjectPartner();
@@ -103,12 +65,12 @@ class ProjectController extends Controller
             'failures'       => $failures->findByProject($project['id']),
             'evaluations'    => $evaluations->findByProject($project['id']),
             'failureReasons' => $reasons->allActive(),
-            'readiness'      => $this->readiness($projects, $project),
-            'submitMissing'  => $this->submitMissing($projects, $project),
+            'readiness'      => $this->readiness($workflow, $project),
+            'submitMissing'  => $this->submitMissing($workflow, $project),
             'programmes'     => $programmes->activeOrCurrent(),
             'documents'      => $documents->findByProject($project['id']),
             'docTypes'       => ProjectDocument::typesAllowedFor($project['status']),
-            'countries'      => $this->countries(),
+            'countries'      => $this->form->countries(),
             'backUrl'        => $this->homeUrl(),
         ));
     }
@@ -118,20 +80,20 @@ class ProjectController extends Controller
     public function createIntention()
     {
         $this->requireWorkspaceRole();
-        $options = $this->formOptions(null);
-        $raw = $this->emptyInput(self::$intentionFields);
-        $holder = $this->emptyInput(self::$holderFields);
+        $options = $this->form->options(null);
+        $raw = $this->form->emptyInput(ProjectForm::$intentionFields);
+        $holder = $this->form->emptyInput(ProjectForm::$holderFields);
         $selectedNeeds = array();
         $errors = array();
 
         if ($this->request->isPost()) {
             $this->requireCsrf('project', 'index');
-            $raw = $this->readFields(self::$intentionFields);
-            $selectedNeeds = $this->readNeeds($options['needTypes']);
+            $raw = $this->form->readFields(ProjectForm::$intentionFields);
+            $selectedNeeds = $this->form->readNeeds($options['needTypes']);
             $context = $this->newRecordContext();
-            $holder = $this->readFields(self::$holderFields);
+            $holder = $this->form->readFields(ProjectForm::$holderFields);
             $holderErrors = $this->applyHolder($holder, $context);
-            $result = $this->prepare($raw, 'intention', $context, $options);
+            $result = $this->form->validate($raw, 'intention', $context, $options);
             $errors = array_merge($result['errors'], $holderErrors);
 
             if (empty($errors)) {
@@ -150,21 +112,21 @@ class ProjectController extends Controller
     public function createDraft()
     {
         $this->requireWorkspaceRole();
-        $options = $this->formOptions(null);
-        $raw = $this->emptyInput(self::$projectFields);
+        $options = $this->form->options(null);
+        $raw = $this->form->emptyInput(ProjectForm::$projectFields);
         $raw['currency'] = 'DZD';
-        $holder = $this->emptyInput(self::$holderFields);
+        $holder = $this->form->emptyInput(ProjectForm::$holderFields);
         $selectedNeeds = array();
         $errors = array();
 
         if ($this->request->isPost()) {
             $this->requireCsrf('project', 'index');
-            $raw = $this->readFields(self::$projectFields);
-            $selectedNeeds = $this->readNeeds($options['needTypes']);
+            $raw = $this->form->readFields(ProjectForm::$projectFields);
+            $selectedNeeds = $this->form->readNeeds($options['needTypes']);
             $context = $this->newRecordContext();
-            $holder = $this->readFields(self::$holderFields);
+            $holder = $this->form->readFields(ProjectForm::$holderFields);
             $holderErrors = $this->applyHolder($holder, $context);
-            $result = $this->prepare($raw, 'draft', $context, $options);
+            $result = $this->form->validate($raw, 'draft', $context, $options);
             $errors = array_merge($result['errors'], $holderErrors);
 
             if (empty($errors)) {
@@ -187,28 +149,28 @@ class ProjectController extends Controller
     public function declareDirect()
     {
         $this->requireWorkspaceRole();
-        $options = $this->formOptions(null);
-        $raw = $this->emptyInput(self::$directFields);
+        $options = $this->form->options(null);
+        $raw = $this->form->emptyInput(ProjectForm::$directFields);
         $raw['currency'] = 'DZD';
-        $holder = $this->emptyInput(self::$holderFields);
-        $resultInput = $this->emptyInput(self::$resultFields);
+        $holder = $this->form->emptyInput(ProjectForm::$holderFields);
+        $resultInput = $this->form->emptyInput(ProjectForm::$resultFields);
         $resultInput['final_status'] = 'submitted';
         $selectedReasons = array();
-        $partnerRows = array_fill(0, self::DECLARATION_PARTNER_ROWS, array());
+        $partnerRows = array_fill(0, ProjectForm::DECLARATION_PARTNER_ROWS, array());
         $errors = array();
 
         if ($this->request->isPost()) {
             $this->requireCsrf('project', 'index');
-            $raw = $this->readFields(self::$directFields);
-            $resultInput = $this->readFields(self::$resultFields);
-            $selectedReasons = $this->readReasonIds();
-            $partners = $this->readPartnerRows(self::DECLARATION_PARTNER_ROWS);
+            $raw = $this->form->readFields(ProjectForm::$directFields);
+            $resultInput = $this->form->readFields(ProjectForm::$resultFields);
+            $selectedReasons = $this->form->readReasonIds();
+            $partners = $this->form->readPartnerRows(ProjectForm::DECLARATION_PARTNER_ROWS);
             $partnerRows = $partners['input'];
             $context = $this->newRecordContext();
             $context['partner_count'] = count($partners['rows']);
-            $holder = $this->readFields(self::$holderFields);
+            $holder = $this->form->readFields(ProjectForm::$holderFields);
             $holderErrors = $this->applyHolder($holder, $context);
-            $result = $this->prepare($raw, 'submitted', $context, $options);
+            $result = $this->form->validate($raw, 'submitted', $context, $options);
             $errors = array_merge($result['errors'], $holderErrors, $partners['errors']);
 
             if (empty($errors)) {
@@ -218,8 +180,8 @@ class ProjectController extends Controller
                 $comment = (Auth::hasRole('institution') ? 'Direct declaration by the institution' : 'Direct declaration')
                          . ' (submitted on ' . formatDate($data['submission_date']) . ')';
 
-                $projects = new Project();
-                $outcome = $projects->declareProject($data, $final, array(
+                $workflow = new ProjectWorkflow();
+                $outcome = $workflow->declareProject($data, $final, array(
                     'fields'            => $hasResult ? array('decision_date' => $resultInput['decision_date']) : array(),
                     'failure_reasons'   => $selectedReasons,
                     'evaluator_comment' => $hasResult ? $resultInput['evaluator_comment'] : '',
@@ -240,7 +202,7 @@ class ProjectController extends Controller
         $data['failureReasons'] = $reasons->allActive();
         $data['selectedReasons'] = $selectedReasons;
         $data['partnerRows'] = $partnerRows;
-        $data['countries'] = $this->countries();
+        $data['countries'] = $this->form->countries();
         $view->render($data);
     }
 
@@ -251,7 +213,7 @@ class ProjectController extends Controller
         $project = $this->accessibleProject();
 
         // Enforced on the server: from "submitted" on, the content cannot be edited, whatever the browser sends.
-        if (!Project::isEditable($project['status'])) {
+        if (!ProjectWorkflow::isEditable($project['status'])) {
             $this->flash('error', 'This project is locked and can no longer be edited. Only its status can be updated.');
             $this->redirect('project', 'show', array('id' => $project['id']));
         }
@@ -265,16 +227,16 @@ class ProjectController extends Controller
 
     private function editIntention(array $project)
     {
-        $options = $this->formOptions($project);
-        $selectedNeeds = $this->storedNeeds($project['id']);
-        $raw = $this->inputFromProject($project, self::$intentionFields);
+        $options = $this->form->options($project);
+        $selectedNeeds = $this->form->storedNeeds($project['id']);
+        $raw = $this->form->inputFromProject($project, ProjectForm::$intentionFields);
         $errors = array();
 
         if ($this->request->isPost()) {
             $this->requireCsrf('project', 'show', $project['id']);
-            $raw = $this->readFields(self::$intentionFields);
-            $selectedNeeds = $this->readNeeds($options['needTypes']);
-            $result = $this->prepare($raw, 'intention', $project, $options);
+            $raw = $this->form->readFields(ProjectForm::$intentionFields);
+            $selectedNeeds = $this->form->readNeeds($options['needTypes']);
+            $result = $this->form->validate($raw, 'intention', $project, $options);
             $errors = $result['errors'];
 
             if (empty($errors)) {
@@ -291,17 +253,17 @@ class ProjectController extends Controller
 
     private function editProject(array $project)
     {
-        $options = $this->formOptions($project);
-        $selectedNeeds = $this->storedNeeds($project['id']);
-        $raw = $this->inputFromProject($project, self::$projectFields);
+        $options = $this->form->options($project);
+        $selectedNeeds = $this->form->storedNeeds($project['id']);
+        $raw = $this->form->inputFromProject($project, ProjectForm::$projectFields);
         $errors = array();
 
         if ($this->request->isPost()) {
             $this->requireCsrf('project', 'show', $project['id']);
-            $raw = $this->readFields(self::$projectFields);
-            $selectedNeeds = $this->readNeeds($options['needTypes']);
+            $raw = $this->form->readFields(ProjectForm::$projectFields);
+            $selectedNeeds = $this->form->readNeeds($options['needTypes']);
             // The record must keep every field its CURRENT status requires (e.g. a preparation keeps its call).
-            $result = $this->prepare($raw, $project['status'], $project, $options);
+            $result = $this->form->validate($raw, $project['status'], $project, $options);
             $errors = $result['errors'];
 
             if (empty($errors)) {
@@ -312,255 +274,14 @@ class ProjectController extends Controller
             }
         }
 
-        $readiness = $this->readiness(new Project(), $project);
+        $readiness = $this->readiness(new ProjectWorkflow(), $project);
         $view = new ProjectFormView();
         $data = $this->projectViewData('Edit the project', 'edit', $project['status'], $raw, array(), $errors, $options, $readiness, $project);
         $data['selectedNeeds'] = $selectedNeeds;
         $view->render($data);
     }
 
-    // ------------------------------------------------------------------ status changes
-
-    // intention -> draft: same row, new status, one new history row. The scope is asked at this moment.
-    public function convert()
-    {
-        $project = $this->accessibleProject();
-        $this->requirePost($project['id']);
-        $this->requireCsrf('project', 'show', $project['id']);
-
-        $options = $this->formOptions($project);
-        $raw = $this->readFields(array('scope', 'programme_id'));
-        $result = $this->prepare($raw, 'draft', $project, $options);
-
-        if (!empty($result['errors'])) {
-            $this->flash('error', implode(' ', $result['errors']));
-            $this->redirect('project', 'show', array('id' => $project['id']));
-        }
-
-        $projects = new Project();
-        $outcome = $projects->changeStatus($project['id'], 'draft', Auth::id(), array('fields' => $result['data']));
-        $this->flashOutcome($outcome, 'The intention is now a draft.');
-        $this->redirect('project', 'show', array('id' => $project['id']));
-    }
-
-    // Every other status change: preparation, declaration of the submission, under evaluation,
-    // communicated result (accepted / refused), abandonment. Field "to_status" says which one.
-    // Project::changeStatus() checks the transition, the permission and the required data.
-    public function updateStatus()
-    {
-        $project = $this->accessibleProject();
-        $this->requirePost($project['id']);
-        $this->requireCsrf('project', 'show', $project['id']);
-
-        $to = $this->request->post('to_status', '');
-        if (!isset(self::$statusMessages[$to])) {
-            $this->flash('error', 'Invalid request.');
-            $this->redirect('project', 'show', array('id' => $project['id']));
-        }
-
-        // Only the fields that belong to this change are read.
-        $fields = array();
-        if ($to === 'submitted') {
-            $fields = $this->readFields(array('submission_date', 'external_reference'));
-        } elseif ($to === 'accepted' || $to === 'refused') {
-            $fields = $this->readFields(array('decision_date'));
-        }
-
-        $projects = new Project();
-        $outcome = $projects->changeStatus($project['id'], $to, Auth::id(), array(
-            'fields'            => $fields,
-            'comment'           => trim($this->request->post('comment', '')),
-            'failure_reasons'   => $this->readReasonIds(),
-            'evaluator_comment' => trim($this->request->post('evaluator_comment', '')),
-        ));
-        $this->flashOutcome($outcome, self::$statusMessages[$to]);
-        $this->redirect('project', 'show', array('id' => $project['id']));
-    }
-
-    // Comment or recommendation of the evaluators, as communicated by the funder (from "submitted" on).
-    public function addEvaluation()
-    {
-        $project = $this->accessibleProject();
-        $this->requirePost($project['id']);
-        $this->requireCsrf('project', 'show', $project['id']);
-
-        if (!Project::isDeclared($project['status'])) {
-            $this->flash('error', 'Evaluators\' feedback can be recorded once the submission is declared.');
-            $this->redirect('project', 'show', array('id' => $project['id']));
-        }
-
-        $raw = $this->readFields(array('kind', 'content', 'source', 'received_date', 'score'));
-        $errors = array();
-        if (!in_array($raw['kind'], array('comment', 'recommendation'), true)) {
-            $errors[] = 'Choose comment or recommendation.';
-        }
-        if ($raw['content'] === '' || mb_strlen($raw['content']) > 5000) {
-            $errors[] = 'The text is required (5000 characters maximum).';
-        }
-        if (mb_strlen($raw['source']) > 100) {
-            $errors[] = 'The source must not exceed 100 characters.';
-        }
-        if ($raw['received_date'] !== '' && (!$this->isValidDate($raw['received_date']) || $raw['received_date'] > date('Y-m-d'))) {
-            $errors[] = 'Invalid date of reception (YYYY-MM-DD, not in the future).';
-        }
-        $score = str_replace(',', '.', $raw['score']);
-        if ($score !== '' && (!is_numeric($score) || (float) $score < 0 || (float) $score > 100)) {
-            $errors[] = 'The score must be a number between 0 and 100.';
-        }
-        if (!empty($errors)) {
-            $this->flash('error', implode(' ', $errors));
-            $this->redirect('project', 'show', array('id' => $project['id']));
-        }
-
-        $evaluations = new ProjectEvaluation();
-        $evaluations->add($project['id'], array(
-            'kind'          => $raw['kind'],
-            'content'       => $raw['content'],
-            'source'        => $raw['source'] === '' ? null : $raw['source'],
-            'received_date' => $raw['received_date'] === '' ? null : $raw['received_date'],
-            'score'         => $score === '' ? null : number_format((float) $score, 2, '.', ''),
-        ), Auth::id());
-        $this->flash('success', 'Evaluators\' feedback recorded.');
-        $this->redirect('project', 'show', array('id' => $project['id']));
-    }
-
-    // ------------------------------------------------------------------ partners
-
-    // Links a partner (picked in the suggestions, or found / created from the typed name and country).
-    // Partners are part of the content: only while the project can be edited.
-    public function addPartner()
-    {
-        $project = $this->accessibleProject();
-        $this->requirePost($project['id']);
-        $this->requireCsrf('project', 'show', $project['id']);
-        $this->requireEditable($project);
-
-        $partners = $this->readPartnerRows(1);
-        if (empty($partners['rows'])) {
-            $message = empty($partners['errors']) ? 'Enter the partner\'s name and country.' : implode(' ', $partners['errors']);
-            $this->flash('error', $message);
-            $this->redirect('project', 'show', array('id' => $project['id']));
-        }
-        $row = $partners['rows'][0];
-        $partnerModel = new Partner();
-        $links = new ProjectPartner();
-        $linked = $links->link($project['id'], $partnerModel->idForRow($row, Auth::id()), $row['role'],
-            $row['contact_name'], $row['contact_email']);
-        $this->flash($linked ? 'success' : 'error', $linked ? 'Partner added to the project.' : 'This partner is already in the project.');
-        $this->redirect('project', 'show', array('id' => $project['id']));
-    }
-
-    // Removes the link only; the partner stays in the directory.
-    public function removePartner()
-    {
-        $project = $this->accessibleProject();
-        $this->requirePost($project['id']);
-        $this->requireCsrf('project', 'show', $project['id']);
-        $this->requireEditable($project);
-
-        $linkId = $this->request->post('link_id', '');
-        $links = new ProjectPartner();
-        $removed = ctype_digit($linkId) && $links->unlink((int) $linkId, $project['id']);
-        $this->flash($removed ? 'success' : 'error', $removed ? 'Partner removed from the project.' : 'This partner is not in the project.');
-        $this->redirect('project', 'show', array('id' => $project['id']));
-    }
-
-    // Reads up to $count partner rows. Empty rows are skipped.
-    // Returns array('rows' => checked rows, 'input' => what was typed (to show the form again), 'errors' => array).
-    private function readPartnerRows($count)
-    {
-        $columns = array();
-        foreach (self::$partnerFields as $field => $key) {
-            $columns[$key] = $this->request->postArray($field);
-        }
-        $countryIds = array_map('intval', array_column($this->countries(), 'id'));
-        $partnerModel = new Partner();
-
-        $result = array('rows' => array(), 'input' => array(), 'errors' => array());
-        for ($i = 0; $i < $count; $i++) {
-            $row = array();
-            foreach ($columns as $key => $values) {
-                $row[$key] = isset($values[$i]) ? trim($values[$i]) : '';
-            }
-            $result['input'][$i] = $row;
-            if ($row['partner_id'] === '' && $row['name'] === '') {
-                continue; // empty row
-            }
-            $rowErrors = array_merge($partnerModel->checkInput($row, $countryIds), ProjectPartner::checkContact($row));
-            if (empty($rowErrors)) {
-                $result['rows'][] = $row;
-            } else {
-                $result['errors']['partners'] = 'Partner ' . ($i + 1) . ': ' . implode(' ', $rowErrors);
-            }
-        }
-        return $result;
-    }
-
-    private function countries()
-    {
-        $countries = new Country();
-        return $countries->activeOrCurrent();
-    }
-
-    private function requireEditable(array $project)
-    {
-        if (!Project::isEditable($project['status'])) {
-            $this->flash('error', 'This project is locked: its partners can no longer be changed.');
-            $this->redirect('project', 'show', array('id' => $project['id']));
-        }
-    }
-
-    private function flashOutcome(array $outcome, $successMessage)
-    {
-        if ($outcome['success']) {
-            $this->flash('success', $successMessage);
-        } else {
-            $this->flash('error', 'Not possible: ' . implode(' ', $outcome['errors']));
-        }
-    }
-
-    // ------------------------------------------------------------------ guards
-
-    // Researchers and institution accounts use these screens; any other role gets 403.
-    private function requireWorkspaceRole()
-    {
-        $this->requireLogin();
-        if (!Auth::hasRole('porteur') && !Auth::hasRole('institution')) {
-            $this->deny();
-        }
-    }
-
-    // The project of the URL (?id=), only if this account may work on it. Otherwise 403.
-    private function accessibleProject()
-    {
-        $this->requireWorkspaceRole();
-        $id = $this->request->get('id', '');
-        $project = null;
-        if (ctype_digit($id)) {
-            $projects = new Project();
-            $project = $projects->findAccessible((int) $id, Auth::user());
-        }
-        if ($project === null) {
-            $this->deny();
-        }
-        return $project;
-    }
-
-    private function requirePost($projectId)
-    {
-        if (!$this->request->isPost()) {
-            $this->redirect('project', 'show', array('id' => $projectId));
-        }
-    }
-
-    // Stops with an error message when the CSRF token is missing or wrong.
-    private function requireCsrf($page, $action, $id = null)
-    {
-        if (!$this->csrfIsValid()) {
-            $this->flash('error', 'Your session has expired. Please try again.');
-            $this->redirect($page, $action, $id === null ? array() : array('id' => $id));
-        }
-    }
+    // ------------------------------------------------------------------ new record: institution and holder
 
     // The institution always comes from the session, never from the form.
     // A researcher is the holder of what they create; an institution names the holder (applyHolder()).
@@ -634,244 +355,28 @@ class ProjectController extends Controller
         return $users->findActivePorteurs(Auth::user()['institution_id']);
     }
 
-    // Where "back" goes: the holder's list or the institution's page.
-    private function homeUrl()
-    {
-        return Auth::hasRole('institution') ? 'index.php?page=institution' : 'index.php?page=project';
-    }
-
-    // ------------------------------------------------------------------ reading and validating input
-
-    private function readFields(array $fields)
-    {
-        $raw = array();
-        foreach ($fields as $field) {
-            $raw[$field] = trim($this->request->post($field, ''));
-        }
-        return $raw;
-    }
-
-    private function emptyInput(array $fields)
-    {
-        return array_fill_keys($fields, '');
-    }
-
-    private function inputFromProject(array $project, array $fields)
-    {
-        $raw = array();
-        foreach ($fields as $field) {
-            $raw[$field] = $project[$field] === null ? '' : (string) $project[$field];
-        }
-        if (isset($raw['currency']) && $raw['currency'] === '') {
-            $raw['currency'] = 'DZD';
-        }
-        return $raw;
-    }
-
-    // Ticked support needs: array(typeId => comment).
-    private function readNeeds(array $needTypes)
-    {
-        $ticked = $this->request->postArray('need');
-        $comments = $this->request->postArray('need_comment');
-        $needs = array();
-        foreach ($needTypes as $type) {
-            $id = (string) $type['id'];
-            if (isset($ticked[$id])) {
-                $comment = isset($comments[$id]) ? mb_substr(trim($comments[$id]), 0, 255) : '';
-                $needs[(int) $id] = $comment;
-            }
-        }
-        return $needs;
-    }
-
-    // The needs already saved, in the same shape as readNeeds().
-    private function storedNeeds($projectId)
-    {
-        $needs = new ProjectSupportNeed();
-        $selected = array();
-        foreach ($needs->findByProject($projectId) as $need) {
-            $selected[$need['support_need_type_id']] = (string) $need['comment'];
-        }
-        return $selected;
-    }
-
-    // Ids of the ticked failure reasons (checked against the database by the model).
-    private function readReasonIds()
-    {
-        $ids = array();
-        foreach ($this->request->postArray('failure_reasons') as $value) {
-            if (ctype_digit($value)) {
-                $ids[] = (int) $value;
-            }
-        }
-        return $ids;
-    }
-
-    // Dropdown content. Inactive rows are hidden, except the ones the edited project already uses.
-    private function formOptions($project)
-    {
-        $types = new ProjectType();
-        $programmes = new Programme();
-        $calls = new Call();
-        $needTypes = new SupportNeedType();
-        return array(
-            'types'      => $types->activeOrCurrent($project ? $project['project_type_id'] : null),
-            'programmes' => $programmes->activeOrCurrent($project ? $project['programme_id'] : null),
-            'calls'      => $calls->activeOrCurrent($project ? $project['call_id'] : null),
-            'needTypes'  => $needTypes->allActive(),
-        );
-    }
-
-    // Cleans the raw input and validates it. Returns array('data' => values to store, 'errors' => field => message).
-    // $context = institution_id / holder (new record) or the stored project (edit).
-    private function prepare(array $raw, $status, array $context, array $options)
-    {
-        $errors = array();
-        $data = array();
-        foreach ($raw as $field => $value) {
-            $data[$field] = ($value === '') ? null : $value;
-        }
-
-        if (isset($data['title']) && mb_strlen($data['title']) > 255) {
-            $errors['title'] = 'The title must not exceed 255 characters.';
-        }
-
-        // The budget rule always comes from the database type, never from the browser.
-        $rule = 'optional';
-        if (array_key_exists('project_type_id', $data) && $data['project_type_id'] !== null) {
-            $type = $this->findRow($options['types'], $data['project_type_id']);
-            if ($type === null) {
-                $errors['project_type_id'] = 'Invalid project type.';
-            } else {
-                $data['project_type_id'] = (int) $type['id'];
-                $rule = $type['budget_rule'];
-            }
-        } elseif (isset($context['project_type_id'])) {
-            $rule = $this->ruleOfType($options['types'], $context['project_type_id']);
-        }
-
-        if (isset($data['scope']) && !in_array($data['scope'], array('national', 'international'), true)) {
-            $errors['scope'] = 'Invalid scope.';
-        }
-
-        if (isset($data['programme_id'])) {
-            $programme = $this->findRow($options['programmes'], $data['programme_id']);
-            if ($programme === null) {
-                $errors['programme_id'] = 'Invalid programme.';
-            } else {
-                $data['programme_id'] = (int) $programme['id'];
-            }
-        }
-
-        if (isset($data['call_id'])) {
-            $call = $this->findRow($options['calls'], $data['call_id']);
-            if ($call === null) {
-                $errors['call_id'] = 'Invalid call.';
-            } else {
-                $data['call_id'] = (int) $call['id'];
-                if (!isset($data['programme_id'])) {
-                    $data['programme_id'] = (int) $call['programme_id']; // the call decides the programme
-                } elseif ($data['programme_id'] !== (int) $call['programme_id']) {
-                    $errors['call_id'] = 'This call does not belong to the selected programme.';
-                }
-            }
-        }
-
-        $this->prepareBudget($data, $rule, $errors);
-
-        if (isset($data['submission_date'])) {
-            if (!$this->isValidDate($data['submission_date'])) {
-                $errors['submission_date'] = 'Invalid date (use YYYY-MM-DD).';
-            } elseif ($data['submission_date'] > date('Y-m-d')) {
-                $errors['submission_date'] = 'The submission date cannot be in the future.';
-            }
-        }
-        if (isset($data['external_reference']) && mb_strlen($data['external_reference']) > 120) {
-            $errors['external_reference'] = '120 characters maximum.';
-        }
-
-        // Gate: the fields this status requires (one rule, in Project::missingFieldsFor()).
-        $projects = new Project();
-        $candidate = array_merge($context, $data, array('budget_rule' => $rule));
-        foreach ($projects->missingFieldsFor($candidate, $status) as $field => $label) {
-            if (!isset($errors[$field])) {
-                $errors[$field] = $label . ' is required.';
-            }
-        }
-
-        return array('data' => $data, 'errors' => $errors);
-    }
-
-    // Budget rule: none -> always NULL; otherwise a positive estimate with a currency.
-    private function prepareBudget(array &$data, $rule, array &$errors)
-    {
-        if (!array_key_exists('estimated_budget', $data)) {
-            return;
-        }
-        if ($rule === 'none') {
-            $data['estimated_budget'] = null;
-            $data['currency'] = null;
-            return;
-        }
-        if ($data['estimated_budget'] === null) {
-            $data['currency'] = null;
-            return;
-        }
-
-        $number = str_replace(array(' ', ','), array('', '.'), $data['estimated_budget']);
-        if (!is_numeric($number) || (float) $number < 0 || (float) $number >= 10000000000) {
-            $errors['estimated_budget'] = 'Invalid amount (enter a positive number).';
-            return;
-        }
-        $data['estimated_budget'] = number_format((float) $number, 2, '.', '');
-        if (!in_array($data['currency'], array('DZD', 'EUR'), true)) {
-            $errors['currency'] = 'Invalid currency.';
-        }
-    }
-
-    private function isValidDate($text)
-    {
-        $date = DateTime::createFromFormat('Y-m-d', $text);
-        return $date !== false && $date->format('Y-m-d') === $text;
-    }
-
-    // Finds a row of an option list by id (the list is already limited to allowed rows).
-    private function findRow(array $rows, $id)
-    {
-        foreach ($rows as $row) {
-            if ((string) $row['id'] === (string) $id) {
-                return $row;
-            }
-        }
-        return null;
-    }
-
-    private function ruleOfType(array $types, $typeId)
-    {
-        $type = $this->findRow($types, $typeId);
-        return $type === null ? 'optional' : $type['budget_rule'];
-    }
+    // ------------------------------------------------------------------ what is still missing
 
     // What is still missing for the next stage (empty list = ready).
-    private function readiness(Project $projects, array $project)
+    private function readiness(ProjectWorkflow $workflow, array $project)
     {
-        $next = Project::nextStage($project['status']);
+        $next = ProjectWorkflow::nextStage($project['status']);
         if ($next === null) {
             return array('next' => null, 'missing' => array());
         }
-        $missing = $projects->missingFieldsFor($project, $next);
+        $missing = $workflow->missingFieldsFor($project, $next);
         // The submission date is entered when declaring, so it is not a "missing" item before that.
         unset($missing['submission_date']);
         return array('next' => $next, 'missing' => $missing);
     }
 
     // What is still missing to declare the submission (draft and preparation only).
-    private function submitMissing(Project $projects, array $project)
+    private function submitMissing(ProjectWorkflow $workflow, array $project)
     {
-        if (!Project::canMove($project['status'], 'submitted')) {
+        if (!ProjectWorkflow::canMove($project['status'], 'submitted')) {
             return array();
         }
-        $missing = $projects->missingFieldsFor($project, 'submitted');
+        $missing = $workflow->missingFieldsFor($project, 'submitted');
         unset($missing['submission_date']); // asked in the declaration form itself
         return $missing;
     }

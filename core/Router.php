@@ -21,6 +21,30 @@ class Router
         'error'    => array('app', 'ErrorController'),
     );
 
+    // A page whose actions are split over several controllers (same module, same URLs):
+    // page => array(action => controller class). Actions not listed here go to the page's controller above.
+    private static $actionControllers = array(
+        'project' => array(
+            'convert'       => 'ProjectStatusController',
+            'updateStatus'  => 'ProjectStatusController',
+            'addEvaluation' => 'ProjectStatusController',
+            'addPartner'    => 'ProjectPartnerController',
+            'removePartner' => 'ProjectPartnerController',
+        ),
+        'admin' => array(
+            'reference'          => 'ReferenceController',
+            'list'               => 'ReferenceController',
+            'save'               => 'ReferenceController',
+            'toggleActive'       => 'ReferenceController',
+            'deleteRow'          => 'ReferenceController',
+            'users'              => 'AdminUserController',
+            'createUser'         => 'AdminUserController',
+            'toggleUser'         => 'AdminUserController',
+            'deleteUser'         => 'AdminUserController',
+            'decideRegistration' => 'AdminUserController',
+        ),
+    );
+
     public static function dispatch(Request $request)
     {
         $page   = $request->get('page', 'home');
@@ -33,6 +57,9 @@ class Router
         }
 
         list($module, $controllerName) = self::$pages[$page];
+        if (isset(self::$actionControllers[$page][$action])) {
+            $controllerName = self::$actionControllers[$page][$action];
+        }
         require_once ROOT . '/' . $module . '/controllers/' . $controllerName . '.php';
         $controller = new $controllerName($request);
 

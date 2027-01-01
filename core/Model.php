@@ -165,7 +165,7 @@ abstract class Model
         return true;
     }
 
-    // Real deletion, used ONLY by the administrator's "Delete" actions (AdminController).
+    // Real deletion, used ONLY by the administrator's "Delete" actions (ReferenceController::deleteRow(), AdminUserController::deleteUser()).
     // A row that is still used somewhere cannot be deleted: every reference between tables is a foreign key
     // with ON DELETE RESTRICT, so MySQL itself refuses the DELETE (error 23000). Returns true when deleted,
     // false when the row is used (the admin should deactivate it instead).

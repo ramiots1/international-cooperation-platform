@@ -11,7 +11,7 @@ require_once ROOT . '/institution/views/InstitutionHomeView.php';
 // (the logged-in account's own institution), never from the URL or the form, so an institution
 // can neither read nor change another institution.
 // The project screens themselves (create, edit, update the status on behalf of the holder) are in
-// ProjectController, shared with the researchers; this controller holds the institution's own lists.
+// ProjectController (and its status and partner controllers), shared with the researchers; this controller holds the institution's own lists.
 class InstitutionController extends Controller
 {
     public function index()

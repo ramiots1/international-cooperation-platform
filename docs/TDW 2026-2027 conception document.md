@@ -10,7 +10,7 @@ The conception rests on five decisions you can defend at the demo:
 
 1. **One `projects` table, one `status` column, eight statuses** (intention, draft, preparation, submitted, evaluation, accepted, refused, abandoned). An intention is a project row in its earliest status, so converting it to a draft is a status change, not a copy.
 2. **Paths are free, gates are data.** A project may start as an intention, a draft, or directly as *submitted*. What stops a transition is missing information (e.g. no call or no submission date), not a forced sequence.
-3. **Every status change goes through one method** (`Project::changeStatus()`), which writes the new status, a `project_status_history` row and, for abandonment or refusal, the failure reasons, in one transaction. History is what makes conversion rates and "never submitted" counts possible.
+3. **Every status change goes through one method** (`ProjectWorkflow::changeStatus()`), which writes the new status, a `project_status_history` row and, for abandonment or refusal, the failure reasons, in one transaction. History is what makes conversion rates and "never submitted" counts possible.
 4. **Failure is typed by stage.** Abandoned from *intention* = intention never realised; abandoned from *draft/preparation* = never submitted; *refused* = submitted and rejected. The same `failure_reasons` list serves all three, with `stage_at_failure` keeping them apart.
 5. **Budget depends on the project type.** `project_types.budget_rule` = `none` (ICM mobility, hidden), `optional`, or `required` (research, required only once submitted).
 
@@ -263,7 +263,7 @@ Backward moves (e.g. preparation → draft) and re-opening an abandoned project 
 | submission\_date | empty | empty | empty | required |
 | decision\_date | empty | empty | empty | required for accepted/refused |
 
-These rules live in one PHP method, `Project::missingFieldsFor($targetStatus)`, so the database columns stay nullable and the same method feeds the readiness checklist (F35).
+These rules live in one PHP method, `ProjectWorkflow::missingFieldsFor($targetStatus)`, so the database columns stay nullable and the same method feeds the readiness checklist (F35).
 
 ### 6.3 Conditional budget \[C\]
 
@@ -280,7 +280,7 @@ The form reads the rule with jQuery when the type changes (rules sent in a `data
 
 ## 7. Workflows
 
-Each workflow lists its actors and the database operations; every status change below runs inside `Project::changeStatus()` (one transaction).
+Each workflow lists its actors and the database operations; every status change below runs inside `ProjectWorkflow::changeStatus()` (one transaction).
 
 ### W1. Registration and email verification
 
@@ -698,9 +698,9 @@ tdw/
 
 | Layer | Rule | Example in this project |
 | --- | --- | --- |
-| Model | All SQL, prepared statements, business rules on data; no HTML, no `$_POST` | `Project::changeStatus($id, $to, $userId, $reasons)` opens a transaction, checks the transition, updates `projects`, inserts history and failures, commits |
+| Model | All SQL, prepared statements, business rules on data; no HTML, no `$_POST` | `ProjectWorkflow::changeStatus($id, $to, $userId, $reasons)` opens a transaction, checks the transition, updates `projects`, inserts history and failures, commits |
 | View | A class that receives data and prints HTML; every value through `$this->e()`; no SQL | `ProjectShowView` prints the project card, the timeline from the history array and the reasons table |
-| Controller | Reads the request, checks role and ownership, calls models, picks a view or returns JSON; no SQL, no HTML | `ProjectController::declareSubmission()` checks CSRF and role, calls `Project::missingFieldsFor('submitted')`, then `changeStatus()`, then redirects |
+| Controller | Reads the request, checks role and ownership, calls models, picks a view or returns JSON; no SQL, no HTML | `ProjectController::declareSubmission()` checks CSRF and role, calls `ProjectWorkflow::missingFieldsFor('submitted')`, then `changeStatus()`, then redirects |
 
 A simple way to say it at the demo: the controller *decides*, the model *knows the data*, the view *shows*.
 
@@ -710,7 +710,7 @@ A simple way to say it at the demo: the controller *decides*, the model *knows t
 | --- | --- | --- | --- |
 | HomeController | index, page | SiteContent | HomeView |
 | AuthController | login, logout, register, verify | User, Institution | LoginView, RegisterView |
-| ProjectController | myProjects, createIntention, create, declareDirect, edit, show, changeStatus, requestValidation, archive | Project, ProjectStatusHistory, ProjectFailure, ProjectSupportNeed, ProjectType, Programme, Call | MyProjectsView, ProjectFormView, ProjectShowView |
+| ProjectController (+ ProjectStatusController, ProjectPartnerController, common checks in ProjectBaseController, form reading in ProjectForm) | index, show, createIntention, createDraft, declareDirect, edit; convert, updateStatus, addEvaluation; addPartner, removePartner | Project, ProjectWorkflow, ProjectStatusHistory, ProjectFailure, ProjectSupportNeed, ProjectType, Programme, Call | MyProjectsView, ProjectFormView, ProjectShowView (+ ProjectSections, ProjectModals) |
 | DocumentController | upload, download, archive | ProjectDocument | (redirect / file) |
 | EvaluationController | add | ProjectEvaluation | (redirect) |
 | PartnerController | index, search (Ajax), create, attach, show | Partner, Country, ProjectPartner | PartnerListView, PartnerShowView |
@@ -719,7 +719,7 @@ A simple way to say it at the demo: the controller *decides*, the model *knows t
 | DashboardController | index, data (Ajax JSON) | Statistics | DashboardView |
 | AnalysisController | failures, support | Statistics | FailureAnalysisView |
 | MapController | index, countries (JSON), country (JSON) | Statistics, Partner | MapView |
-| Admin…Controller | CRUD for users, institutions, regions, types, programmes, calls, countries, reasons, contents; audit | the matching models, AuditLog | AdminListView + FormView (generic) |
+| AdminController, ReferenceController (+ ReferenceForm), AdminUserController, ContentController, AuditController | dashboard, deleteProject; reference data through Ajax (regions, institutions, types, programmes, calls, countries, reasons, support needs, blocked domains); accounts; landing contents; audit | the matching models, AuditLog | AdminDashboardView, ReferenceView, UsersView, UserFormView... |
 
 `Statistics` is a read-only model that holds every aggregate query of section 11, so the dashboard, analysis and map controllers stay thin.
 

@@ -1,6 +1,7 @@
 <?php
 require_once ROOT . '/core/Model.php';
 require_once ROOT . '/app/models/Project.php';
+require_once ROOT . '/app/models/ProjectWorkflow.php';
 
 // Files attached to a project. The file is stored in uploads/ under a random name;
 // it is downloaded only through DocumentController::download(), which checks the permission.
@@ -34,10 +35,10 @@ class ProjectDocument extends Model
     // content stages -> every type; from "submitted" on -> evaluation reports only; abandoned -> none.
     public static function typesAllowedFor($status)
     {
-        if (Project::isEditable($status)) {
+        if (ProjectWorkflow::isEditable($status)) {
             return array_keys(self::$types);
         }
-        if (Project::isDeclared($status)) {
+        if (ProjectWorkflow::isDeclared($status)) {
             return array('evaluation_report');
         }
         return array();

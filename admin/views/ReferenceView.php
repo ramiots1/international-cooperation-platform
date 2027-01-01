@@ -3,7 +3,7 @@ require_once ROOT . '/core/View.php';
 require_once ROOT . '/admin/layouts/AdminLayout.php';
 
 // Shell of one reference-data screen. The table and the form fields are drawn by public/js/admin.js
-// from the JSON returned by AdminController::list(). The form opens in a Bootstrap modal;
+// from the JSON returned by ReferenceController::list(). The form opens in a Bootstrap modal;
 // the answers of the server are shown as toasts (showToast() in app.js).
 class ReferenceView extends View
 {

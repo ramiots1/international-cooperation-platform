@@ -1,5 +1,5 @@
 // Administration screens: reference data managed with jQuery Ajax (no page reload).
-// The table and the form are built from the JSON sent by AdminController::list().
+// The table and the form are built from the JSON sent by ReferenceController::list().
 // The form opens in a Bootstrap modal; every answer of the server is shown as a toast (showToast() in app.js).
 $(function () {
     var $app = $('#reference-app');

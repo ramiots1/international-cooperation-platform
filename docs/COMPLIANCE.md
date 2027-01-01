@@ -30,7 +30,7 @@ Accounts: `admin/admin`, `user/user` (researcher, USTHB), `institution/instituti
 | Classification by type: national / international, research, cooperation, mobility, training | `projects.scope` + `project_types` (admin-managed) | Project form; national table filters | ✅ |
 | Each project linked to its institution, region, programme and holder | `projects.institution_id` (institution → region), `programme_id`, `call_id`, `holder_id` | Project page | ✅ |
 | Important dates, partners, budgets, documents | submission / decision dates, call dates; `project_partners`; `estimated_budget` (rule per type: ICM none and research estimate from the notes; the rest is our completion, Q9); `project_documents` (whitelisted upload) | Project page: Partners, Documents | ✅ |
-| Declare an actual submission and record the final decision, through user accounts | `Project::changeStatus`, `declareProject`; "Declare an already submitted project" | Project page: Declare the submission, Record the result | ✅ |
+| Declare an actual submission and record the final decision, through user accounts | `ProjectWorkflow::changeStatus`, `declareProject`; "Declare an already submitted project" | Project page: Declare the submission, Record the result | ✅ |
 | Users follow their history | `project_status_history`, `ProjectShowView` | Status history on the project page | ✅ |
 | Editable until submitted; no deletion, only archiving | `Project::updateEditable` (SQL refuses locked statuses); archiving in `ConsultationController` | Edit button disappears after submission; Archive | ✅ |
 
@@ -38,7 +38,7 @@ Accounts: `admin/admin`, `user/user` (researcher, USTHB), `institution/instituti
 
 | Requirement | Where | How to show it | |
 |---|---|---|---|
-| Steps: intention, draft, preparation, submission, evaluation, accepted / refused | `Project::$transitions` | History of P-2026-007 | ✅ |
+| Steps: intention, draft, preparation, submission, evaluation, accepted / refused | `ProjectWorkflow::$transitions` | History of P-2026-007 | ✅ |
 | Identify unrealised intentions and drafts never submitted | `Project::findStalled`, KPI "Not submitted" / "Intentions not realised" | Institution dashboard; Statistics | ✅ |
 | Record reasons for abandonment, non-submission, refusal | `project_failures` + `failure_reasons` (eligibility, partners, deadline, budget, scientific quality, evaluation criteria) | Record the abandonment / the result | ✅ |
 | Keep evaluators' comments and recommendations | `project_evaluations` (comment / recommendation) | Evaluators' feedback on P-2026-007 | ✅ |
