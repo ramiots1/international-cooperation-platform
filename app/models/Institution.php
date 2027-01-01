@@ -13,26 +13,19 @@ class Institution extends Model
     // Institutions a researcher can register with: verified by the gestionnaire AND active.
     public function allVerifiedActive()
     {
-        $sql = 'SELECT id, name, acronym FROM institutions
-                WHERE verification_status = \'verified\' AND is_active = 1 ORDER BY name';
-        return $this->db()->query($sql)->fetchAll();
+        return $this->select('SELECT id, name, acronym FROM institutions
+                               WHERE verification_status = \'verified\' AND is_active = 1 ORDER BY name');
     }
 
     public function findVerifiedActive($id)
     {
-        $stmt = $this->db()->prepare(
-            'SELECT * FROM institutions WHERE id = ? AND verification_status = \'verified\' AND is_active = 1'
-        );
-        $stmt->execute(array($id));
-        $row = $stmt->fetch();
-        return $row === false ? null : $row;
+        return $this->selectOne('SELECT * FROM institutions WHERE id = ? AND verification_status = \'verified\' AND is_active = 1',
+            array($id));
     }
 
     public function acronymExists($acronym)
     {
-        $stmt = $this->db()->prepare('SELECT COUNT(*) FROM institutions WHERE acronym = ?');
-        $stmt->execute(array($acronym));
-        return (int) $stmt->fetchColumn() > 0;
+        return (int) $this->selectValue('SELECT COUNT(*) FROM institutions WHERE acronym = ?', array($acronym)) > 0;
     }
 
     // Self-registration of a university: the institution ('pending') and its contact account
@@ -40,27 +33,25 @@ class Institution extends Model
     // Returns the new institution id.
     public function registerWithContact(array $institution, array $contact)
     {
-        $db = $this->db();
-        $db->beginTransaction();
+        $pdo = $this->connect();          // one connection for the whole transaction
+        $pdo->beginTransaction();
         try {
-            $stmt = $db->prepare(
+            $institutionId = $this->insertRow(
                 'INSERT INTO institutions (name, acronym, type, wilaya, region_id, verification_status)
-                 VALUES (?, ?, ?, ?, ?, \'pending\')'
-            );
-            $stmt->execute(array(
-                $institution['name'], $institution['acronym'], $institution['type'],
-                $institution['wilaya'], $institution['region_id'],
-            ));
-            $institutionId = (int) $db->lastInsertId();
+                 VALUES (?, ?, ?, ?, ?, \'pending\')',
+                array($institution['name'], $institution['acronym'], $institution['type'],
+                      $institution['wilaya'], $institution['region_id']), $pdo);
 
             $contact['institution_id'] = $institutionId;
             $users = new User();
-            $users->createAccount($contact, 'pending');
+            $users->createAccount($contact, 'pending', null, $pdo);
 
-            $db->commit();
+            $pdo->commit();
+            $this->disconnect($pdo);
             return $institutionId;
         } catch (Exception $e) {
-            $db->rollBack();
+            $pdo->rollBack();
+            $this->disconnect($pdo);
             throw $e;
         }
     }
@@ -76,7 +67,7 @@ class Institution extends Model
                      AND u.role_id = (SELECT id FROM roles WHERE code = \'institution\')
                 WHERE i.verification_status = \'pending\'
                 ORDER BY u.created_at';
-        return $this->db()->query($sql)->fetchAll();
+        return $this->select($sql);
     }
 
     // Gestionnaire decision on a pending institution: 'verified' or 'rejected'.
@@ -85,28 +76,29 @@ class Institution extends Model
     public function decideVerification($institutionId, $newStatus, $deciderId)
     {
         $accountStatus = $newStatus === 'verified' ? 'active' : 'rejected';
-        $db = $this->db();
-        $db->beginTransaction();
+        $pdo = $this->connect();          // one connection for the whole transaction
+        $pdo->beginTransaction();
         try {
-            $stmt = $db->prepare(
+            $changed = $this->run(
                 'UPDATE institutions SET verification_status = ?, verified_by = ?, verified_at = NOW()
-                 WHERE id = ? AND verification_status = \'pending\''
-            );
-            $stmt->execute(array($newStatus, $deciderId, $institutionId));
-            if ($stmt->rowCount() !== 1) {
-                $db->rollBack();
+                 WHERE id = ? AND verification_status = \'pending\'',
+                array($newStatus, $deciderId, $institutionId), $pdo);
+            if ($changed !== 1) {
+                $pdo->rollBack();
+                $this->disconnect($pdo);
                 return false;
             }
-            $stmt = $db->prepare(
+            $this->run(
                 'UPDATE users SET account_status = ?, approved_by = ?, approved_at = NOW()
                  WHERE institution_id = ? AND account_status = \'pending\'
-                   AND role_id = (SELECT id FROM roles WHERE code = \'institution\')'
-            );
-            $stmt->execute(array($accountStatus, $deciderId, $institutionId));
-            $db->commit();
+                   AND role_id = (SELECT id FROM roles WHERE code = \'institution\')',
+                array($accountStatus, $deciderId, $institutionId), $pdo);
+            $pdo->commit();
+            $this->disconnect($pdo);
             return true;
         } catch (Exception $e) {
-            $db->rollBack();
+            $pdo->rollBack();
+            $this->disconnect($pdo);
             throw $e;
         }
     }

@@ -56,20 +56,15 @@ class ProjectDocument extends Model
                 JOIN users u ON u.id = d.uploaded_by
                 WHERE d.project_id = ?
                 ORDER BY d.uploaded_at, d.id';
-        $stmt = $this->db()->prepare($sql);
-        $stmt->execute(array($projectId));
-        return $stmt->fetchAll();
+        return $this->select($sql, array($projectId));
     }
 
     // A document, only if $user may read its project (Project::readScope(), inside the query).
     public function findReadable($documentId, array $user)
     {
         list($scope, $scopeParams) = Project::readScope($user);
-        $stmt = $this->db()->prepare('SELECT d.* FROM project_documents d JOIN projects p ON p.id = d.project_id
-                                      WHERE d.id = ?' . $scope);
-        $stmt->execute(array_merge(array($documentId), $scopeParams));
-        $row = $stmt->fetch();
-        return $row === false ? null : $row;
+        return $this->selectOne('SELECT d.* FROM project_documents d JOIN projects p ON p.id = d.project_id
+                                  WHERE d.id = ?' . $scope, array_merge(array($documentId), $scopeParams));
     }
 
     // Checks an uploaded file ($file = one entry of $_FILES). Returns array('errors' => list, 'extension', 'mime').
@@ -131,9 +126,8 @@ class ProjectDocument extends Model
             return false;
         }
         $marks = implode(', ', array_fill(0, count($allowedTypes), '?'));
-        $stmt = $this->db()->prepare('UPDATE project_documents SET is_archived = 1
-                                      WHERE id = ? AND project_id = ? AND is_archived = 0 AND doc_type IN (' . $marks . ')');
-        $stmt->execute(array_merge(array($documentId, $projectId), $allowedTypes));
-        return $stmt->rowCount() === 1;
+        return $this->run('UPDATE project_documents SET is_archived = 1
+                           WHERE id = ? AND project_id = ? AND is_archived = 0 AND doc_type IN (' . $marks . ')',
+            array_merge(array($documentId, $projectId), $allowedTypes)) === 1;
     }
 }

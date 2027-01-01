@@ -82,7 +82,8 @@ class Project extends Model
     // as array(field => label). Works on an array so it can also check a form not yet saved.
     // $project must contain 'budget_rule' (from the project type) when the budget matters.
     // Partners: 'partner_count' if given (a form not saved yet), otherwise counted for the stored project.
-    public function missingFieldsFor(array $project, $targetStatus)
+    // $pdo = the transaction's connection when called during a status change (it sees the partners just linked).
+    public function missingFieldsFor(array $project, $targetStatus, $pdo = null)
     {
         $missing = array();
 
@@ -125,7 +126,7 @@ class Project extends Model
                 $missing['estimated_budget'] = 'Estimated budget';
             }
             // An international project needs at least one partner to declare its submission.
-            if (isset($project['scope']) && $project['scope'] === 'international' && $this->partnerCount($project) === 0) {
+            if (isset($project['scope']) && $project['scope'] === 'international' && $this->partnerCount($project, $pdo) === 0) {
                 $missing['partners'] = 'At least one partner (international project)';
             }
         }
@@ -137,7 +138,7 @@ class Project extends Model
         return $missing;
     }
 
-    private function partnerCount(array $project)
+    private function partnerCount(array $project, $pdo = null)
     {
         if (isset($project['partner_count'])) {
             return (int) $project['partner_count'];
@@ -146,7 +147,7 @@ class Project extends Model
             return 0;
         }
         $links = new ProjectPartner();
-        return $links->countFor($project['id']);
+        return $links->countFor($project['id'], $pdo);
     }
 
     // SQL condition that limits projects (alias p) to what $user may READ, as array(sql, params):
@@ -212,10 +213,7 @@ class Project extends Model
         } else {
             return null;
         }
-        $stmt = $this->db()->prepare($this->selectDetails() . $where);
-        $stmt->execute(array($projectId, $owner));
-        $row = $stmt->fetch();
-        return $row === false ? null : $row;
+        return $this->selectOne($this->selectDetails() . $where, array($projectId, $owner));
     }
 
     // ------------------------------------------------------------------ national consultation
@@ -231,10 +229,7 @@ class Project extends Model
             $sql .= ' AND p.institution_id = ? AND p.is_archived = 0';
             $params[] = $institutionId;
         }
-        $stmt = $this->db()->prepare($sql);
-        $stmt->execute($params);
-        $row = $stmt->fetch();
-        return $row === false ? null : $row;
+        return $this->selectOne($sql, $params);
     }
 
     // National table. $filters is already checked by the controller (whitelists, integers):
@@ -292,9 +287,7 @@ class Project extends Model
                   LEFT JOIN calls c ON c.id = p.call_id
                   WHERE ' . implode(' AND ', $where);
 
-        $stmt = $this->db()->prepare('SELECT COUNT(*)' . $from);
-        $stmt->execute($params);
-        $total = (int) $stmt->fetchColumn();
+        $total = (int) $this->selectValue('SELECT COUNT(*)' . $from, $params);
 
         // Open calls first (soonest deadline first), then projects without a call, then closed calls.
         // LIMIT / OFFSET are integers computed here, so they are written into the SQL directly.
@@ -308,26 +301,20 @@ class Project extends Model
                 ORDER BY CASE WHEN c.close_date >= CURDATE() THEN 0 WHEN c.id IS NULL THEN 1 ELSE 2 END,
                          c.close_date, p.updated_at DESC, p.id DESC
                 LIMIT ' . self::PAGE_SIZE . ' OFFSET ' . (int) $offset;
-        $stmt = $this->db()->prepare($sql);
-        $stmt->execute($params);
-        return array('rows' => $stmt->fetchAll(), 'total' => $total);
+        return array('rows' => $this->select($sql, $params), 'total' => $total);
     }
 
     // Logical deletion (gestionnaire, admin). Returns false if the project does not exist or is already archived.
     public function archive($projectId, $userId)
     {
-        $stmt = $this->db()->prepare('UPDATE projects SET is_archived = 1, archived_at = NOW(), archived_by = ?
-                                      WHERE id = ? AND is_archived = 0');
-        $stmt->execute(array($userId, $projectId));
-        return $stmt->rowCount() === 1;
+        return $this->run('UPDATE projects SET is_archived = 1, archived_at = NOW(), archived_by = ?
+                           WHERE id = ? AND is_archived = 0', array($userId, $projectId)) === 1;
     }
 
     public function restore($projectId)
     {
-        $stmt = $this->db()->prepare('UPDATE projects SET is_archived = 0, archived_at = NULL, archived_by = NULL
-                                      WHERE id = ? AND is_archived = 1');
-        $stmt->execute(array($projectId));
-        return $stmt->rowCount() === 1;
+        return $this->run('UPDATE projects SET is_archived = 0, archived_at = NULL, archived_by = NULL
+                           WHERE id = ? AND is_archived = 1', array($projectId)) === 1;
     }
 
     // Tables that depend on a project, in the order they are emptied by deleteArchived().
@@ -343,37 +330,38 @@ class Project extends Model
     // Returns array('success' => bool, 'error' => message, 'files_left' => files that could not be removed).
     public function deleteArchived($projectId, $typedReference, $adminId)
     {
-        $pdo = $this->db();
+        $pdo = $this->connect();          // one connection for the whole transaction
         $pdo->beginTransaction();
         try {
-            $stmt = $pdo->prepare('SELECT * FROM projects WHERE id = ? FOR UPDATE');
-            $stmt->execute(array($projectId));
-            $project = $stmt->fetch();
-            if ($project === false || (int) $project['is_archived'] !== 1) {
-                $pdo->rollBack();
-                return array('success' => false, 'error' => 'Only an archived project can be deleted.');
+            $project = $this->selectOne('SELECT * FROM projects WHERE id = ? FOR UPDATE', array($projectId), $pdo);
+            $refusal = null;
+            if ($project === null || (int) $project['is_archived'] !== 1) {
+                $refusal = 'Only an archived project can be deleted.';
+            } elseif (!hash_equals((string) $project['reference'], trim((string) $typedReference))) {
+                $refusal = 'The reference you typed does not match. Nothing was deleted.';
             }
-            if (!hash_equals((string) $project['reference'], trim((string) $typedReference))) {
+            if ($refusal !== null) {
                 $pdo->rollBack();
-                return array('success' => false, 'error' => 'The reference you typed does not match. Nothing was deleted.');
+                $this->disconnect($pdo);
+                return array('success' => false, 'error' => $refusal);
             }
 
             $snapshot = array('project' => $project);
             foreach (self::$dependentTables as $table) {
-                $stmt = $pdo->prepare('SELECT * FROM ' . $table . ' WHERE project_id = ?');
-                $stmt->execute(array($projectId));
-                $snapshot[$table] = $stmt->fetchAll();
+                $snapshot[$table] = $this->select('SELECT * FROM ' . $table . ' WHERE project_id = ?', array($projectId), $pdo);
             }
             $audit = new AuditLog();
-            $audit->record($adminId, 'delete_project', 'projects', $projectId, $snapshot, null);
+            $audit->record($adminId, 'delete_project', 'projects', $projectId, $snapshot, null, $pdo);
 
             foreach (self::$dependentTables as $table) {
-                $pdo->prepare('DELETE FROM ' . $table . ' WHERE project_id = ?')->execute(array($projectId));
+                $this->run('DELETE FROM ' . $table . ' WHERE project_id = ?', array($projectId), $pdo);
             }
-            $pdo->prepare('DELETE FROM projects WHERE id = ?')->execute(array($projectId));
+            $this->run('DELETE FROM projects WHERE id = ?', array($projectId), $pdo);
             $pdo->commit();
+            $this->disconnect($pdo);
         } catch (Exception $e) {
             $pdo->rollBack();
+            $this->disconnect($pdo);
             throw $e;
         }
 
@@ -393,55 +381,47 @@ class Project extends Model
     // The holder's records, most recently updated first.
     public function findByHolder($holderId)
     {
-        $stmt = $this->db()->prepare($this->selectDetails() . ' WHERE p.holder_id = ? AND p.is_archived = 0 ORDER BY p.updated_at DESC, p.id DESC');
-        $stmt->execute(array($holderId));
-        return $stmt->fetchAll();
+        return $this->select($this->selectDetails() . ' WHERE p.holder_id = ? AND p.is_archived = 0 ORDER BY p.updated_at DESC, p.id DESC',
+            array($holderId));
     }
 
     // Records of ONE institution. $institutionId always comes from the session.
     public function findByInstitution($institutionId)
     {
-        $stmt = $this->db()->prepare($this->selectDetails() . ' WHERE p.institution_id = ? AND p.is_archived = 0 ORDER BY p.updated_at DESC, p.id DESC');
-        $stmt->execute(array($institutionId));
-        return $stmt->fetchAll();
+        return $this->select($this->selectDetails() . ' WHERE p.institution_id = ? AND p.is_archived = 0 ORDER BY p.updated_at DESC, p.id DESC',
+            array($institutionId));
     }
 
     // Projects recorded by researchers that the institution has not acknowledged yet.
     public function findUnacknowledged($institutionId)
     {
-        $stmt = $this->db()->prepare($this->selectDetails() . ' WHERE p.institution_id = ? AND p.is_archived = 0
-                                      AND p.institution_acknowledged_at IS NULL ORDER BY p.created_at, p.id');
-        $stmt->execute(array($institutionId));
-        return $stmt->fetchAll();
+        return $this->select($this->selectDetails() . ' WHERE p.institution_id = ? AND p.is_archived = 0
+                               AND p.institution_acknowledged_at IS NULL ORDER BY p.created_at, p.id', array($institutionId));
     }
 
     // Stalled: not yet submitted although the deadline of the chosen call has passed (computed, nothing stored).
     public function findStalled($institutionId)
     {
-        $stmt = $this->db()->prepare($this->selectDetails() . ' WHERE p.institution_id = ? AND p.is_archived = 0
-                                      AND p.status IN (\'intention\', \'draft\', \'preparation\')
-                                      AND c.close_date < CURDATE() ORDER BY c.close_date, p.id');
-        $stmt->execute(array($institutionId));
-        return $stmt->fetchAll();
+        return $this->select($this->selectDetails() . ' WHERE p.institution_id = ? AND p.is_archived = 0
+                               AND p.status IN (\'intention\', \'draft\', \'preparation\')
+                               AND c.close_date < CURDATE() ORDER BY c.close_date, p.id', array($institutionId));
     }
 
     // Result not entered yet: still submitted / under evaluation although the call's result date has passed.
     public function findAwaitingResult($institutionId)
     {
-        $stmt = $this->db()->prepare($this->selectDetails() . ' WHERE p.institution_id = ? AND p.is_archived = 0
-                                      AND p.status IN (\'submitted\', \'evaluation\')
-                                      AND c.result_date < CURDATE() ORDER BY c.result_date, p.id');
-        $stmt->execute(array($institutionId));
-        return $stmt->fetchAll();
+        return $this->select($this->selectDetails() . ' WHERE p.institution_id = ? AND p.is_archived = 0
+                               AND p.status IN (\'submitted\', \'evaluation\')
+                               AND c.result_date < CURDATE() ORDER BY c.result_date, p.id', array($institutionId));
     }
 
     // array(status => number of records) for the tiles.
     public function countByStatus($holderId)
     {
-        $stmt = $this->db()->prepare('SELECT status, COUNT(*) AS total FROM projects WHERE holder_id = ? AND is_archived = 0 GROUP BY status');
-        $stmt->execute(array($holderId));
+        $rows = $this->select('SELECT status, COUNT(*) AS total FROM projects WHERE holder_id = ? AND is_archived = 0 GROUP BY status',
+            array($holderId));
         $counts = array();
-        foreach ($stmt->fetchAll() as $row) {
+        foreach ($rows as $row) {
             $counts[$row['status']] = (int) $row['total'];
         }
         return $counts;
@@ -453,21 +433,23 @@ class Project extends Model
     // and its support needs, all in one transaction. Returns the new id.
     public function createProject(array $data, $comment = null, array $supportNeeds = array())
     {
-        $pdo = $this->db();
+        $pdo = $this->connect();          // one connection for the whole transaction
         $pdo->beginTransaction();
         try {
-            $id = $this->insertWithReference($data);
+            $id = $this->insertWithReference($data, $pdo);
             $history = new ProjectStatusHistory();
-            $history->add($id, null, $data['status'], $data['created_by'], self::isOnBehalf($data, $data['created_by']), $comment);
+            $history->add($id, null, $data['status'], $data['created_by'], self::isOnBehalf($data, $data['created_by']), $comment, $pdo);
 
             if (!empty($supportNeeds)) {
                 $needs = new ProjectSupportNeed();
-                $needs->saveFor($id, $supportNeeds);
+                $needs->saveFor($id, $supportNeeds, $pdo);
             }
             $pdo->commit();
+            $this->disconnect($pdo);
             return $id;
         } catch (Exception $e) {
             $pdo->rollBack();
+            $this->disconnect($pdo);
             throw $e;
         }
     }
@@ -491,43 +473,45 @@ class Project extends Model
             return array('success' => false, 'errors' => array('final_status' => 'Invalid status.'), 'id' => null);
         }
 
-        $pdo = $this->db();
+        $pdo = $this->connect();          // one connection for the whole transaction
         $pdo->beginTransaction();
         try {
             $data['status'] = 'submitted';
-            $id = $this->insertWithReference($data);
+            $id = $this->insertWithReference($data, $pdo);
             $history = new ProjectStatusHistory();
-            $history->add($id, null, 'submitted', $data['created_by'], self::isOnBehalf($data, $data['created_by']), $comment);
+            $history->add($id, null, 'submitted', $data['created_by'], self::isOnBehalf($data, $data['created_by']), $comment, $pdo);
 
             $partnerModel = new Partner();
             $links = new ProjectPartner();
             foreach ($partners as $row) {
-                $links->link($id, $partnerModel->idForRow($row, $data['created_by']), $row['role'],
-                    $row['contact_name'], $row['contact_email']);
+                $links->link($id, $partnerModel->idForRow($row, $data['created_by'], $pdo), $row['role'],
+                    $row['contact_name'], $row['contact_email'], $pdo);
             }
 
             foreach ($steps[$finalStatus] as $step) {
-                $result = $this->applyChange($id, $step, $data['created_by'], $resultData);
+                $result = $this->applyChange($id, $step, $data['created_by'], $resultData, $pdo);
                 if (!$result['success']) {
                     $pdo->rollBack();
+                    $this->disconnect($pdo);
                     return array('success' => false, 'errors' => $result['errors'], 'id' => null);
                 }
             }
             $pdo->commit();
+            $this->disconnect($pdo);
             return array('success' => true, 'errors' => array(), 'id' => $id);
         } catch (Exception $e) {
             $pdo->rollBack();
+            $this->disconnect($pdo);
             throw $e;
         }
     }
 
     // INSERT, then the reference P-<year>-<id> (it needs the id). Called inside a transaction.
-    private function insertWithReference(array $data)
+    private function insertWithReference(array $data, $pdo)
     {
-        $id = $this->insert($data);
+        $id = $this->insert($data, $pdo);
         $reference = sprintf('P-%s-%03d', date('Y'), $id);
-        $stmt = $this->db()->prepare('UPDATE projects SET reference = ? WHERE id = ?');
-        $stmt->execute(array($reference, $id));
+        $this->run('UPDATE projects SET reference = ? WHERE id = ?', array($reference, $id), $pdo);
         return $id;
     }
 
@@ -549,17 +533,19 @@ class Project extends Model
         $values = array_values($data);
         $values[] = $projectId;
 
-        $pdo = $this->db();
+        $pdo = $this->connect();          // one connection for the whole transaction
         $pdo->beginTransaction();
         try {
-            $pdo->prepare($sql)->execute($values);
+            $this->run($sql, $values, $pdo);
             if ($supportNeeds !== null) {
                 $needs = new ProjectSupportNeed();
-                $needs->saveFor($projectId, $supportNeeds);
+                $needs->saveFor($projectId, $supportNeeds, $pdo);
             }
             $pdo->commit();
+            $this->disconnect($pdo);
         } catch (Exception $e) {
             $pdo->rollBack();
+            $this->disconnect($pdo);
             throw $e;
         }
     }
@@ -568,10 +554,9 @@ class Project extends Model
     // returns false if the project is not of this institution or was already acknowledged.
     public function acknowledge($projectId, $institutionId)
     {
-        $stmt = $this->db()->prepare('UPDATE projects SET institution_acknowledged_at = NOW()
-                                      WHERE id = ? AND institution_id = ? AND institution_acknowledged_at IS NULL');
-        $stmt->execute(array($projectId, $institutionId));
-        return $stmt->rowCount() === 1;
+        return $this->run('UPDATE projects SET institution_acknowledged_at = NOW()
+                           WHERE id = ? AND institution_id = ? AND institution_acknowledged_at IS NULL',
+            array($projectId, $institutionId)) === 1;
     }
 
     // THE only way to change the status of an existing project, in one transaction (see applyChange()).
@@ -583,31 +568,32 @@ class Project extends Model
     // Returns array('success' => bool, 'errors' => array(field => message)).
     public function changeStatus($projectId, $toStatus, $userId, array $data = array())
     {
-        $pdo = $this->db();
+        $pdo = $this->connect();          // one connection for the whole transaction
         $pdo->beginTransaction();
         try {
-            $result = $this->applyChange($projectId, $toStatus, $userId, $data);
+            $result = $this->applyChange($projectId, $toStatus, $userId, $data, $pdo);
             if ($result['success']) {
                 $pdo->commit();
             } else {
                 $pdo->rollBack();
             }
+            $this->disconnect($pdo);
             return $result;
         } catch (Exception $e) {
             $pdo->rollBack();
+            $this->disconnect($pdo);
             throw $e;
         }
     }
 
-    // The steps of a status change. Must run inside a transaction (changeStatus() or declareProject()):
+    // The steps of a status change. Must run inside a transaction (changeStatus() or declareProject()),
+    // whose connection is $pdo; every query below goes through it:
     //   lock the row -> transition allowed? -> user allowed? -> required data -> update -> history -> failures / evaluation.
-    private function applyChange($projectId, $toStatus, $userId, array $data)
+    private function applyChange($projectId, $toStatus, $userId, array $data, $pdo)
     {
         // FOR UPDATE: two simultaneous clicks cannot both change the same project.
-        $stmt = $this->db()->prepare('SELECT * FROM projects WHERE id = ? FOR UPDATE');
-        $stmt->execute(array($projectId));
-        $project = $stmt->fetch();
-        if ($project === false) {
+        $project = $this->selectOne('SELECT * FROM projects WHERE id = ? FOR UPDATE', array($projectId), $pdo);
+        if ($project === null) {
             return self::refusal('project', 'Project not found.');
         }
 
@@ -615,7 +601,7 @@ class Project extends Model
         if (!self::canMove($from, $toStatus)) {
             return self::refusal('status', 'This status change is not allowed.');
         }
-        if (!$this->canManage($project, $userId)) {
+        if (!$this->canManage($project, $userId, $pdo)) {
             return self::refusal('permission', 'You cannot change the status of this project.');
         }
 
@@ -625,10 +611,10 @@ class Project extends Model
             $fields[$column] = ($value === null || trim((string) $value) === '') ? null : trim((string) $value);
         }
         $candidate = array_merge($project, $fields);
-        $candidate['budget_rule'] = $this->budgetRuleOf($candidate['project_type_id']);
+        $candidate['budget_rule'] = $this->budgetRuleOf($candidate['project_type_id'], $pdo);
 
         $errors = $this->dateErrors($candidate, $fields);
-        foreach ($this->missingFieldsFor($candidate, $toStatus) as $field => $label) {
+        foreach ($this->missingFieldsFor($candidate, $toStatus, $pdo) as $field => $label) {
             if (!isset($errors[$field])) {
                 $errors[$field] = $label . ' is required.';
             }
@@ -645,7 +631,7 @@ class Project extends Model
         if (in_array($toStatus, self::$failureStatuses, true)) {
             $given = isset($data['failure_reasons']) ? $data['failure_reasons'] : array();
             $reasonModel = new FailureReason();
-            $reasons = array_values(array_intersect($reasonModel->activeIds(), array_map('intval', $given)));
+            $reasons = array_values(array_intersect($reasonModel->activeIds($pdo), array_map('intval', $given)));
             if (empty($reasons)) {
                 $errors['failure_reasons'] = 'Choose at least one reason.';
             }
@@ -668,7 +654,7 @@ class Project extends Model
             $values[] = $value;
         }
         $values[] = $projectId;
-        $this->db()->prepare('UPDATE projects SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($values);
+        $this->run('UPDATE projects SET ' . implode(', ', $sets) . ' WHERE id = ?', $values, $pdo);
 
         // The history row also tells the date that matters for this step.
         $note = $comment;
@@ -678,12 +664,12 @@ class Project extends Model
             $note = trim('Funder\'s decision of ' . formatDate($candidate['decision_date']) . '. ' . $comment);
         }
         $history = new ProjectStatusHistory();
-        $history->add($projectId, $from, $toStatus, $userId, self::isOnBehalf($project, $userId), $note === '' ? null : mb_substr($note, 0, 255));
+        $history->add($projectId, $from, $toStatus, $userId, self::isOnBehalf($project, $userId), $note === '' ? null : mb_substr($note, 0, 255), $pdo);
 
         // stage_at_failure = the status the project had when it failed.
         $failures = new ProjectFailure();
         foreach ($reasons as $reasonId) {
-            $failures->add($projectId, $reasonId, $from, $comment === '' ? null : $comment, $userId);
+            $failures->add($projectId, $reasonId, $from, $comment === '' ? null : $comment, $userId, $pdo);
         }
 
         if ($evaluatorComment !== '' && ($toStatus === 'accepted' || $toStatus === 'refused')) {
@@ -693,7 +679,7 @@ class Project extends Model
                 'content'       => $evaluatorComment,
                 'source'        => 'Funder',
                 'received_date' => $candidate['decision_date'],
-            ), $userId);
+            ), $userId, $pdo);
         }
         return array('success' => true, 'errors' => array());
     }
@@ -705,13 +691,11 @@ class Project extends Model
 
     // Who may change a project: its holder (a researcher), or the account of the project's institution.
     // Read from the database, so it does not depend on what the browser sends.
-    public function canManage(array $project, $userId)
+    public function canManage(array $project, $userId, $pdo = null)
     {
-        $stmt = $this->db()->prepare('SELECT u.institution_id, r.code FROM users u JOIN roles r ON r.id = u.role_id
-                                      WHERE u.id = ? AND u.account_status = \'active\'');
-        $stmt->execute(array($userId));
-        $user = $stmt->fetch();
-        if ($user === false) {
+        $user = $this->selectOne('SELECT u.institution_id, r.code FROM users u JOIN roles r ON r.id = u.role_id
+                                  WHERE u.id = ? AND u.account_status = \'active\'', array($userId), $pdo);
+        if ($user === null) {
             return false;
         }
         if ($user['code'] === 'porteur') {
@@ -749,11 +733,9 @@ class Project extends Model
         return $errors;
     }
 
-    private function budgetRuleOf($projectTypeId)
+    private function budgetRuleOf($projectTypeId, $pdo = null)
     {
-        $stmt = $this->db()->prepare('SELECT budget_rule FROM project_types WHERE id = ?');
-        $stmt->execute(array($projectTypeId));
-        $rule = $stmt->fetchColumn();
-        return $rule === false ? 'optional' : $rule;
+        $rule = $this->selectValue('SELECT budget_rule FROM project_types WHERE id = ?', array((int) $projectTypeId), $pdo);
+        return $rule === null ? 'optional' : $rule;
     }
 }

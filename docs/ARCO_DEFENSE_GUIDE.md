@@ -542,6 +542,59 @@ No mockup covers these screens, so they reuse the components of the four approve
 
 **Tests.** Screenshots at 1280 px (light and dark) and 375 px of the ministry home, admin dashboard, pending institutions, institution home, national table, partner directory and partner page, map, statistics, users, user form, site contents and audit log. National table in a real browser: typing "Lund" gives 1 row through Ajax with the same cells as the server; clearing it gives the 8 rows back. All 50 pages 200, zero PHP notices.
 
+### Database access: reusable functions, one connection per query, bindParam (professor's second notes)
+
+**What the professor asked.** Reusable functions; connect and disconnect each time; "biparameter" (PDO `bindParam`); the SQL in functions of the models.
+
+**`core/Database.php`.** Two functions: `connect()` returns a new PDO connection (errors become exceptions, rows as `column => value`, real prepared statements on the MySQL side); `disconnect(&$pdo)` sets the variable to `null`, and PDO closes the connection when nothing points to it any more.
+
+**`core/Model.php`: the five reusable functions.** Every model method only writes its SQL and calls one of them:
+
+| Function | For | Returns |
+|---|---|---|
+| `select($sql, $params)` | a list | all rows |
+| `selectOne($sql, $params)` | one record | the row or `null` |
+| `selectValue($sql, $params)` | a count, one column | the value or `null` |
+| `run($sql, $params)` | UPDATE / DELETE / INSERT | number of rows changed |
+| `insertRow($sql, $params)` | INSERT | the new id |
+
+All five go through one private function, `query()`: **connect → prepare → bindParam each value → execute → read the result → disconnect** (the disconnect is in `finally`, so it happens even after an SQL error). Example:
+
+```php
+// Role.php
+public function findByCode($code)
+{
+    return $this->selectOne('SELECT * FROM roles WHERE code = ?', array($code));
+}
+```
+
+**bindParam.** `bindAll()` binds the 1st value to the 1st `?`, the 2nd to the 2nd, and so on, with its type: an integer as `PDO::PARAM_INT`, `null` as `PDO::PARAM_NULL`, everything else as text. The values never enter the SQL text, which is what stops SQL injection. `bindParam()` binds a *variable* (by reference), so it is given `$params[$i]`, which stays alive until `execute()`.
+
+**Transactions: why one connection is passed along.** A transaction belongs to one connection. If each query of a status change opened its own connection: the history row would not be part of the transaction (no rollback), and a second connection would wait on the row the first one locked (`FOR UPDATE`). So the method that starts a transaction does:
+
+```php
+$pdo = $this->connect();
+$pdo->beginTransaction();
+try {
+    $this->run('UPDATE projects SET ... WHERE id = ?', $values, $pdo);     // same connection
+    $history->add($projectId, $from, $to, $userId, $onBehalf, $note, $pdo); // other model, same connection
+    $pdo->commit();
+    $this->disconnect($pdo);
+} catch (Exception $e) {
+    $pdo->rollBack();
+    $this->disconnect($pdo);
+    throw $e;
+}
+```
+
+The functions take this connection as an optional last argument: given, they use it and do not close it; not given, they open and close their own. Transactions: create an intention/draft, declare a project, edit, change status (`Project`), delete an archived project, register a university with its account, verify a university (`Institution`). Example of why it matters: declaring an international project links its partner, then checks "an international project needs a partner"; that count must run on the transaction's connection, because the new link is not committed yet and another connection would not see it.
+
+**`localhost` → `127.0.0.1`** in `config/config.php`: on Windows, `localhost` may try IPv6 first and wait; with one connection per query that wait would happen many times per page.
+
+**Cost.** Opening a local connection takes about a millisecond; the 50 test pages load in 14 seconds in total, the statistics page (about 20 queries) in 0.2 s.
+
+**Tests.** All 50 pages 200 with zero PHP notices; every write path through the real forms: intention with support needs, edit, convert, add/remove partner, abandon, the 4 status steps up to a refusal with reason and evaluators' comment, direct declaration with a new partner, evaluation note, institution acknowledge / handle need / approve / settings, university self-registration + verification, researcher registration, admin create / disable / delete account, real deletion of an archived project. Rollback checked by calling the model: a declaration refused in its last step leaves no project, no partner, no history row; a database error inside a transaction is rolled back and rethrown. No connection left open afterwards.
+
 ### Confirmation before changes that cannot be undone
 
 **One window for the whole site.** `ConfirmDialog` (app/views/components) prints a single Bootstrap window "Are you sure?" on every page (from `Layout::scripts()`). A form or a button asks for it with attributes, without any JavaScript of its own:

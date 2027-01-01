@@ -8,6 +8,6 @@ class SupportNeedType extends Model
 
     public function allActive()
     {
-        return $this->db()->query('SELECT * FROM support_need_types WHERE is_active = 1 ORDER BY id')->fetchAll();
+        return $this->select('SELECT * FROM support_need_types WHERE is_active = 1 ORDER BY id');
     }
 }

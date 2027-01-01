@@ -7,9 +7,6 @@ class Role extends Model
 
     public function findByCode($code)
     {
-        $stmt = $this->db()->prepare('SELECT * FROM roles WHERE code = ?');
-        $stmt->execute(array($code));
-        $row = $stmt->fetch();
-        return $row === false ? null : $row;
+        return $this->selectOne('SELECT * FROM roles WHERE code = ?', array($code));
     }
 }

@@ -66,7 +66,7 @@ class Partner extends Model
     }
 
     // Id of the partner of a checked row: the picked one, or found / created from the typed data.
-    public function idForRow(array $row, $userId)
+    public function idForRow(array $row, $userId, $pdo = null)
     {
         if ($row['partner_id'] !== '') {
             return (int) $row['partner_id'];
@@ -78,7 +78,7 @@ class Partner extends Model
             'partner_type'        => $row['partner_type'],
             'parent_organisation' => $row['parent_organisation'] === '' ? null : $row['parent_organisation'],
             'website'             => $row['website'] === '' ? null : $row['website'],
-        ), $userId);
+        ), $userId, $pdo);
     }
 
     // Autocomplete: at most 10 partners whose normalized name contains the typed text.
@@ -99,28 +99,27 @@ class Partner extends Model
             $sql .= ' AND pa.country_id = ?';
             $params[] = $countryId;
         }
-        $stmt = $this->db()->prepare($sql . ' ORDER BY pa.name LIMIT 10');
-        $stmt->execute($params);
-        return $stmt->fetchAll();
+        return $this->select($sql . ' ORDER BY pa.name LIMIT 10', $params);
     }
 
     // Find-or-create: returns the id of the existing partner with the same normalized name in the
     // same country, or inserts a new one. $data is already validated (name, country_id, city...).
-    public function findOrCreate(array $data, $userId)
+    // $pdo = the connection of the project's transaction, when called from Project.
+    public function findOrCreate(array $data, $userId, $pdo = null)
     {
         $data['name'] = preg_replace('/\s+/u', ' ', trim($data['name']));
         $normalized = self::normalize($data['name']);
-        $existing = $this->findByNormalized($normalized, $data['country_id']);
+        $existing = $this->findByNormalized($normalized, $data['country_id'], $pdo);
         if ($existing !== null) {
             return (int) $existing['id'];
         }
         $data['name_normalized'] = $normalized;
         $data['created_by'] = $userId;
         try {
-            return $this->insert($data);
+            return $this->insert($data, $pdo);
         } catch (PDOException $e) {
             // Someone created the same partner a moment ago: the UNIQUE key refused ours, use theirs.
-            $existing = $this->findByNormalized($normalized, $data['country_id']);
+            $existing = $this->findByNormalized($normalized, $data['country_id'], $pdo);
             if ($e->getCode() === '23000' && $existing !== null) {
                 return (int) $existing['id'];
             }
@@ -128,12 +127,10 @@ class Partner extends Model
         }
     }
 
-    private function findByNormalized($normalized, $countryId)
+    private function findByNormalized($normalized, $countryId, $pdo = null)
     {
-        $stmt = $this->db()->prepare('SELECT * FROM partners WHERE name_normalized = ? AND country_id = ?');
-        $stmt->execute(array($normalized, $countryId));
-        $row = $stmt->fetch();
-        return $row === false ? null : $row;
+        return $this->selectOne('SELECT * FROM partners WHERE name_normalized = ? AND country_id = ?',
+            array($normalized, $countryId), $pdo);
     }
 
     // Partners with their counts (all projects, declared submitted or later, accepted, institutions).
@@ -194,17 +191,12 @@ class Partner extends Model
         }
         $sql = $this->selectWithCounts() . (empty($where) ? '' : ' WHERE ' . implode(' AND ', $where))
              . ' GROUP BY pa.id ORDER BY pa.name';
-        $stmt = $this->db()->prepare($sql);
-        $stmt->execute($params);
-        return $stmt->fetchAll();
+        return $this->select($sql, $params);
     }
 
     public function findWithCounts($partnerId)
     {
-        $stmt = $this->db()->prepare($this->selectWithCounts() . ' WHERE pa.id = ? GROUP BY pa.id');
-        $stmt->execute(array($partnerId));
-        $row = $stmt->fetch();
-        return $row === false ? null : $row;
+        return $this->selectOne($this->selectWithCounts() . ' WHERE pa.id = ? GROUP BY pa.id', array($partnerId));
     }
 
     // Projects of a partner that this user may see (see Project::readScope()).
@@ -217,9 +209,7 @@ class Partner extends Model
                 JOIN institutions i ON i.id = p.institution_id
                 WHERE pp.partner_id = ?' . $scope . '
                 ORDER BY p.updated_at DESC, p.id DESC';
-        $stmt = $this->db()->prepare($sql);
-        $stmt->execute(array_merge(array($partnerId), $scopeParams));
-        return $stmt->fetchAll();
+        return $this->select($sql, array_merge(array($partnerId), $scopeParams));
     }
 
     // Algerian institutions that work with this partner, with their number of shared projects.
@@ -232,8 +222,6 @@ class Partner extends Model
                 WHERE pp.partner_id = ?
                 GROUP BY i.id
                 ORDER BY shared_projects DESC, i.name';
-        $stmt = $this->db()->prepare($sql);
-        $stmt->execute(array($partnerId));
-        return $stmt->fetchAll();
+        return $this->select($sql, array($partnerId));
     }
 }

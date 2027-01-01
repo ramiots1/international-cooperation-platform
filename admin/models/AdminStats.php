@@ -8,12 +8,11 @@ class AdminStats extends Model
 
     public function overview()
     {
-        $pdo = $this->db();
-        $users = $pdo->query('SELECT COUNT(*) AS total, COALESCE(SUM(account_status = \'active\'), 0) AS active FROM users')->fetch();
-        $institutions = $pdo->query('SELECT COUNT(*) AS total, COALESCE(SUM(is_active), 0) AS active FROM institutions')->fetch();
+        $users = $this->selectOne('SELECT COUNT(*) AS total, COALESCE(SUM(account_status = \'active\'), 0) AS active FROM users');
+        $institutions = $this->selectOne('SELECT COUNT(*) AS total, COALESCE(SUM(is_active), 0) AS active FROM institutions');
 
         $byStatus = array();
-        foreach ($pdo->query('SELECT status, COUNT(*) AS total FROM projects GROUP BY status')->fetchAll() as $row) {
+        foreach ($this->select('SELECT status, COUNT(*) AS total FROM projects GROUP BY status') as $row) {
             $byStatus[$row['status']] = (int) $row['total'];
         }
 

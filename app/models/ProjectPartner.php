@@ -22,16 +22,12 @@ class ProjectPartner extends Model
                 JOIN countries c ON c.id = pa.country_id
                 WHERE pp.project_id = ?
                 ORDER BY pp.id';
-        $stmt = $this->db()->prepare($sql);
-        $stmt->execute(array($projectId));
-        return $stmt->fetchAll();
+        return $this->select($sql, array($projectId));
     }
 
-    public function countFor($projectId)
+    public function countFor($projectId, $pdo = null)
     {
-        $stmt = $this->db()->prepare('SELECT COUNT(*) FROM project_partners WHERE project_id = ?');
-        $stmt->execute(array($projectId));
-        return (int) $stmt->fetchColumn();
+        return (int) $this->selectValue('SELECT COUNT(*) FROM project_partners WHERE project_id = ?', array($projectId), $pdo);
     }
 
     // Checks the optional contact of a partner row (keys contact_name, contact_email).
@@ -51,17 +47,18 @@ class ProjectPartner extends Model
 
     // Returns false when the partner is already linked to the project (UNIQUE (project_id, partner_id)).
     // $contactName / $contactEmail: '' = not given, stored as NULL.
-    public function link($projectId, $partnerId, $role, $contactName = '', $contactEmail = '')
+    // $pdo = the connection of the project's transaction, when called from Project.
+    public function link($projectId, $partnerId, $role, $contactName = '', $contactEmail = '', $pdo = null)
     {
-        $stmt = $this->db()->prepare('SELECT COUNT(*) FROM project_partners WHERE project_id = ? AND partner_id = ?');
-        $stmt->execute(array($projectId, $partnerId));
-        if ((int) $stmt->fetchColumn() > 0) {
+        $already = (int) $this->selectValue('SELECT COUNT(*) FROM project_partners WHERE project_id = ? AND partner_id = ?',
+            array($projectId, $partnerId), $pdo);
+        if ($already > 0) {
             return false;
         }
-        $stmt = $this->db()->prepare('INSERT INTO project_partners (project_id, partner_id, role, contact_name, contact_email)
-                                      VALUES (?, ?, ?, ?, ?)');
-        $stmt->execute(array($projectId, $partnerId, $role,
-            $contactName === '' ? null : $contactName, $contactEmail === '' ? null : $contactEmail));
+        $this->run('INSERT INTO project_partners (project_id, partner_id, role, contact_name, contact_email)
+                    VALUES (?, ?, ?, ?, ?)',
+            array($projectId, $partnerId, $role,
+                  $contactName === '' ? null : $contactName, $contactEmail === '' ? null : $contactEmail), $pdo);
         return true;
     }
 
@@ -69,8 +66,6 @@ class ProjectPartner extends Model
     // returns false if this link does not belong to $projectId.
     public function unlink($linkId, $projectId)
     {
-        $stmt = $this->db()->prepare('DELETE FROM project_partners WHERE id = ? AND project_id = ?');
-        $stmt->execute(array($linkId, $projectId));
-        return $stmt->rowCount() === 1;
+        return $this->run('DELETE FROM project_partners WHERE id = ? AND project_id = ?', array($linkId, $projectId)) === 1;
     }
 }

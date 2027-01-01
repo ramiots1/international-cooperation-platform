@@ -12,8 +12,7 @@ class BlockedEmailDomain extends Model
     public function isBlocked($email)
     {
         $domain = substr($email, strrpos($email, '@') + 1);
-        $stmt = $this->db()->prepare('SELECT COUNT(*) FROM blocked_email_domains WHERE domain = ? AND is_active = 1');
-        $stmt->execute(array($domain));
-        return (int) $stmt->fetchColumn() > 0;
+        return (int) $this->selectValue('SELECT COUNT(*) FROM blocked_email_domains WHERE domain = ? AND is_active = 1',
+            array($domain)) > 0;
     }
 }

@@ -51,9 +51,8 @@ class PartnerMap extends Model
     private function fetchAll($select, array $filters, $extraWhere = '', array $extraParams = array(), $tail = '')
     {
         list($where, $params) = $this->where($filters);
-        $stmt = $this->db()->prepare('SELECT ' . $select . self::FROM . ' WHERE ' . $where . ' ' . $extraWhere . ' ' . $tail);
-        $stmt->execute(array_merge($params, $extraParams));
-        return $stmt->fetchAll();
+        return $this->select('SELECT ' . $select . self::FROM . ' WHERE ' . $where . ' ' . $extraWhere . ' ' . $tail,
+            array_merge($params, $extraParams));
     }
 
     // One row per country that has at least one partner in a matching project (the map markers).
@@ -67,10 +66,7 @@ class PartnerMap extends Model
 
     public function findCountry($iso2)
     {
-        $stmt = $this->db()->prepare('SELECT id, iso2, name_en AS name, continent FROM countries WHERE iso2 = ?');
-        $stmt->execute(array($iso2));
-        $row = $stmt->fetch();
-        return $row === false ? null : $row;
+        return $this->selectOne('SELECT id, iso2, name_en AS name, continent FROM countries WHERE iso2 = ?', array($iso2));
     }
 
     // Partners of the country (side panel), with their number of matching projects.

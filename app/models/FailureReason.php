@@ -8,13 +8,13 @@ class FailureReason extends Model
 
     public function allActive()
     {
-        return $this->db()->query('SELECT * FROM failure_reasons WHERE is_active = 1 ORDER BY id')->fetchAll();
+        return $this->select('SELECT * FROM failure_reasons WHERE is_active = 1 ORDER BY id');
     }
 
     // Ids of the reasons that may be chosen (used to check the ids sent by the form).
-    public function activeIds()
+    public function activeIds($pdo = null)
     {
-        $ids = $this->db()->query('SELECT id FROM failure_reasons WHERE is_active = 1')->fetchAll(PDO::FETCH_COLUMN);
-        return array_map('intval', $ids);
+        $rows = $this->select('SELECT id FROM failure_reasons WHERE is_active = 1', array(), $pdo);
+        return array_map('intval', array_column($rows, 'id'));
     }
 }

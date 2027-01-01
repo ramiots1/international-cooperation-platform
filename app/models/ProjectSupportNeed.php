@@ -17,9 +17,7 @@ class ProjectSupportNeed extends Model
                 LEFT JOIN users u ON u.id = n.handled_by
                 WHERE n.project_id = ? AND n.is_active = 1
                 ORDER BY t.id';
-        $stmt = $this->db()->prepare($sql);
-        $stmt->execute(array($projectId));
-        return $stmt->fetchAll();
+        return $this->select($sql, array($projectId));
     }
 
     // Needs of the institution's projects not handled yet, oldest request first.
@@ -35,9 +33,7 @@ class ProjectSupportNeed extends Model
                 WHERE p.institution_id = ? AND p.is_archived = 0 AND p.status <> \'abandoned\'
                   AND n.is_active = 1 AND n.handled_at IS NULL
                 ORDER BY n.requested_at, n.id';
-        $stmt = $this->db()->prepare($sql);
-        $stmt->execute(array($institutionId));
-        return $stmt->fetchAll();
+        return $this->select($sql, array($institutionId));
     }
 
     // The institution marks a need as handled. Scoped by the institution of the session:
@@ -48,15 +44,14 @@ class ProjectSupportNeed extends Model
                 JOIN projects p ON p.id = n.project_id
                 SET n.handled_by = ?, n.handled_at = NOW()
                 WHERE n.id = ? AND p.institution_id = ? AND n.is_active = 1 AND n.handled_at IS NULL';
-        $stmt = $this->db()->prepare($sql);
-        $stmt->execute(array($userId, $needId, $institutionId));
-        return $stmt->rowCount() === 1;
+        return $this->run($sql, array($userId, $needId, $institutionId)) === 1;
     }
 
     // $needs = array(typeId => comment): the needs ticked in the form.
     // Unticked needs are deactivated (no DELETE: the rows stay in the database).
     // A need ticked again after being unticked counts as a new request, so its "handled" mark is cleared.
-    public function saveFor($projectId, array $needs)
+    // Called by Project inside its transaction ($pdo = that transaction's connection).
+    public function saveFor($projectId, array $needs, $pdo = null)
     {
         $typeIds = array_map('intval', array_keys($needs));
         $sql = 'UPDATE project_support_needs SET is_active = 0 WHERE project_id = ?';
@@ -64,8 +59,7 @@ class ProjectSupportNeed extends Model
             // One "?" per ticked type; the values are bound.
             $sql .= ' AND support_need_type_id NOT IN (' . implode(', ', array_fill(0, count($typeIds), '?')) . ')';
         }
-        $stmt = $this->db()->prepare($sql);
-        $stmt->execute(array_merge(array($projectId), $typeIds));
+        $this->run($sql, array_merge(array($projectId), $typeIds), $pdo);
 
         // MySQL applies the SET list from left to right: handled_* are tested before is_active becomes 1.
         $sql = 'INSERT INTO project_support_needs (project_id, support_need_type_id, comment, is_active)
@@ -76,9 +70,8 @@ class ProjectSupportNeed extends Model
                     requested_at = IF(is_active = 1, requested_at, NOW()),
                     comment      = VALUES(comment),
                     is_active    = 1';
-        $stmt = $this->db()->prepare($sql);
         foreach ($needs as $typeId => $comment) {
-            $stmt->execute(array($projectId, $typeId, $comment === '' ? null : $comment));
+            $this->run($sql, array($projectId, (int) $typeId, $comment === '' ? null : $comment), $pdo);
         }
     }
 }

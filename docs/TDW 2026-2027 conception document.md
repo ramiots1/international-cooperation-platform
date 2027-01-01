@@ -723,9 +723,9 @@ A simple way to say it at the demo: the controller *decides*, the model *knows t
 
 `Statistics` is a read-only model that holds every aggregate query of section 11, so the dashboard, analysis and map controllers stay thin.
 
-### 9.4 Shared database connection
+### 9.4 Database connection
 
-`Database::get()` is a static method that creates the PDO object on the first call and returns the same object afterwards (`ERRMODE_EXCEPTION`, `FETCH_ASSOC`, `charset=utf8mb4`). The base `Model` calls it in its constructor, so every model shares one connection and transactions across models work.
+`Database::connect()` creates a PDO connection (`ERRMODE_EXCEPTION`, `FETCH_ASSOC`, real prepared statements, `charset=utf8mb4`) and `Database::disconnect()` closes it. The base `Model` has five reusable query functions (`select`, `selectOne`, `selectValue`, `run`, `insertRow`): each opens a connection, binds the values with `bindParam()`, runs the query and closes the connection. A transaction keeps one connection open from `beginTransaction()` to `commit()` and passes it to every query it contains, those of other models included.
 
 ### 9.5 How a request travels
 

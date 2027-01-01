@@ -13,6 +13,7 @@ Accounts: `admin/admin`, `user/user` (researcher, USTHB), `institution/instituti
 | Public interface for project holders | `app/views/home/HomeView.php`, `app/controllers/AuthController.php`, `ProjectController` | Landing page, registration, My projects | ✅ |
 | Administrative interface; **every text and image dynamic** | `admin/`, `site_contents` table, `admin/controllers/ContentController.php` | Admin → Site contents: edit a slide's text and image, see the landing page change | ✅ |
 | Database `TDW`, user `root`, empty password | `config/config.php`, `database/schema.sql` | phpMyAdmin | ✅ |
+| Professor (2nd notes): reusable functions, connect/disconnect each time, bindParam, SQL in model functions | `core/Database.php`, `core/Model.php` (select, selectOne, selectValue, run, insertRow), all models | Every query goes through one of the five functions | ✅ |
 | `utf8mb4_bin` on the database and every table (and column) | `database/schema.sql` | Query on `information_schema.TABLES` / `COLUMNS` returns no other collation (checked) | ✅ |
 | `admin/admin` and `user/user` (lowercase) | `database/seed.sql` | Log in | ✅ |
 | WAMP / XAMPP, import with phpMyAdmin | `database/schema.sql` then `database/seed.sql` | Import in phpMyAdmin | ✅ |

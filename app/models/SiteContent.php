@@ -21,10 +21,7 @@ class SiteContent extends Model
 
     public function findByKey($key)
     {
-        $stmt = $this->db()->prepare('SELECT * FROM site_contents WHERE content_key = ? AND is_active = 1');
-        $stmt->execute(array($key));
-        $row = $stmt->fetch();
-        return $row === false ? null : $row;
+        return $this->selectOne('SELECT * FROM site_contents WHERE content_key = ? AND is_active = 1', array($key));
     }
 
     // The 4 carousel slides, in display order.
@@ -33,7 +30,7 @@ class SiteContent extends Model
         $sql = "SELECT title, body, image_path FROM site_contents
                 WHERE content_key LIKE 'slide\_%' AND is_active = 1
                 ORDER BY position LIMIT 4";
-        return $this->db()->query($sql)->fetchAll();
+        return $this->select($sql);
     }
 
     // Admin screen: every block (slides first, in order), with the name of the last editor.
@@ -42,7 +39,7 @@ class SiteContent extends Model
         $sql = "SELECT s.*, CONCAT(u.first_name, ' ', u.last_name) AS editor
                 FROM site_contents s LEFT JOIN users u ON u.id = s.updated_by
                 ORDER BY s.content_key LIKE 'slide\_%' DESC, s.position, s.content_key";
-        return $this->db()->query($sql)->fetchAll();
+        return $this->select($sql);
     }
 
     public static function isSlide(array $row)

@@ -57,9 +57,7 @@ class Statistics extends Model
     {
         list($where, $params) = $this->where($filters);
         $sql = 'SELECT ' . $select . self::FROM . $joins . ' WHERE ' . $where . ' ' . $extraWhere . ' ' . $tail;
-        $stmt = $this->db()->prepare($sql);
-        $stmt->execute($params);
-        return $stmt->fetchAll();
+        return $this->select($sql, $params);
     }
 
     // ------------------------------------------------------------------ KPI tiles
